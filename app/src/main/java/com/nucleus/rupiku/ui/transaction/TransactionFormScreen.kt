@@ -137,7 +137,7 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
             Text(
                 state.amountValue.toRupiah(),
                 style = RupiKuText.Display28,
-                color = RupiKuColors.White,
+                color = RupiKuColors.HeaderText,
                 modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
             )
         }

@@ -127,7 +127,7 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
         Text(
             "Aktivitas",
             style = RupiKuText.Title24,
-            color = RupiKuColors.White,
+            color = RupiKuColors.HeaderText,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         Row(
@@ -140,8 +140,8 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
         ) {
-            Text(IndoDate.monthYear(state.today), style = RupiKuText.LabelStrong14, color = RupiKuColors.White)
-            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.White, modifier = Modifier.size(18.dp))
+            Text(IndoDate.monthYear(state.today), style = RupiKuText.LabelStrong14, color = RupiKuColors.HeaderText)
+            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.HeaderText, modifier = Modifier.size(18.dp))
         }
         if (state.tab == ActivityTab.HISTORY) {
             CircleIconButton(Icons.Rounded.Tune, "Filter", onClick = { onEvent(ActivityEvent.FilterClicked) })

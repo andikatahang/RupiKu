@@ -173,7 +173,7 @@ private fun MoreHeader(state: MoreUiState) {
     Text(
         "Lainnya",
         style = RupiKuText.Title24,
-        color = RupiKuColors.White,
+        color = RupiKuColors.HeaderText,
         modifier = Modifier.semantics { heading() },
     )
     Spacer(Modifier.height(RupiKuTokens.Space.Xxxl))
@@ -185,13 +185,14 @@ private fun MoreHeader(state: MoreUiState) {
             Modifier
                 .size(RupiKuTokens.Size.Avatar)
                 .clip(CircleShape)
-                .background(RupiKuColors.White),
+                .background(RupiKuColors.White)
+                .border(1.dp, RupiKuColors.GlassBorder, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(state.user.initial, style = RupiKuText.Title20, color = RupiKuColors.Ink)
+            Text(state.user.initial, style = RupiKuText.Title20, color = RupiKuColors.HeaderText)
         }
         Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
-            Text(state.user.name, style = RupiKuText.Title16, color = RupiKuColors.White)
+            Text(state.user.name, style = RupiKuText.Title16, color = RupiKuColors.HeaderText)
             Text(
                 "${state.user.email} · akun Google",
                 style = RupiKuText.Caption13,

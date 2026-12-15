@@ -61,7 +61,7 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
             ) {
                 Text("${asset.source.label} · ${asset.pockets.size} kantong", style = RupiKuText.Label14, color = RupiKuColors.GlassText)
                 Text(
-                    asset.balance.toRupiah(), style = RupiKuText.Display36, color = RupiKuColors.White,
+                    asset.balance.toRupiah(), style = RupiKuText.Display36, color = RupiKuColors.HeaderText,
                     modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
                 )
             }
@@ -135,7 +135,7 @@ private fun PocketCard(pocket: PocketUi, note: String?) {
                 modifier = Modifier
                     .padding(top = RupiKuTokens.Space.Sm)
                     .clip(CircleShape)
-                    .background(RupiKuColors.GlassDivider)
+                    .background(RupiKuColors.PocketChip)
                     .padding(horizontal = RupiKuTokens.Space.Md, vertical = RupiKuTokens.Space.Xs),
             )
         }

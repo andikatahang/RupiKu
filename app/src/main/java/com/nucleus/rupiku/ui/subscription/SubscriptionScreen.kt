@@ -114,7 +114,7 @@ private fun SubscriptionListView(
                 Text(
                     state.monthTotal.toRupiah(),
                     style = RupiKuText.Display36,
-                    color = RupiKuColors.White,
+                    color = RupiKuColors.HeaderText,
                     modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
                 )
                 Spacer(Modifier.height(RupiKuTokens.Space.Md))
