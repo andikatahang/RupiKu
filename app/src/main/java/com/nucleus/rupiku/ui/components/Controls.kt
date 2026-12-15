@@ -202,6 +202,7 @@ fun BudgetStatus.color(): Color = when (this) {
 
 @Composable
 fun BudgetProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+    val clamped = if (fraction.isNaN()) 0f else fraction.coerceIn(0f, 1f)
     Box(
         modifier
             .fillMaxWidth()
@@ -211,7 +212,7 @@ fun BudgetProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifi
     ) {
         Box(
             Modifier
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxWidth(clamped)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(4.dp))
                 .background(color),

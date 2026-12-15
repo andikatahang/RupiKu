@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -123,18 +124,26 @@ fun PillButton(
 ) {
     val glass = style == PillStyle.Glass
     val content = if (glass) RupiKuColors.White else RupiKuColors.Ink
-    Row(
+    // Area sentuh minimal MinTouch (44 dp); pil visual tetap [height] dan berada di tengah.
+    Box(
         modifier
-            .height(height)
+            .heightIn(min = RupiKuTokens.Size.MinTouch)
             .clip(CircleShape)
-            .background(if (glass) RupiKuColors.White.copy(alpha = 0.12f) else RupiKuColors.White)
-            .then(if (glass) Modifier.border(1.dp, RupiKuColors.White.copy(alpha = 0.2f), CircleShape) else Modifier)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = RupiKuTokens.Space.Lg),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
-        Text(text, style = RupiKuText.LabelStrong14, color = content)
+        Row(
+            Modifier
+                .height(height)
+                .clip(CircleShape)
+                .background(if (glass) RupiKuColors.White.copy(alpha = 0.12f) else RupiKuColors.White)
+                .then(if (glass) Modifier.border(1.dp, RupiKuColors.White.copy(alpha = 0.2f), CircleShape) else Modifier)
+                .padding(horizontal = RupiKuTokens.Space.Lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            Text(text, style = RupiKuText.LabelStrong14, color = content)
+        }
     }
 }
