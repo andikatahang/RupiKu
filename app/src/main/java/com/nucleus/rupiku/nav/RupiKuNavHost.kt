@@ -19,6 +19,7 @@ import androidx.navigation.navArgument
 import com.nucleus.rupiku.ui.activity.activityDestination
 import com.nucleus.rupiku.ui.asset.addAssetDestination
 import com.nucleus.rupiku.ui.asset.assetDetailDestination
+import com.nucleus.rupiku.ui.assistant.assistantDestination
 import com.nucleus.rupiku.ui.budget.budgetDestination
 import com.nucleus.rupiku.ui.budget.budgetDetailDestination
 import com.nucleus.rupiku.ui.budget.budgetFormDestination
@@ -47,7 +48,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
             budgetFormDestination(navController)
             budgetDetailDestination(navController)
             subscriptionDestination(navController)
-            placeholder(Routes.ASSISTANT, "Tanya RupiKu")
+            assistantDestination(navController)
             placeholder(Routes.MORE, "Lainnya")
             placeholder(Routes.CATEGORY, "Kategori")
         }
