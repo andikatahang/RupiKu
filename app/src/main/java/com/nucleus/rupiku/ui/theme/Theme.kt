@@ -1,4 +1,4 @@
-package com.example.rupiku.ui.theme
+package com.nucleus.rupiku.ui.theme
 
 import android.app.Activity
 import android.os.Build

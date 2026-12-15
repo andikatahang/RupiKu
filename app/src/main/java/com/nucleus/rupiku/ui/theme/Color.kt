@@ -1,4 +1,4 @@
-package com.example.rupiku.ui.theme
+package com.nucleus.rupiku.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
