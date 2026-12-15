@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
@@ -243,28 +242,22 @@ private fun DueBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
     ) {
         state.dueBills.forEachIndexed { index, bill ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
-            BillRow(bill, state)
+            BillRow(bill)
         }
     }
 }
 
 @Composable
-private fun BillRow(bill: BillUi, state: HomeUiState) {
+private fun BillRow(bill: BillUi) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Sm),
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(bill.name, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
-            Row(Modifier.padding(top = RupiKuTokens.Space.Xs)) {
-                Text("Jatuh tempo ${IndoDate.short(bill.nextDueDate)} · ", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
-                Text(
-                    IndoDate.relativeDue(state.today, bill.nextDueDate),
-                    style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Warning,
-                )
-            }
-        }
+        Text(
+            bill.name, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink,
+            modifier = Modifier.weight(1f),
+        )
         Text(bill.amount.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
     }
 }
