@@ -1,47 +1,30 @@
 package com.nucleus.rupiku
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import com.nucleus.rupiku.nav.RupiKuNavHost
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Bagian atas layar terang (cahaya biru) sehingga ikon status bar gelap; bagian bawah gelap.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        val debugRoute = if (BuildConfig.DEBUG) intent?.getStringExtra(EXTRA_ROUTE) else null
         setContent {
-            RupiKuTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
+            RupiKuTheme { RupiKuNavHost(debugRoute = debugRoute) }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    RupiKuTheme {
-        Greeting("Android")
+    companion object {
+        /** Hanya build debug: membuka route langsung, dipakai scripts/shot.sh. */
+        const val EXTRA_ROUTE = "route"
     }
 }
