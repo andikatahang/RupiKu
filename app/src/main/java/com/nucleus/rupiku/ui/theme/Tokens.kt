@@ -78,4 +78,13 @@ object RupiKuTokens {
         const val PocketNameAlpha = 0.7f
         const val BodyLineHeight = 1.5f
     }
+
+    /** Ukuran khusus Tambah aset, Detail aset, dan Atur kantong (papan TambahAsetF, AsetKantongF, DetailAsetF). */
+    object Asset {
+        const val ProviderColumns = 3
+        val ProviderGap = 8.dp
+        val PocketAmountWidth = 152.dp
+        val TitleIcon = 24.dp
+        val StatusIcon = 20.dp
+    }
 }

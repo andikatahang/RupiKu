@@ -50,6 +50,8 @@ fun AmountDisplay(
     expression: KeypadExpression,
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
+    /** Keterangan kecil di atas nominal, tampil selama belum ada operator (papan AsetInputF: "Saldo saat ini"). */
+    caption: String? = null,
 ) {
     Row(
         modifier
@@ -63,6 +65,8 @@ fun AmountDisplay(
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             if (expression.hasOperator) {
                 Text(expression.display, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
+            } else if (caption != null) {
+                Text(caption, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
             }
             Text((expression.value ?: 0L).toRupiah(), style = RupiKuText.Display28, color = RupiKuColors.Ink, textAlign = TextAlign.End)
         }
@@ -143,6 +147,7 @@ fun AmountKeypadSheet(
     primaryEnabled: Boolean = (expression.value ?: 0L) > 0L,
     titleLeading: (@Composable () -> Unit)? = null,
     amountLeading: (@Composable () -> Unit)? = null,
+    amountCaption: String? = null,
     above: @Composable ColumnScope.() -> Unit = {},
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -156,7 +161,7 @@ fun AmountKeypadSheet(
         onPrimary = onPrimary,
     ) {
         above()
-        AmountDisplay(expression, leading = amountLeading)
+        AmountDisplay(expression, leading = amountLeading, caption = amountCaption)
         below()
         AmountKeypad(onKey, function)
     }

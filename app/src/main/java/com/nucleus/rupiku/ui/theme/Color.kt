@@ -40,5 +40,8 @@ object RupiKuColors {
     val PocketChip = Color(0x1AFFFFFF)
     val GoogleBlue = Color(0xFF4285F4)
     val GoogleBadgeBg = Color(0xFFF1F3F4)
+    val SafeTint = Color(0xFFE8F3EC)
+    val ErrorTint = Color(0xFFFCEDEC)
+    val ChipOnDark = Color(0x1FFFFFFF)
     val Scrim = Color(0x800A0A0C)
 }

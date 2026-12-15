@@ -79,7 +79,7 @@ fun PrimaryButton(
             containerColor = if (muted) RupiKuColors.Disabled else containerColor,
             contentColor = if (muted) RupiKuColors.Placeholder else RupiKuColors.White,
             disabledContainerColor = RupiKuColors.Disabled,
-            disabledContentColor = RupiKuColors.White,
+            disabledContentColor = RupiKuColors.Placeholder,
         ),
     ) {
         if (icon != null) {

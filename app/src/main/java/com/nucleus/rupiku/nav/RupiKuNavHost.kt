@@ -16,6 +16,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.nucleus.rupiku.ui.asset.addAssetDestination
+import com.nucleus.rupiku.ui.asset.assetDetailDestination
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.login.loginDestination
@@ -31,8 +33,8 @@ fun RupiKuNavHost(debugRoute: String? = null) {
         NavHost(navController, startDestination = Routes.LOGIN) {
             loginDestination(navController)
             homeDestination(navController)
-            placeholder(Routes.ADD_ASSET, "Tambah aset")
-            placeholder(Routes.ASSET, "Detail aset", listOf(navArgument("assetId") { type = NavType.LongType }))
+            addAssetDestination(navController)
+            assetDetailDestination(navController)
             placeholder(Routes.TRANSACTION_FORM, "Catat transaksi", listOf(transactionIdArg()))
             placeholder(Routes.ACTIVITY, "Aktivitas", listOf(tabArg()))
             placeholder(Routes.BUDGET, "Budget")

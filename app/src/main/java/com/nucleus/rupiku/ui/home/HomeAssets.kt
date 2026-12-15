@@ -73,7 +73,7 @@ private fun AddAssetPill(onClick: () -> Unit) {
     }
 }
 
-private fun AssetSource.cardColor(): Color = when (this) {
+internal fun AssetSource.cardColor(): Color = when (this) {
     AssetSource.CASH -> RupiKuColors.Yellow
     AssetSource.EWALLET -> RupiKuColors.BlueLight
     AssetSource.BANK -> RupiKuColors.BlueDark
