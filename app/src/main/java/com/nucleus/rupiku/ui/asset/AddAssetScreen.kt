@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,16 +30,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountKeypadSheet
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.KeypadFunction
-import com.nucleus.rupiku.ui.components.OutlineButton
-import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
-import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.home.cardColor
 import com.nucleus.rupiku.ui.model.AssetSource
@@ -51,7 +46,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
 private val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 
-/** Papan TambahAsetF (langkah 1), AsetInputF (langkah 2), dan AsetKantongF (langkah 3). */
+/** Papan TambahAsetF (langkah 1) dan AsetInputF (langkah 2); setelah simpan langsung menuju Detail Aset baru. */
 @Composable
 fun AddAssetScreen(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit, modifier: Modifier = Modifier) {
     HeaderSheetLayout(
@@ -73,8 +68,8 @@ fun AddAssetScreen(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit, mod
         }
     }
     val source = state.source
-    if (source != null) when (state.step) {
-        AddAssetStep.DETAILS -> AmountKeypadSheet(
+    if (source != null && state.step == AddAssetStep.DETAILS) {
+        AmountKeypadSheet(
             title = state.provider.ifBlank { source.label },
             onClose = { onEvent(AddAssetEvent.CloseSheet) },
             expression = state.balance,
@@ -92,49 +87,6 @@ fun AddAssetScreen(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit, mod
                 }
             },
         )
-        AddAssetStep.POCKETS -> PocketsSheet(state, onEvent)
-        AddAssetStep.SOURCE -> Unit
-    }
-}
-
-@Composable
-private fun PocketsSheet(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit) {
-    StepBottomSheet(title = "Bagi ke kantong", onClose = { onEvent(AddAssetEvent.CloseSheet) }) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
-                .background(RupiKuColors.SafeTint)
-                .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-        ) {
-            Icon(Icons.Rounded.Check, null, tint = RupiKuColors.Safe, modifier = Modifier.size(RupiKuTokens.Asset.StatusIcon))
-            Text(
-                "Aset ${state.name} tersimpan",
-                style = RupiKuText.LabelStrong14, color = RupiKuColors.Safe, modifier = Modifier.weight(1f),
-            )
-            Text(state.balanceValue.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Safe)
-        }
-        Text(
-            "Opsional. Saldo yang tidak masuk kantong berstatus Tak dialokasikan.",
-            style = RupiKuText.Caption13, color = RupiKuColors.Secondary,
-        )
-        PocketAllocationEditor(
-            total = state.balanceValue,
-            pockets = state.pockets,
-            onNameChange = { i, name -> onEvent(AddAssetEvent.PocketNameChanged(i, name)) },
-            onAmountChange = { i, amount -> onEvent(AddAssetEvent.PocketAmountChanged(i, amount)) },
-            onAdd = { onEvent(AddAssetEvent.AddPocketClicked) },
-            onRemove = { onEvent(AddAssetEvent.RemovePocket(it)) },
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
-            OutlineButton("Lewati", { onEvent(AddAssetEvent.SkipPocketsClicked) }, Modifier.weight(1f))
-            PrimaryButton(
-                "Simpan kantong", { onEvent(AddAssetEvent.SavePocketsClicked) },
-                Modifier.weight(2f), enabled = state.canSavePockets,
-            )
-        }
     }
 }
 

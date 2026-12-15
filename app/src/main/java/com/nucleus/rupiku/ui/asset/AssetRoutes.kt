@@ -8,11 +8,8 @@ import androidx.navigation.navArgument
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
+import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleData
-
-/** Fase 1: aset contoh BCA (id 1) dipakai sebagai hasil simpan. */
-private fun NavController.openSavedAsset() =
-    navigate(Routes.asset(1)) { popUpTo(Routes.ADD_ASSET) { inclusive = true } }
 
 fun NavGraphBuilder.addAssetDestination(navController: NavController) {
     composable(Routes.ADD_ASSET) {
@@ -21,9 +18,17 @@ fun NavGraphBuilder.addAssetDestination(navController: NavController) {
             AddAssetScreen(state, onEvent = { event ->
                 when {
                     event == AddAssetEvent.Back -> navController.popBackStack()
-                    event == AddAssetEvent.SkipPocketsClicked -> navController.openSavedAsset()
-                    event == AddAssetEvent.SavePocketsClicked && state.canSavePockets -> navController.openSavedAsset()
-                    event == AddAssetEvent.CloseSheet && state.step == AddAssetStep.POCKETS -> navController.openSavedAsset()
+                    event == AddAssetEvent.SaveAssetClicked && state.canSaveAsset -> {
+                        val source = state.source ?: return@AddAssetScreen
+                        val saved = SampleAssetStore.addAsset(
+                            name = state.name,
+                            source = source,
+                            balance = state.balanceValue,
+                        )
+                        navController.navigate(Routes.asset(saved.id)) {
+                            popUpTo(Routes.ADD_ASSET) { inclusive = true }
+                        }
+                    }
                     else -> dispatch(event)
                 }
             })
@@ -34,12 +39,12 @@ fun NavGraphBuilder.addAssetDestination(navController: NavController) {
 fun NavGraphBuilder.assetDetailDestination(navController: NavController) {
     composable(Routes.ASSET, arguments = listOf(navArgument("assetId") { type = NavType.LongType })) { entry ->
         val assetId = entry.arguments?.getLong("assetId") ?: Routes.NO_ID
-        val asset = SampleData.assets.firstOrNull { it.id == assetId } ?: SampleData.assets.first()
+        val asset = SampleAssetStore.find(assetId) ?: SampleAssetStore.assets.first()
         val (state, dispatch) = rememberSampleState(
             {
                 AssetDetailUiState(
                     asset = asset,
-                    allAssets = SampleData.assets,
+                    allAssets = SampleAssetStore.assets.toList(),
                     recent = SampleData.transactions.filter { it.source.assetId == asset.id || it.target?.assetId == asset.id },
                     pocketNotes = SampleData.budgets.mapNotNull { b ->
                         val src = b.source
@@ -56,6 +61,12 @@ fun NavGraphBuilder.assetDetailDestination(navController: NavController) {
                     AssetDetailEvent.Back -> navController.popBackStack()
                     AssetDetailEvent.TransferClicked -> navController.navigate(Routes.transactionForm())
                     is AssetDetailEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
+                    AssetDetailEvent.SavePocketsClicked -> {
+                        if (state.canSaveEditor && state.editor != null) {
+                            SampleAssetStore.updatePockets(state.asset.id, state.editor)
+                        }
+                        dispatch(event)
+                    }
                     else -> dispatch(event)
                 }
             })

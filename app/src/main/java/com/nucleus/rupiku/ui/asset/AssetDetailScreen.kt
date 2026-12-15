@@ -15,8 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.StepBottomSheet
@@ -70,7 +73,11 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
                 horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md, Alignment.CenterHorizontally),
             ) {
                 PillButton("Pindah dana", { onEvent(AssetDetailEvent.TransferClicked) }, icon = Icons.Rounded.SwapHoriz)
-                PillButton("Atur kantong", { onEvent(AssetDetailEvent.EditPocketsClicked) }, style = PillStyle.Glass)
+                PillButton(
+                    if (asset.pockets.isEmpty()) "Tambah kantong" else "Atur kantong",
+                    { onEvent(AssetDetailEvent.EditPocketsClicked) },
+                    style = PillStyle.Glass,
+                )
             }
         },
     ) {
@@ -81,9 +88,22 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
             Text("Kantong", style = RupiKuText.Title18, color = RupiKuColors.Ink)
             asset.pockets.forEach { PocketCard(it, state.pocketNotes[it.id]) }
             if (asset.unallocated > 0) UnallocatedCard(asset.unallocated)
+            OutlineButton(
+                text = if (asset.pockets.isEmpty()) "Tambah kantong" else "Atur kantong",
+                onClick = { onEvent(AssetDetailEvent.EditPocketsClicked) },
+                leading = { Icon(Icons.Rounded.Add, contentDescription = null) },
+            )
             Text("Terakhir di aset ini", style = RupiKuText.Title16, color = RupiKuColors.Ink)
-            state.recent.forEach { tx ->
-                TransactionRow(tx, state.allAssets, { onEvent(AssetDetailEvent.TransactionClicked(tx.id)) }, showDate = true)
+            if (state.recent.isEmpty()) {
+                Text(
+                    "Belum ada transaksi di aset ini.",
+                    style = RupiKuText.Body15,
+                    color = RupiKuColors.Secondary,
+                )
+            } else {
+                state.recent.forEach { tx ->
+                    TransactionRow(tx, state.allAssets, { onEvent(AssetDetailEvent.TransactionClicked(tx.id)) }, showDate = true)
+                }
             }
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }
@@ -91,7 +111,7 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
     val editor = state.editor
     if (editor != null) {
         StepBottomSheet(
-            title = "Atur kantong",
+            title = if (asset.pockets.isEmpty()) "Tambah kantong" else "Atur kantong",
             onClose = { onEvent(AssetDetailEvent.CloseEditor) },
             primaryLabel = "Simpan",
             primaryEnabled = state.canSaveEditor,
