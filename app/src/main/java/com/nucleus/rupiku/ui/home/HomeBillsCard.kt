@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -127,7 +127,6 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
     val isMonthly = bill.period == BillingPeriod.MONTHLY
     val badgeText = if (isMonthly) IndoDate.relativeDue(today, bill.nextDueDate) else bill.period.label
     val badgeTextColor = if (isMonthly) RupiKuColors.Warning else RupiKuColors.Secondary
-    val badgeBg = if (isMonthly) RupiKuColors.Warning.copy(alpha = 0.12f) else RupiKuColors.Note
     val sourceLabel = assets.labelOf(bill.source).replace(" · ", " ")
 
     Row(
@@ -155,10 +154,6 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
                     badgeText,
                     style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
                     color = badgeTextColor,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(badgeBg)
-                        .padding(horizontal = RupiKuTokens.Space.Sm, vertical = 2.dp),
                 )
             }
             Text(
@@ -176,20 +171,12 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
                     .clickable(role = Role.Button, onClickLabel = "Bayar ${bill.name}", onClick = onPay),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(RupiKuColors.Safe),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Rounded.Check,
-                        contentDescription = "Bayar ${bill.name}",
-                        tint = RupiKuColors.White,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                Icon(
+                    Icons.Rounded.Payments,
+                    contentDescription = "Bayar ${bill.name}",
+                    tint = RupiKuColors.Ink,
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
     }
