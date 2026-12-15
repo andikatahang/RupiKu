@@ -1,8 +1,10 @@
 package com.nucleus.rupiku.ui.login
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,56 +13,96 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.nucleus.rupiku.R
-import com.nucleus.rupiku.ui.components.CheckRow
+import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.NoticeBox
-import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
-import com.nucleus.rupiku.ui.components.StepIndicator
-import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
-/** Papan LoginF/LoginF2: lembar putih menempel di bawah dan setinggi isinya, bukan mengisi sisa layar. */
+private enum class LegalDoc(
+    val title: String,
+    val icon: ImageVector,
+    val body: String,
+) {
+    TERMS(
+        title = "Ketentuan Layanan",
+        icon = Icons.Rounded.Description,
+        body = "RupiKu ditujukan untuk pengguna berusia minimal 18 tahun sebagai alat bantu pencatatan keuangan pribadi. " +
+            "Semua angka, saldo kantong, dan bajet dicatat secara mandiri oleh pengguna tanpa koneksi langsung ke rekening bank.",
+    ),
+    PRIVACY(
+        title = "Kebijakan Privasi",
+        icon = Icons.Rounded.PrivacyTip,
+        body = "Seluruh catatan transaksi, aset, dan bajet disimpan secara lokal di perangkatmu. " +
+            "Saat memakai fitur Tanya RupiKu, aplikasi hanya mengirimkan ringkasan angka tanpa nama aset, catatan pribadi, ataupun alamat email.",
+    ),
+}
+
+/** Layar masuk RupiKu: lembar putih menempel di bawah dan setinggi isinya, bukan mengisi sisa layar. */
 @Composable
 fun LoginScreen(state: LoginUiState, onEvent: (LoginEvent) -> Unit, modifier: Modifier = Modifier) {
+    var activeLegalDoc by remember { mutableStateOf<LegalDoc?>(null) }
+
     RupiKuBackground(modifier) {
         Column(Modifier.fillMaxSize()) {
             Column(
                 Modifier
                     .statusBarsPadding()
-                    .padding(top = RupiKuTokens.Login.HeaderTop, start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen)
+                    .padding(
+                        top = RupiKuTokens.Space.Xxl,
+                        bottom = RupiKuTokens.Space.Lg,
+                        start = RupiKuTokens.Space.Screen,
+                        end = RupiKuTokens.Space.Screen,
+                    )
                     .weight(1f),
+                verticalArrangement = Arrangement.Center,
             ) {
-                when (state.step) {
-                    LoginStep.SIGN_IN -> SignInHeader()
-                    LoginStep.CONSENT -> ConsentHeader(state)
-                }
+                SignInHeader()
             }
             Column(
                 Modifier
@@ -72,16 +114,21 @@ fun LoginScreen(state: LoginUiState, onEvent: (LoginEvent) -> Unit, modifier: Mo
                         start = RupiKuTokens.Space.Screen,
                         end = RupiKuTokens.Space.Screen,
                         top = RupiKuTokens.Space.Xxl,
-                        bottom = RupiKuTokens.Login.SheetBottom,
+                        bottom = RupiKuTokens.Space.Xxl,
                     ),
                 verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
             ) {
-                when (state.step) {
-                    LoginStep.SIGN_IN -> SignInSheet(state, onEvent)
-                    LoginStep.CONSENT -> ConsentSheet(state, onEvent)
-                }
+                SignInSheet(
+                    state = state,
+                    onEvent = onEvent,
+                    onOpenLegal = { activeLegalDoc = it },
+                )
             }
         }
+    }
+
+    activeLegalDoc?.let { doc ->
+        LegalInfoDialog(doc = doc, onDismiss = { activeLegalDoc = null })
     }
 }
 
@@ -95,9 +142,9 @@ private fun SignInHeader() {
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(Modifier.height(RupiKuTokens.Login.TitleGap))
-        AssetCardStack()
         Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
+        AssetCardStack()
+        Spacer(Modifier.height(RupiKuTokens.Space.Screen))
         Text(
             "Catat saldo per kantong, pasang bajet per kategori, dan tanya dulu sebelum belanja.",
             style = RupiKuText.Body15.copy(lineHeight = RupiKuTokens.Login.BodyLineHeight),
@@ -105,6 +152,31 @@ private fun SignInHeader() {
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = RupiKuTokens.Login.BodyMaxWidth),
         )
+        Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FeatureGlassChip(Icons.Rounded.AccountBalanceWallet, "Kantong")
+            FeatureGlassChip(Icons.Rounded.PieChart, "Bajet")
+            FeatureGlassChip(Icons.Rounded.AutoAwesome, "Tanya AI")
+        }
+    }
+}
+
+@Composable
+private fun FeatureGlassChip(icon: ImageVector, label: String) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(RupiKuColors.GlassFill)
+            .border(1.dp, RupiKuColors.GlassBorder, CircleShape)
+            .padding(horizontal = RupiKuTokens.Space.Md, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = RupiKuColors.White, modifier = Modifier.size(14.dp))
+        Text(label, style = RupiKuText.Small12.copy(fontWeight = FontWeight.Medium), color = RupiKuColors.White)
     }
 }
 
@@ -131,7 +203,24 @@ private fun AssetCardStack() {
                 .border(1.dp, RupiKuColors.GlassBorder, shape)
                 .padding(RupiKuTokens.Space.Screen),
         ) {
-            Text("Total aset", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Total aset", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(RupiKuColors.PocketChip)
+                        .padding(horizontal = RupiKuTokens.Space.Sm, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(RupiKuColors.GlassSafe))
+                    Text("3 sumber", style = RupiKuText.Small12, color = RupiKuColors.White)
+                }
+            }
             Text("Rp3.090.000", style = RupiKuText.Title24, color = RupiKuColors.White, modifier = Modifier.padding(top = RupiKuTokens.Space.Xs))
             Text("BCA · GoPay · Dompet", style = RupiKuText.Small12, color = RupiKuColors.GlassText, modifier = Modifier.padding(top = RupiKuTokens.Space.Md))
         }
@@ -139,112 +228,119 @@ private fun AssetCardStack() {
 }
 
 @Composable
-private fun SignInSheet(state: LoginUiState, onEvent: (LoginEvent) -> Unit) {
-    StepIndicator(2, 0)
-    Text(
-        "Langkah 1 dari 2",
-        style = RupiKuText.Label14,
-        color = RupiKuColors.Ink,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().offset(y = (-RupiKuTokens.Space.Xs)),
-    )
+private fun SignInSheet(
+    state: LoginUiState,
+    onEvent: (LoginEvent) -> Unit,
+    onOpenLegal: (LegalDoc) -> Unit,
+) {
     state.errorMessage?.let { NoticeBox(it, color = RupiKuColors.Error) }
-    OutlineButton(
-        "Masuk dengan Google",
+    Button(
         onClick = { onEvent(LoginEvent.SignInClicked) },
+        modifier = Modifier.fillMaxWidth().height(RupiKuTokens.Size.Control),
         enabled = !state.isSigningIn,
-        borderColor = RupiKuColors.RadioRing,
-        leading = {
-            Image(
-                painter = painterResource(R.drawable.ic_google),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-            )
-        },
-    )
-    Text(
-        "Data keuanganmu tersimpan di HP ini.",
-        style = RupiKuText.Caption13,
-        color = RupiKuColors.Secondary,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun ConsentHeader(state: LoginUiState) {
-    Text("Satu langkah\nlagi", style = RupiKuText.Display36, color = RupiKuColors.White, modifier = Modifier.semantics { heading() })
-    state.user?.let { user ->
-        Row(
-            Modifier.padding(top = RupiKuTokens.Space.Xxl),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            Box(
-                Modifier.size(RupiKuTokens.Login.ConsentAvatar).clip(CircleShape).background(RupiKuColors.White),
-                contentAlignment = Alignment.Center,
-            ) { Text(user.initial, style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink) }
-            Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
-                Text(user.name, style = RupiKuText.Body15.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = RupiKuColors.White)
-                Text("${user.email} · akun Google", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
-            }
-        }
+        shape = RoundedCornerShape(RupiKuTokens.Radius.Md),
+        border = BorderStroke(1.dp, RupiKuColors.Line),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 6.dp,
+            pressedElevation = 2.dp,
+            disabledElevation = 0.dp,
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = RupiKuColors.IconBg,
+            contentColor = RupiKuColors.Ink,
+            disabledContainerColor = RupiKuColors.Disabled,
+            disabledContentColor = RupiKuColors.Placeholder,
+        ),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_google),
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(RupiKuTokens.Space.Md))
+        Text("Masuk dengan Google", style = RupiKuText.Button16)
     }
-    Text(
-        "Konfirmasi usia dan izin penyimpanan lokal supaya semua catatan keuanganmu tetap aman di HP ini.",
-        style = RupiKuText.Body15.copy(lineHeight = RupiKuTokens.Login.BodyLineHeight),
-        color = RupiKuColors.GlassText,
-        modifier = Modifier
-            .padding(top = RupiKuTokens.Space.Lg)
-            .widthIn(max = RupiKuTokens.Login.BodyMaxWidth),
-    )
-}
-
-@Composable
-private fun ConsentSheet(state: LoginUiState, onEvent: (LoginEvent) -> Unit) {
-    StepIndicator(2, 1)
-    Text(
-        "Langkah 2 dari 2",
-        style = RupiKuText.Label14,
-        color = RupiKuColors.Ink,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().offset(y = (-RupiKuTokens.Space.Xs)),
-    )
-    Text("Persetujuan", style = RupiKuText.Title18, color = RupiKuColors.Ink, modifier = Modifier.padding(top = RupiKuTokens.Space.Sm))
-    CheckRow("Saya berusia 18 tahun ke atas.", state.ageConfirmed, { onEvent(LoginEvent.AgeChecked(it)) })
-    CheckRow(
-        "Saya setuju data keuangan disimpan di HP ini.",
-        state.dataConsent,
-        { onEvent(LoginEvent.DataConsentChecked(it)) },
-        supporting = "Tanya RupiKu hanya menerima ringkasan angka, tanpa nama aset atau catatanmu.",
-    )
-    if (state.showConsentError) {
-        NoticeBox("Centang kedua persetujuan untuk melanjutkan.", color = RupiKuColors.Error)
-    } else {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
+    ) {
         Text(
-            "Kedua persetujuan wajib dicentang.",
-            style = RupiKuText.Caption13,
+            "Dengan melanjutkan, kamu memahami dan menyetujui Ketentuan Layanan serta Kebijakan Privasi RupiKu.",
+            style = RupiKuText.Small12.copy(lineHeight = 18.sp),
             color = RupiKuColors.Secondary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
         )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LegalLinkText("Ketentuan Layanan") { onOpenLegal(LegalDoc.TERMS) }
+            Text("·", style = RupiKuText.Small12, color = RupiKuColors.Placeholder)
+            LegalLinkText("Kebijakan Privasi") { onOpenLegal(LegalDoc.PRIVACY) }
+        }
     }
-    StartButton(state.canStart) { onEvent(LoginEvent.StartClicked) }
 }
 
-/** Tampak mati sampai kedua kotak dicentang (papan LoginF2Tolak), tetap bisa diketuk supaya pesan muncul. */
 @Composable
-private fun StartButton(ready: Boolean, onClick: () -> Unit) {
-    PrimaryButton(
-        "Mulai pakai RupiKu",
-        onClick,
-        trailingIcon = if (ready) Icons.AutoMirrored.Rounded.ArrowForward else null,
-        muted = !ready,
-    )
+private fun LegalLinkText(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = 36.dp)
+            .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = RupiKuTokens.Space.Xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = RupiKuText.Small12.copy(
+                fontWeight = FontWeight.Medium,
+                textDecoration = TextDecoration.Underline,
+            ),
+            color = RupiKuColors.Ink,
+        )
+    }
+}
+
+@Composable
+private fun LegalInfoDialog(doc: LegalDoc, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(RupiKuTokens.Radius.Xl))
+                .background(RupiKuColors.White)
+                .padding(RupiKuTokens.Space.Xxl),
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+        ) {
+            IconCircle(
+                icon = doc.icon,
+                size = RupiKuTokens.Size.ListIconLarge,
+                containerColor = RupiKuColors.Note,
+                contentColor = RupiKuColors.Ink,
+            )
+            Text(
+                doc.title,
+                style = RupiKuText.Title20,
+                color = RupiKuColors.Ink,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                doc.body,
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+            )
+            PrimaryButton(
+                text = "Mengerti",
+                onClick = onDismiss,
+            )
+        }
+    }
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun LoginScreenPreview() {
-    RupiKuTheme { LoginScreen(LoginUiState(step = LoginStep.CONSENT, user = SampleData.user, ageConfirmed = true), {}) }
+    RupiKuTheme { LoginScreen(LoginUiState(), {}) }
 }
