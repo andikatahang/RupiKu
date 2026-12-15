@@ -17,7 +17,8 @@ object IndoDate {
     fun full(date: LocalDate) = "${short(date)} ${date.year}"
     fun monthYear(date: LocalDate) = "${MONTHS[date.monthValue - 1]} ${date.year}"
     fun monthName(date: LocalDate) = MONTHS_FULL[date.monthValue - 1]
-    fun numeric(date: LocalDate) = "%02d/%02d".format(date.dayOfMonth, date.monthValue)
+    fun numeric(date: LocalDate) =
+        "${date.dayOfMonth.toString().padStart(2, '0')}/${date.monthValue.toString().padStart(2, '0')}"
 
     fun relativeDue(today: LocalDate, due: LocalDate): String {
         val days = ChronoUnit.DAYS.between(today, due)

@@ -4,7 +4,7 @@ import androidx.annotation.DrawableRes
 import com.nucleus.rupiku.R
 
 /** 16 kategori pengeluaran tetap (DECISIONS §8). Urutan enum = urutan tampil; Lainnya selalu terakhir. */
-enum class Category(val key: String, val label: String, @DrawableRes val iconRes: Int) {
+enum class Category(val key: String, val label: String, @param:DrawableRes val iconRes: Int) {
     MAKANAN("makanan", "Makanan", R.drawable.ic_cat_makanan),
     MINUMAN("minuman", "Minuman", R.drawable.ic_cat_minuman),
     TRANSPORTASI("transportasi", "Transportasi", R.drawable.ic_cat_transportasi),

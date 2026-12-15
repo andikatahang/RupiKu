@@ -14,6 +14,7 @@ class IndoDateTest {
         assertEquals("Des 2026", IndoDate.monthYear(day))
         assertEquals("Desember", IndoDate.monthName(day))
         assertEquals("01/12", IndoDate.numeric(LocalDate.of(2026, 12, 1)))
+        assertEquals("05/03", IndoDate.numeric(LocalDate.of(2026, 3, 5)))
     }
 
     @Test fun `relative due labels`() {
