@@ -1,14 +1,19 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -49,38 +54,58 @@ fun SegmentedControl(
     modifier: Modifier = Modifier,
     dark: Boolean = false,
 ) {
-    Row(
+    if (options.isEmpty()) return
+    val safeIndex = selectedIndex.coerceIn(0, options.lastIndex)
+    val indicatorColor = if (dark) RupiKuColors.White else RupiKuColors.Ink
+
+    BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(RupiKuTokens.Size.Control)
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
             .background(if (dark) RupiKuColors.Ink.copy(alpha = 0.55f) else RupiKuColors.Segment)
-            .padding(4.dp)
-            .selectableGroup(),
+            .padding(4.dp),
     ) {
-        options.forEachIndexed { index, label ->
-            val selected = index == selectedIndex
-            val background = when {
-                !selected -> Color.Transparent
-                dark -> RupiKuColors.White
-                else -> RupiKuColors.Ink
-            }
-            val content = when {
-                selected && dark -> RupiKuColors.Ink
-                selected -> RupiKuColors.White
-                dark -> RupiKuColors.White.copy(alpha = 0.75f)
-                else -> RupiKuColors.Secondary
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-                    .background(background)
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, style = if (selected) RupiKuText.LabelStrong14 else RupiKuText.Label14, color = content)
+        val segmentWidth = maxWidth / options.size
+        val indicatorOffset by animateDpAsState(
+            targetValue = segmentWidth * safeIndex,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
+            label = "segment_indicator_offset",
+        )
+        Box(
+            Modifier
+                .offset(x = indicatorOffset)
+                .width(segmentWidth)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                .background(indicatorColor),
+        )
+        Row(Modifier.fillMaxSize().selectableGroup()) {
+            options.forEachIndexed { index, label ->
+                val selected = index == safeIndex
+                val targetContent = when {
+                    selected && dark -> RupiKuColors.Ink
+                    selected -> RupiKuColors.White
+                    dark -> RupiKuColors.White.copy(alpha = 0.75f)
+                    else -> RupiKuColors.Secondary
+                }
+                val content by animateColorAsState(
+                    targetValue = targetContent,
+                    label = "segment_content_color_$index",
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(label, style = if (selected) RupiKuText.LabelStrong14 else RupiKuText.Label14, color = content)
+                }
             }
         }
     }
