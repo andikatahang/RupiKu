@@ -19,6 +19,9 @@ import androidx.navigation.navArgument
 import com.nucleus.rupiku.ui.activity.activityDestination
 import com.nucleus.rupiku.ui.asset.addAssetDestination
 import com.nucleus.rupiku.ui.asset.assetDetailDestination
+import com.nucleus.rupiku.ui.budget.budgetDestination
+import com.nucleus.rupiku.ui.budget.budgetDetailDestination
+import com.nucleus.rupiku.ui.budget.budgetFormDestination
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.login.loginDestination
@@ -39,9 +42,9 @@ fun RupiKuNavHost(debugRoute: String? = null) {
             assetDetailDestination(navController)
             transactionFormDestination(navController)
             activityDestination(navController)
-            placeholder(Routes.BUDGET, "Budget")
-            placeholder(Routes.BUDGET_FORM, "Bajet baru", listOf(budgetIdArg(optional = true)))
-            placeholder(Routes.BUDGET_DETAIL, "Detail bajet", listOf(budgetIdArg(optional = false)))
+            budgetDestination(navController)
+            budgetFormDestination(navController)
+            budgetDetailDestination(navController)
             placeholder(Routes.SUBSCRIPTION, "Langganan")
             placeholder(Routes.ASSISTANT, "Tanya RupiKu")
             placeholder(Routes.MORE, "Lainnya")

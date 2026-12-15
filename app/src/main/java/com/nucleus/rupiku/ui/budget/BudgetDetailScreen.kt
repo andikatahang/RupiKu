@@ -1,0 +1,228 @@
+package com.nucleus.rupiku.ui.budget
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.domain.IndoDate
+import com.nucleus.rupiku.domain.formatPercent
+import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.CircleIconButton
+import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.PillButton
+import com.nucleus.rupiku.ui.components.PillStyle
+import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.TransactionRow
+import com.nucleus.rupiku.ui.model.labelOf
+import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.ui.theme.RupiKuColors
+import com.nucleus.rupiku.ui.theme.RupiKuText
+import com.nucleus.rupiku.ui.theme.RupiKuTheme
+import com.nucleus.rupiku.ui.theme.RupiKuTokens
+
+/** Layar detail satu bajet dan transaksi di periodenya (papan DetailBajetF). */
+@Composable
+fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) -> Unit, modifier: Modifier = Modifier) {
+    val budget = state.budget
+    val periodRange = if (budget.start.month == budget.end.month && budget.start.year == budget.end.year) {
+        "${budget.start.dayOfMonth}–${IndoDate.full(budget.end)}"
+    } else {
+        "${IndoDate.short(budget.start)}–${IndoDate.full(budget.end)}"
+    }
+
+    HeaderSheetLayout(
+        modifier = modifier,
+        header = {
+            TopBar(
+                title = budget.category.label,
+                onBack = { onEvent(BudgetDetailEvent.Back) },
+                actions = {
+                    CircleIconButton(Icons.Rounded.Edit, "Ubah bajet", { onEvent(BudgetDetailEvent.EditClicked) })
+                },
+            )
+            Column(
+                Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xxxl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Terpakai", style = RupiKuText.Label14, color = RupiKuColors.GlassText)
+                Text(
+                    budget.used.toRupiah(),
+                    style = RupiKuText.Display36,
+                    color = RupiKuColors.White,
+                    modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
+                )
+                Text(
+                    "dari ${budget.limit.toRupiah()} · ${formatPercent(budget.percent)}",
+                    style = RupiKuText.Label14,
+                    color = RupiKuColors.GlassText,
+                    modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
+                )
+                Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                PillButton(
+                    text = "${budget.status.label} · sisa ${budget.remaining.toRupiah()}",
+                    onClick = {},
+                    style = PillStyle.Glass,
+                )
+            }
+        },
+    ) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+        ) {
+            Column(Modifier.fillMaxWidth()) {
+                BudgetInfoRow("Periode", "${budget.period.label} · $periodRange")
+                RowDivider()
+                BudgetInfoRow(
+                    "Ulangi",
+                    if (budget.repeat) {
+                        "Ya, mulai lagi ${IndoDate.short(budget.period.toPeriod().nextStart(budget.start))}"
+                    } else {
+                        "Tidak"
+                    },
+                )
+                RowDivider()
+                BudgetInfoRow(
+                    "Sumber dana",
+                    budget.source?.let(state.assets::labelOf) ?: "Tanpa sumber dana",
+                )
+                RowDivider()
+                BudgetInfoRow("Mode harian", if (budget.dailyMode) "Aktif" else "Mati")
+            }
+
+            Text(
+                "Transaksi periode ini",
+                style = RupiKuText.Title16,
+                color = RupiKuColors.Ink,
+                modifier = Modifier.semantics { heading() },
+            )
+
+            if (state.transactions.isEmpty()) {
+                Text(
+                    "Belum ada transaksi pada periode ini.",
+                    style = RupiKuText.Body15,
+                    color = RupiKuColors.Secondary,
+                )
+            } else {
+                val grouped = state.transactions
+                    .sortedByDescending { it.date }
+                    .groupBy { it.date }
+                grouped.forEach { (date, items) ->
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = RupiKuTokens.Space.Xs),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(IndoDate.withDay(date), style = RupiKuText.LabelStrong14, color = RupiKuColors.Secondary)
+                            Text((-items.sumOf { it.amount }).toRupiah(), style = RupiKuText.Label14, color = RupiKuColors.Secondary)
+                        }
+                        items.forEach { tx ->
+                            TransactionRow(
+                                transaction = tx,
+                                assets = state.assets,
+                                onClick = { onEvent(BudgetDetailEvent.TransactionClicked(tx.id)) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            TextButton(
+                onClick = { onEvent(BudgetDetailEvent.DeleteClicked) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.MinTouch),
+            ) {
+                Icon(Icons.Rounded.Delete, contentDescription = null, tint = RupiKuColors.Error, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(RupiKuTokens.Space.Sm))
+                Text("Hapus bajet", style = RupiKuText.Button16, color = RupiKuColors.Error)
+            }
+
+            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
+        }
+    }
+
+    if (state.confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { onEvent(BudgetDetailEvent.DeleteDismissed) },
+            containerColor = RupiKuColors.White,
+            title = {
+                Text(
+                    "Hapus bajet ${budget.category.label}?",
+                    style = RupiKuText.Title18,
+                    color = RupiKuColors.Ink,
+                )
+            },
+            text = {
+                Text(
+                    "Riwayat transaksi tetap tersimpan.",
+                    style = RupiKuText.Body15,
+                    color = RupiKuColors.Secondary,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onEvent(BudgetDetailEvent.DeleteConfirmed) }) {
+                    Text("Hapus", style = RupiKuText.LabelStrong14, color = RupiKuColors.Error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(BudgetDetailEvent.DeleteDismissed) }) {
+                    Text("Batal", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun BudgetInfoRow(label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.RowSingle),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = RupiKuText.Label14, color = RupiKuColors.Secondary)
+        Text(value, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
+}
+
+private val sampleDetailState = BudgetDetailUiState(
+    budget = SampleData.budgets[1],
+    assets = SampleData.assets,
+    transactions = SampleData.transactions.filter { it.category == SampleData.budgets[1].category },
+)
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 917)
+@Composable
+private fun BudgetDetailPreview() = RupiKuTheme { BudgetDetailScreen(sampleDetailState, {}) }

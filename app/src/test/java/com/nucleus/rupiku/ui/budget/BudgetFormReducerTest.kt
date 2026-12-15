@@ -1,0 +1,52 @@
+package com.nucleus.rupiku.ui.budget
+
+import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.budget.LimitType
+import com.nucleus.rupiku.ui.sample.SampleData
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BudgetFormReducerTest {
+    private val base = BudgetFormUiState(
+        today = SampleData.today, assets = SampleData.assets,
+        activeCategories = setOf(Category.MAKANAN, Category.TRANSPORTASI),
+    )
+    private val belanja = base.reduce(BudgetFormEvent.CategorySelected(Category.BELANJA))
+
+    @Test fun `picking a free category opens the input sheet`() {
+        assertEquals(BudgetSheet.INPUT, belanja.sheet)
+    }
+
+    @Test fun `picking a category with an active budget changes nothing`() {
+        assertEquals(base, base.reduce(BudgetFormEvent.CategorySelected(Category.MAKANAN)))
+    }
+
+    @Test fun `value limit is unavailable without a source`() {
+        assertEquals(LimitType.RUPIAH, belanja.reduce(BudgetFormEvent.LimitTypeSelected(LimitType.VALUE)).limitType)
+    }
+
+    @Test fun `value limit is computed from source balance`() {
+        val s = belanja.reduce(BudgetFormEvent.SourceChosen(SampleData.bcaUtama))
+            .reduce(BudgetFormEvent.LimitTypeSelected(LimitType.VALUE))
+            .reduce(BudgetFormEvent.ValueChanged("0,10"))
+        assertEquals(197_500L, s.limitAmount)
+        assertTrue(s.canSave)
+        assertEquals(10_972L, s.dailyPreview)
+    }
+
+    @Test fun `removing the source switches back to rupiah`() {
+        val s = belanja.reduce(BudgetFormEvent.SourceChosen(SampleData.bcaUtama))
+            .reduce(BudgetFormEvent.LimitTypeSelected(LimitType.VALUE))
+            .reduce(BudgetFormEvent.SourceChosen(null))
+        assertNull(s.source)
+        assertEquals(LimitType.RUPIAH, s.limitType)
+    }
+
+    @Test fun `rupiah limit must be above zero`() {
+        assertFalse(belanja.reduce(BudgetFormEvent.RupiahChanged("0")).canSave)
+        assertTrue(belanja.reduce(BudgetFormEvent.RupiahChanged("200.000")).canSave)
+    }
+}
