@@ -21,12 +21,12 @@ Target: semua FR Must, FR-035 (Should), dan FR-023/036/037 (Could) selesai sebel
 | Saldo | Disimpan di kolom `balance` aset dan kantong, diubah di dalam `@Transaction` Room |
 | Uang | `Long` Rupiah tanpa desimal; format `Rp5.000.000` lewat extension `Long.toRupiah()` |
 | Tanggal | `LocalDate`, disimpan sebagai teks `yyyy-MM-dd` lewat TypeConverter |
-| Font | Plus Jakarta Sans lewat Downloadable Google Fonts (`ui-text-google-fonts`) |
-| Ikon | `Icons.Rounded` (material-icons-extended); ikon kategori dari `../icon/*.png` |
+| Font | Plus Jakarta Sans, file variable font (OFL) dibundel di `res/font` |
+| Ikon | `Icons.Rounded` (material-icons-extended); ikon kategori memakai PNG 3D dari `../icon/*.png` (diubah ke WebP 192 px), bukan Material Symbols di papan |
 | Gambar struk | Coil |
 | Ekspor data | JSON dengan `org.json` bawaan Android, ditulis lewat `CreateDocument` |
 
-Library yang ditambah: Room + KSP, Navigation Compose, lifecycle-viewmodel-compose, DataStore Preferences, WorkManager, Firebase BoM (auth, ai), Credential Manager + googleid, Coil, material-icons-extended, ui-text-google-fonts. Versi dipilih saat implementasi: rilis stabil terbaru yang cocok dengan AGP 9.5.3 dan Kotlin 2.2.10. AGP 9 sudah membawa Kotlin bawaan, jadi tidak ada plugin `kotlin-android`. Setiap library ditambahkan pada fase yang pertama kali membutuhkannya.
+Library yang ditambah: Room + KSP, Navigation Compose, lifecycle-viewmodel-compose, DataStore Preferences, WorkManager, Firebase BoM (auth, ai), Credential Manager + googleid, Coil, material-icons-extended. Versi dipilih saat implementasi: rilis stabil terbaru yang cocok dengan AGP 9.5.3 dan Kotlin 2.2.10. AGP 9 sudah membawa Kotlin bawaan, jadi tidak ada plugin `kotlin-android`. Setiap library ditambahkan pada fase yang pertama kali membutuhkannya.
 
 ## 3. Struktur kode
 
@@ -119,7 +119,7 @@ Persetujuan usia dan data, kuota chat (`tanggal` + `jumlah`), notifikasi bajet a
 - **Pergantian periode** dicek setiap Beranda atau Budget dibuka (`BudgetRepository.refreshPeriods(today)`): jika `today > end_date`, bajet dengan Ulangi pindah ke periode yang memuat hari ini dan `limit_amount` dihitung ulang jika VALUE (FR-029); tanpa Ulangi ditandai `finished` (FR-030).
 - **Satu bajet aktif per kategori**: memilih kategori yang sudah punya bajet membuka detailnya.
 - **DueDate.advance(date, period, dueDay)**: maju 1 bulan atau 1 tahun, tanggal = `min(dueDay, panjang bulan)`.
-- **Tagihan**: kartu Beranda muncul jika ada `next_due_date ≤ today + 3`; isinya tagihan paling dekat, ditambah teks "+N tagihan lain" jika ada lebih dari satu. Kartu teratas Aktivitas berisi semua tagihan dengan `next_due_date ≤ akhir bulan ini`, lengkap dengan tombol Bayar.
+- **Tagihan**: kartu Beranda muncul jika ada `next_due_date ≤ today + 3`; isinya semua tagihan tersebut (nama, jatuh tempo, total), mengikuti papan BerandaFigma. Kartu teratas Aktivitas berisi semua tagihan dengan `next_due_date ≤ akhir bulan ini`, lengkap dengan tombol Bayar.
 - **ReportCalculator**: total per kategori, persentase, kategori terbesar, dan selisih dengan periode sebelumnya (minggu Senin–Minggu atau bulan kalender).
 - **StreakCalculator**: hari berturut-turut sampai hari ini (atau kemarin, jika hari ini belum ada transaksi) yang punya minimal satu transaksi. Badge 3, 7, dan 30 hari tersimpan permanen setelah didapat.
 
@@ -216,9 +216,9 @@ Setiap fase selesai jika build debug lulus, test fase itu lulus, dan hasilnya di
 
 | Fase | Lapisan | Isi | Cara dicek |
 | :---: | ----- | ----- | ----- |
-| 1 | **UI** | Ganti package, minSdk 26, tema dan token, latar, ikon kategori, 4 komponen bersama, NavHost 13 route + navigasi bawah, dan semua layar dari papan canvas (termasuk bottom sheet setiap langkah) memakai `SampleData`. Tombol berpindah layar, tetapi belum menyimpan apa pun. Tiga bagian domain yang dibutuhkan UI ikut dibuat di sini: `Category`, `CurrencyFormat`, `KeypadExpression` | Unit test ketiga bagian domain itu; jalankan di emulator, bandingkan screenshot setiap layar dengan papan canvas |
+| 1 | **UI** | Ganti package, minSdk 26, tema dan token, latar, ikon kategori, 4 komponen bersama, NavHost 13 route + navigasi bawah, dan semua layar dari papan canvas (termasuk bottom sheet setiap langkah) memakai `SampleData`. Tombol berpindah layar, tetapi belum menyimpan apa pun. Domain yang dibutuhkan UI ikut dibuat di sini: `Category`, `CurrencyFormat`, `IndoDate`, `KeypadExpression`, `BudgetPeriod`, `BudgetCalculator` | Unit test domain dan reducer layar; jalankan di emulator, bandingkan screenshot setiap layar dengan papan canvas |
 | 2 | **Database** | Entity, DAO (dengan Flow), Converters, `RupiKuDatabase`, `UserPreferencesRepository` (DataStore), `AppContainer`, `RupiKuApplication` | Instrumented test DAO dengan Room in-memory |
-| 3 | **Logika dan Repository** | Domain lainnya (BudgetPeriod, BudgetCalculator, DueDate, ReportCalculator, StreakCalculator), `BalanceLedger`, semua repository Room, `FirebaseAuthRepository`, AI (PurchaseParser, PurchaseSimulator, Offline dan Gemini) | Unit test JUnit (TDD) + instrumented test ledger dan repository |
+| 3 | **Logika dan Repository** | Domain lainnya (DueDate, ReportCalculator, StreakCalculator), `BalanceLedger`, semua repository Room, `FirebaseAuthRepository`, AI (PurchaseParser, PurchaseSimulator, Offline dan Gemini) | Unit test JUnit (TDD) + instrumented test ledger dan repository |
 | 4 | **ViewModel** | Semua ViewModel dengan UiState + StateFlow; layar disambungkan ke ViewModel dan `SampleData` hanya tersisa untuk `@Preview`. Termasuk login Google sungguhan, kamera/galeri struk, ekspor dan hapus data | Alur PRD 6.1–6.4 dijalankan ujung ke ujung di emulator |
 | 5 | **Sistem** | Notifikasi, `BudgetAlertWorker`, `DailyReminderWorker`, pengaturan notifikasi, streak dan badge, perapian animasi | Picu worker lewat test WorkManager dan cek notifikasi di emulator |
 
