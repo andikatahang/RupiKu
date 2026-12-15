@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,8 +28,15 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 fun LazyListScope.historyTabItems(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit) {
     item(key = "quick_type") {
         val options = listOf("Semua") + TransactionType.entries.map { it.label }
+        val icons = listOf(
+            Icons.Rounded.Apps,
+            Icons.Rounded.Remove,
+            Icons.Rounded.Add,
+            Icons.Rounded.SwapHoriz,
+        )
         SegmentedControl(
             options = options,
+            icons = icons,
             selectedIndex = state.quickType?.let { it.ordinal + 1 } ?: 0,
             onSelect = { index ->
                 val type = if (index == 0) null else TransactionType.entries[index - 1]

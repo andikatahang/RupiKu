@@ -53,6 +53,7 @@ fun SegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     dark: Boolean = false,
+    icons: List<ImageVector>? = null,
 ) {
     if (options.isEmpty()) return
     val safeIndex = selectedIndex.coerceIn(0, options.lastIndex)
@@ -104,7 +105,12 @@ fun SegmentedControl(
                         .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, style = if (selected) RupiKuText.LabelStrong14 else RupiKuText.Label14, color = content)
+                    val icon = icons?.getOrNull(index)
+                    if (icon != null) {
+                        Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(22.dp))
+                    } else {
+                        Text(label, style = if (selected) RupiKuText.LabelStrong14 else RupiKuText.Label14, color = content)
+                    }
                 }
             }
         }
