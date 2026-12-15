@@ -1,0 +1,61 @@
+package com.nucleus.rupiku.ui.components
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.nucleus.rupiku.domain.IndoDate
+import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.model.AssetUi
+import com.nucleus.rupiku.ui.model.TransactionUi
+import com.nucleus.rupiku.ui.model.labelOf
+import com.nucleus.rupiku.ui.theme.RupiKuColors
+import com.nucleus.rupiku.ui.theme.RupiKuText
+
+/** Baris transaksi di Riwayat, Detail aset, dan Detail bajet (papan RiwayatF). */
+@Composable
+fun TransactionRow(
+    transaction: TransactionUi,
+    assets: List<AssetUi>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showDate: Boolean = false,
+) {
+    val source = assets.labelOf(transaction.source)
+    val title = when (transaction.type) {
+        TransactionType.EXPENSE -> transaction.category?.label ?: TransactionType.EXPENSE.label
+        else -> transaction.type.label
+    }
+    val place = when (transaction.type) {
+        TransactionType.TRANSFER -> "$source → ${transaction.target?.let(assets::labelOf).orEmpty()}"
+        else -> source
+    }
+    val subtitle = listOfNotNull(
+        transaction.note.takeIf { it.isNotBlank() },
+        place,
+        if (showDate) IndoDate.short(transaction.date) else null,
+    ).joinToString(" · ")
+    val amount = when (transaction.type) {
+        TransactionType.EXPENSE -> (-transaction.amount).toRupiah()
+        TransactionType.INCOME -> "+" + transaction.amount.toRupiah()
+        TransactionType.TRANSFER -> transaction.amount.toRupiah()
+    }
+    ListRow(
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        modifier = modifier,
+        leading = {
+            val category = transaction.category
+            when {
+                category != null -> CategoryIcon(category)
+                transaction.type == TransactionType.TRANSFER -> IconCircle(Icons.Rounded.SwapHoriz)
+                else -> IconCircle(Icons.Rounded.Payments)
+            }
+        },
+        trailing = { Text(amount, style = RupiKuText.Body15, color = RupiKuColors.Ink) },
+    )
+}
