@@ -137,4 +137,12 @@ class TransactionFormReducerTest {
         assertNull(manual.category)
         assertEquals(gopay, manual.source)
     }
+
+    @Test fun `original source stays selectable credit only for the same pocket of a debit edit`() {
+        val s = editing(TransactionType.EXPENSE, 120_000)
+        assertEquals(120_000L, s.debitCredit(gopay))
+        assertEquals(0L, s.debitCredit(SampleData.bcaUtama))
+        assertEquals(0L, editing(TransactionType.INCOME, 120_000).debitCredit(gopay))
+        assertEquals(0L, base.debitCredit(gopay))
+    }
 }

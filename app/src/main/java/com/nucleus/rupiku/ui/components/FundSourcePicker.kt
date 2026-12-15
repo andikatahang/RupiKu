@@ -38,6 +38,8 @@ fun FundSourcePicker(
     onSelect: (FundSource) -> Unit,
     modifier: Modifier = Modifier,
     minAmount: Long = 0,
+    /** Saldo tambahan per kantong sebelum dibandingkan dengan [minAmount] (mis. nilai asli saat ubah transaksi). */
+    extraAvailable: (FundSource) -> Long = { 0L },
     noteFor: (FundSource) -> String? = { null },
     noneLabel: String? = null,
     onSelectNone: () -> Unit = {},
@@ -71,7 +73,7 @@ fun FundSourcePicker(
                         note = noteFor(option.source),
                         balance = option.balance,
                         selected = option.source == selected,
-                        enabled = option.balance >= minAmount,
+                        enabled = option.balance + extraAvailable(option.source) >= minAmount,
                         onClick = { onSelect(option.source) },
                     )
                 }

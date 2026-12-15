@@ -52,8 +52,17 @@ data class TransactionFormUiState(
                 }
                 return assets.available(originalSource) >= back
             }
-            val credit = if (sameKind && src == originalSource) originalAmount else 0L
-            return assets.available(src) + credit >= amountValue
+            return assets.available(src) + debitCredit(src) >= amountValue
+        }
+
+    /** Nilai asli yang dikembalikan ke [src] saat ubah pengeluaran/pindah dana di kantong yang sama. */
+    fun debitCredit(src: FundSource): Long =
+        if (isEditing && originalType != null && originalType != TransactionType.INCOME &&
+            type != TransactionType.INCOME && src == originalSource
+        ) {
+            originalAmount
+        } else {
+            0L
         }
 
     val canSave: Boolean

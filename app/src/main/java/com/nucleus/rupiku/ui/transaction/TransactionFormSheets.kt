@@ -60,6 +60,7 @@ internal fun TransactionFormSheets(
                     selected = state.source,
                     onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
                     minAmount = state.amountValue,
+                    extraAvailable = state::debitCredit,
                 )
             }
 
@@ -72,6 +73,7 @@ internal fun TransactionFormSheets(
                     selected = state.source,
                     onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
                     minAmount = if (state.type == TransactionType.EXPENSE) state.amountValue else 0,
+                    extraAvailable = state::debitCredit,
                 )
             }
 
