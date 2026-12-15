@@ -19,12 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +49,9 @@ import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
+import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.StepBottomSheet
+import com.nucleus.rupiku.ui.components.SummaryCard
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
@@ -64,9 +61,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 /** Layar daftar langganan dan alur tambah langganan (papan LanggananF, FormLanggananF, LanggananNominalF, LanggananSumberF). */
 @Composable
@@ -255,7 +250,7 @@ private fun SubscriptionFormView(
     }
 
     if (form.datePickerOpen) {
-        SubscriptionDatePicker(
+        RupiKuDatePicker(
             date = form.dueDate,
             onPick = { onEvent(SubscriptionEvent.DueDatePicked(it)) },
             onDismiss = { onEvent(SubscriptionEvent.DueDateDismissed) },
@@ -337,63 +332,16 @@ private fun SubscriptionSourceSheet(
         primaryEnabled = form.canSave,
         onPrimary = { onEvent(SubscriptionEvent.SaveClicked) },
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
-                .background(RupiKuColors.Note)
-                .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            CategoryIcon(category)
-            Text(
-                "${form.name} · ${form.period.label.lowercase()}, tgl ${form.dueDate.dayOfMonth}",
-                style = RupiKuText.Body15.copy(fontWeight = FontWeight.Medium),
-                color = RupiKuColors.Ink,
-                modifier = Modifier.weight(1f),
-            )
-            Text(form.amountValue.toRupiah(), style = RupiKuText.Title16, color = RupiKuColors.Ink)
-        }
+        SummaryCard(
+            icon = { CategoryIcon(category) },
+            title = "${form.name} · ${form.period.label.lowercase()}, tgl ${form.dueDate.dayOfMonth}",
+            amount = form.amountValue,
+        )
         FundSourcePicker(
             assets = state.assets,
             selected = form.source,
             onSelect = { onEvent(SubscriptionEvent.SourceSelected(it)) },
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SubscriptionDatePicker(
-    date: LocalDate,
-    onPick: (LocalDate) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val millis = pickerState.selectedDateMillis
-                    if (millis != null) {
-                        onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
-                    } else {
-                        onDismiss()
-                    }
-                },
-            ) {
-                Text("OK")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
-        },
-    ) {
-        DatePicker(state = pickerState)
     }
 }
 

@@ -1,11 +1,9 @@
 package com.nucleus.rupiku.ui.transaction
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,21 +20,14 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.Category
@@ -46,34 +37,27 @@ import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountDisplay
 import com.nucleus.rupiku.ui.components.AmountKeypad
-import com.nucleus.rupiku.ui.components.AmountKeypadSheet
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
-import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
-import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.NoticeBox
-import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
+import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
-import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.model.available
-import com.nucleus.rupiku.ui.model.fundSourceOptions
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 /**
  * Layar catat dan ubah transaksi: pengeluaran, pemasukan, dan pindah dana
@@ -111,7 +95,7 @@ fun TransactionFormScreen(
     TransactionFormSheets(state, dateLabel, onEvent)
 
     if (state.datePickerOpen) {
-        TransactionDatePicker(
+        RupiKuDatePicker(
             date = state.date,
             onPick = { onEvent(TransactionFormEvent.DatePicked(it)) },
             onDismiss = { onEvent(TransactionFormEvent.DateDismissed) },
@@ -282,179 +266,6 @@ private fun LabeledField(label: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
         FieldLabel(label)
         content()
-    }
-}
-
-@Composable
-private fun TransactionFormSheets(
-    state: TransactionFormUiState,
-    dateLabel: String,
-    onEvent: (TransactionFormEvent) -> Unit,
-) {
-    when (state.sheet) {
-        TxSheet.AMOUNT -> {
-            val sheetCategory = state.category.takeIf { state.type == TransactionType.EXPENSE }
-            AmountKeypadSheet(
-                title = sheetCategory?.label ?: "Nominal",
-                onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-                expression = state.amount,
-                onKey = { onEvent(TransactionFormEvent.KeypadPressed(it)) },
-                function = KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) },
-                primaryLabel = "Selesai",
-                onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
-                titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
-                amountLeading = { CircleIconButton(Icons.Rounded.PhotoCamera, "Foto struk", { onEvent(TransactionFormEvent.ReceiptClicked) }) },
-                below = {
-                    RupiKuTextField(
-                        value = state.note,
-                        onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
-                        placeholder = "Catatan",
-                        trailingIcon = Icons.Rounded.Edit,
-                    )
-                },
-            )
-        }
-
-        TxSheet.SOURCE -> when {
-            state.type == TransactionType.TRANSFER -> StepBottomSheet(
-                title = "Dari kantong",
-                onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-            ) {
-                FundSourcePicker(
-                    assets = state.assets,
-                    selected = state.source,
-                    onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
-                    minAmount = state.amountValue,
-                )
-            }
-
-            state.isEditing -> StepBottomSheet(
-                title = "Pilih kantong",
-                onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-            ) {
-                FundSourcePicker(
-                    assets = state.assets,
-                    selected = state.source,
-                    onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
-                    minAmount = if (state.type == TransactionType.EXPENSE) state.amountValue else 0,
-                )
-            }
-
-            else -> StepSourceSelectionSheet(state, dateLabel, onEvent)
-        }
-
-        TxSheet.TARGET -> StepBottomSheet(
-            title = "Ke kantong",
-            onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        ) {
-            FundSourcePicker(
-                assets = state.assets,
-                selected = state.target,
-                onSelect = { onEvent(TransactionFormEvent.TargetSelected(it)) },
-            )
-        }
-
-        TxSheet.CATEGORY -> StepBottomSheet(
-            title = "Pilih kategori",
-            onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        ) {
-            CategoryTileGrid(
-                onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
-                isSelected = { it == state.category },
-            )
-        }
-
-        null -> Unit
-    }
-}
-
-@Composable
-private fun StepSourceSelectionSheet(
-    state: TransactionFormUiState,
-    dateLabel: String,
-    onEvent: (TransactionFormEvent) -> Unit,
-) {
-    val isIncome = state.type == TransactionType.INCOME
-    val category = state.category.takeUnless { isIncome }
-    val hasSufficientOption = state.assets.any { asset ->
-        asset.fundSourceOptions().any { it.balance >= state.amountValue }
-    }
-    val showTransferFirst = state.type == TransactionType.EXPENSE &&
-        (!hasSufficientOption || (state.source != null && !state.isSourceSufficient))
-
-    StepBottomSheet(
-        title = if (isIncome) "Masuk ke kantong" else "Pilih sumber dana",
-        onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        primaryLabel = if (isIncome) "Simpan pemasukan" else "Simpan pengeluaran",
-        primaryEnabled = state.canSave,
-        onPrimary = { onEvent(TransactionFormEvent.SaveClicked) },
-        secondary = if (showTransferFirst) {
-            { OutlineButton("Pindah dana dulu", { onEvent(TransactionFormEvent.TransferFirstClicked) }) }
-        } else {
-            null
-        },
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
-                .background(RupiKuColors.Note)
-                .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            if (category != null) {
-                CategoryIcon(category)
-            } else {
-                IconCircle(Icons.Rounded.Payments)
-            }
-            Text(
-                "${category?.label ?: "Pemasukan"} · $dateLabel",
-                style = RupiKuText.Body15.copy(fontWeight = FontWeight.Medium),
-                color = RupiKuColors.Ink,
-                modifier = Modifier.weight(1f),
-            )
-            Text(state.amountValue.toRupiah(), style = RupiKuText.Title16, color = RupiKuColors.Ink)
-        }
-        FundSourcePicker(
-            assets = state.assets,
-            selected = state.source,
-            onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
-            minAmount = if (isIncome) 0 else state.amountValue,
-            noteFor = { source ->
-                category?.takeIf { source == state.budgetSources[it] }?.let { "Bajet ${it.label}" }
-            },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TransactionDatePicker(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val millis = pickerState.selectedDateMillis
-                    if (millis != null) {
-                        onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
-                    } else {
-                        onDismiss()
-                    }
-                },
-            ) {
-                Text("OK")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
-        },
-    ) {
-        DatePicker(state = pickerState)
     }
 }
 

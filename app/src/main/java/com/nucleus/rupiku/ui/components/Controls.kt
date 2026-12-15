@@ -21,7 +21,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -36,8 +35,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -104,20 +101,6 @@ fun RupiKuToggle(checked: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun RupiKuCheck(checked: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(RupiKuTokens.Size.Checkbox)
-            .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-            .background(if (checked) RupiKuColors.Ink else RupiKuColors.White)
-            .border(1.5.dp, RupiKuColors.Ink, RoundedCornerShape(RupiKuTokens.Radius.Sm)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (checked) Icon(Icons.Rounded.Check, contentDescription = null, tint = RupiKuColors.White, modifier = Modifier.size(18.dp))
-    }
-}
-
-@Composable
 fun RupiKuRadio(selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val base = modifier.size(RupiKuTokens.Size.Checkbox).clip(CircleShape)
     if (selected) {
@@ -150,31 +133,6 @@ fun ToggleRow(
             if (subtitle != null) Text(subtitle, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
         }
         RupiKuToggle(checked)
-    }
-}
-
-/** Baris persetujuan dengan checkbox tanpa border kartu (papan LoginF2). */
-@Composable
-fun CheckRow(
-    text: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    supporting: String? = null,
-) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .padding(vertical = RupiKuTokens.Space.Sm),
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-    ) {
-        RupiKuCheck(checked)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
-            Text(text, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold, lineHeight = 22.5.sp), color = RupiKuColors.Ink)
-            if (supporting != null) Text(supporting, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
-        }
     }
 }
 
