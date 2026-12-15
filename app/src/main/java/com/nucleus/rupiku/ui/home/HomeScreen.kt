@@ -2,9 +2,14 @@ package com.nucleus.rupiku.ui.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -44,6 +49,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -52,8 +59,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +87,9 @@ import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 internal val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 
@@ -185,10 +198,9 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
         ) {
-            Text(
-                if (hidden) "Rp••••••" else state.totalAssets.toRupiah(),
-                style = RupiKuText.Display36,
-                color = RupiKuColors.HeaderText,
+            MorphingBalanceText(
+                amountText = state.totalAssets.toRupiah(),
+                hidden = hidden,
             )
             if (!state.isEmpty) {
                 Box(
@@ -196,16 +208,100 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
                         .clip(CircleShape).clickable(role = Role.Button, onClick = onToggleHidden),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                        contentDescription = if (hidden) "Tampilkan saldo" else "Sembunyikan saldo",
-                        tint = RupiKuColors.GlassText,
-                    )
+                    AnimatedContent(
+                        targetState = hidden,
+                        transitionSpec = {
+                            (scaleIn(tween(220), initialScale = 0.7f) + fadeIn(tween(220))) togetherWith
+                                (scaleOut(tween(180), targetScale = 0.7f) + fadeOut(tween(180)))
+                        },
+                        label = "balance_visibility_icon",
+                    ) { isHidden ->
+                        Icon(
+                            if (isHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = if (isHidden) "Tampilkan saldo" else "Sembunyikan saldo",
+                            tint = RupiKuColors.GlassText,
+                        )
+                    }
                 }
             }
         }
         if (state.isEmpty) {
             Text("Belum ada kantong", style = RupiKuText.Caption13, color = RupiKuColors.GlassText, modifier = Modifier.padding(top = RupiKuTokens.Space.Xs))
+        }
+    }
+}
+
+@Composable
+private fun MorphingBalanceText(amountText: String, hidden: Boolean, modifier: Modifier = Modifier) {
+    val morph by animateFloatAsState(
+        targetValue = if (hidden) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+        label = "balance_morph",
+    )
+    val prefix = if (amountText.startsWith("Rp")) "Rp" else ""
+    val digits = amountText.removePrefix(prefix)
+    val masked = "••••••"
+    val clamped = morph.coerceIn(0f, 1f)
+    val blurRadius = (sin(clamped * PI).toFloat() * 6f).dp
+    val digitsAlpha = (1f - clamped * 1.35f).coerceIn(0f, 1f)
+    val maskedAlpha = ((clamped - 0.25f) * 1.35f).coerceIn(0f, 1f)
+    val digitsScale = 1f - clamped * 0.22f
+    val maskedScale = 0.78f + clamped * 0.22f
+
+    Row(
+        modifier.clearAndSetSemantics {
+            contentDescription = if (hidden) "Saldo disembunyikan" else amountText
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (prefix.isNotEmpty()) {
+            Text(prefix, style = RupiKuText.Display36, color = RupiKuColors.HeaderText)
+        }
+        Layout(
+            content = {
+                Text(
+                    digits,
+                    style = RupiKuText.Display36,
+                    color = RupiKuColors.HeaderText,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .blur(blurRadius, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                        .graphicsLayer {
+                            alpha = digitsAlpha
+                            scaleX = digitsScale
+                            scaleY = digitsScale
+                            translationY = -clamped * 6.dp.toPx()
+                        },
+                )
+                Text(
+                    masked,
+                    style = RupiKuText.Display36,
+                    color = RupiKuColors.HeaderText,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .blur(blurRadius, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                        .graphicsLayer {
+                            alpha = maskedAlpha
+                            scaleX = maskedScale
+                            scaleY = maskedScale
+                            translationY = (1f - clamped) * 6.dp.toPx()
+                        },
+                )
+            },
+        ) { measurables, constraints ->
+            val loose = constraints.copy(minWidth = 0)
+            val digitsPlaceable = measurables[0].measure(loose)
+            val maskedPlaceable = measurables[1].measure(loose)
+            val width = (digitsPlaceable.width + (maskedPlaceable.width - digitsPlaceable.width) * clamped)
+                .roundToInt()
+                .coerceIn(constraints.minWidth, constraints.maxWidth)
+            val height = maxOf(digitsPlaceable.height, maskedPlaceable.height)
+            layout(width, height) {
+                digitsPlaceable.placeRelative(0, (height - digitsPlaceable.height) / 2)
+                maskedPlaceable.placeRelative(0, (height - maskedPlaceable.height) / 2)
+            }
         }
     }
 }
