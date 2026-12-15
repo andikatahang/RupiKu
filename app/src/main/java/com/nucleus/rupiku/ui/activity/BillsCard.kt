@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.activity
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,10 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
@@ -23,15 +24,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
-import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
@@ -115,7 +117,11 @@ private fun ExpandedBillsHeader(total: Long, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
-        IconCircle(Icons.AutoMirrored.Rounded.ReceiptLong)
+        Image(
+            painterResource(R.drawable.ic_tagihan),
+            contentDescription = null,
+            modifier = Modifier.size(RupiKuTokens.Size.ListIcon),
+        )
         Text(
             "Tagihan belum dibayar",
             style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),

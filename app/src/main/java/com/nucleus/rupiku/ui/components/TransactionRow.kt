@@ -1,11 +1,14 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
@@ -14,6 +17,7 @@ import com.nucleus.rupiku.ui.model.TransactionUi
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
+import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
 /** Baris transaksi di Riwayat, Detail aset, dan Detail bajet (papan RiwayatF). */
 @Composable
@@ -52,7 +56,11 @@ fun TransactionRow(
             val category = transaction.category
             when {
                 category != null -> CategoryIcon(category)
-                transaction.type == TransactionType.TRANSFER -> IconCircle(Icons.Rounded.SwapHoriz)
+                transaction.type == TransactionType.TRANSFER -> Image(
+                    painterResource(R.drawable.ic_pindah_dana),
+                    contentDescription = null,
+                    modifier = Modifier.size(RupiKuTokens.Size.ListIcon),
+                )
                 else -> IconCircle(Icons.Rounded.Payments)
             }
         },
