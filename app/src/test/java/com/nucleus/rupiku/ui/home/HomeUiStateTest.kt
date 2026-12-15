@@ -18,6 +18,11 @@ class HomeUiStateTest {
         assertEquals(3_090_000L, state.totalAssets)
     }
 
+    @Test fun `tab switches between assets and bills`() {
+        assertEquals(HomeTab.ASSETS, state.tab)
+        assertEquals(HomeTab.BILLS, state.reduce(HomeEvent.TabSelected(HomeTab.BILLS)).tab)
+    }
+
     @Test fun `unpaid bills are this month or overdue and sorted by due date`() {
         assertEquals(listOf("Paket data", "Spotify", "Google One"), state.unpaidBills.map { it.name })
         assertEquals(379_000L, state.unpaidTotal)

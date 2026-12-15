@@ -9,12 +9,15 @@ import com.nucleus.rupiku.ui.model.UserUi
 import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
 
+enum class HomeTab(val label: String) { ASSETS("Aset"), BILLS("Tagihan") }
+
 data class HomeUiState(
     val user: UserUi,
     val today: LocalDate,
     val assets: List<AssetUi>,
     val budgets: List<BudgetUi>,
     val bills: List<BillUi>,
+    val tab: HomeTab = HomeTab.ASSETS,
     val paying: BillUi? = null,
     val payingSource: FundSource? = null,
     val payingSourcePickerOpen: Boolean = false,
@@ -31,6 +34,7 @@ data class HomeUiState(
 }
 
 sealed interface HomeEvent {
+    data class TabSelected(val tab: HomeTab) : HomeEvent
     data object AssistantClicked : HomeEvent
     data object BudgetClicked : HomeEvent
     data object AddAssetClicked : HomeEvent
@@ -45,6 +49,7 @@ sealed interface HomeEvent {
 }
 
 fun HomeUiState.reduce(event: HomeEvent): HomeUiState = when (event) {
+    is HomeEvent.TabSelected -> copy(tab = event.tab)
     is HomeEvent.PayBillClicked -> bills.firstOrNull { it.id == event.billId }
         ?.let { copy(paying = it, payingSource = it.source) } ?: this
     HomeEvent.PaySourceClicked -> copy(payingSourcePickerOpen = true)

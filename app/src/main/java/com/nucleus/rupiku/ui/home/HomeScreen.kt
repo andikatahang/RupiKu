@@ -1,5 +1,13 @@
 package com.nucleus.rupiku.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,11 +65,11 @@ import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.BudgetProgressBar
+import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
-import com.nucleus.rupiku.ui.components.RupiKuBackground
+import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
-import com.nucleus.rupiku.ui.components.WhiteSheetPanel
 import com.nucleus.rupiku.ui.model.BudgetUi
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -76,54 +83,54 @@ internal val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 @Composable
 fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     var hidden by rememberSaveable { mutableStateOf(false) }
-    val panelShape = RoundedCornerShape(RupiKuTokens.Radius.Sheet)
-    RupiKuBackground(modifier) {
-        Column(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.statusBarsPadding().padding(
-                    start = RupiKuTokens.Space.Screen,
-                    end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Lg,
-                ),
-            ) {
-                HomeHeader(state, hidden, { hidden = !hidden }, onEvent)
-                Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
-                AllowanceCard(state, onEvent)
-            }
+    HeaderSheetLayout(
+        modifier = modifier,
+        header = {
+            HomeHeader(state, hidden, { hidden = !hidden }, onEvent)
             Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = RupiKuTokens.Radius.Sheet, topEnd = RupiKuTokens.Radius.Sheet))
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-            ) {
-                WhiteSheetPanel(
-                    sharedKey = SharedTransitionKeys.WHITE_PANEL,
-                    modifier = Modifier.fillMaxWidth(),
-                    fillHeight = false,
-                    shape = panelShape,
-                    contentModifier = Modifier.padding(RupiKuTokens.Space.Screen),
-                ) {
-                    if (state.isEmpty) {
-                        Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-                        EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
-                    } else {
-                        AssetSection(state, onEvent)
+            AllowanceCard(state, onEvent)
+        },
+        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
+        sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xs),
+        ) {
+            SegmentedControl(
+                options = HomeTab.entries.map { it.label },
+                selectedIndex = state.tab.ordinal,
+                onSelect = { onEvent(HomeEvent.TabSelected(HomeTab.entries[it])) },
+            )
+            Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+            AnimatedContent(
+                targetState = state.tab,
+                transitionSpec = {
+                    val forward = targetState.ordinal > initialState.ordinal
+                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(240, easing = FastOutSlowInEasing)
+                    val fadeSpec = tween<Float>(200)
+                    val enter = slideInHorizontally(slideSpec) { if (forward) it / 4 else -it / 4 } + fadeIn(fadeSpec)
+                    val exit = slideOutHorizontally(slideSpec) { if (forward) -it / 4 else it / 4 } + fadeOut(fadeSpec)
+                    enter togetherWith exit
+                },
+                label = "home_panel_tab",
+            ) { tab ->
+                when (tab) {
+                    HomeTab.ASSETS -> Column(Modifier.fillMaxWidth()) {
+                        if (state.isEmpty) {
+                            Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
+                            Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                            EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
+                        } else {
+                            AssetSection(state, onEvent)
+                        }
                     }
+                    HomeTab.BILLS -> HomeBillsCard(state, onEvent)
                 }
-                WhiteSheetPanel(
-                    sharedKey = null,
-                    modifier = Modifier.fillMaxWidth(),
-                    fillHeight = false,
-                    shape = panelShape,
-                    contentModifier = Modifier.padding(RupiKuTokens.Space.Screen),
-                ) {
-                    HomeBillsCard(state, onEvent)
-                }
-                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
             }
+            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
         }
     }
 
