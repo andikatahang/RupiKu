@@ -54,6 +54,10 @@ fun SegmentedControl(
     modifier: Modifier = Modifier,
     dark: Boolean = false,
     icons: List<ImageVector>? = null,
+    height: Dp = RupiKuTokens.Size.Control,
+    outerRadius: Dp = RupiKuTokens.Radius.Md,
+    innerRadius: Dp = RupiKuTokens.Radius.Sm,
+    fillWidth: Boolean = true,
 ) {
     if (options.isEmpty()) return
     val safeIndex = selectedIndex.coerceIn(0, options.lastIndex)
@@ -61,9 +65,9 @@ fun SegmentedControl(
 
     BoxWithConstraints(
         modifier
-            .fillMaxWidth()
-            .height(RupiKuTokens.Size.Control)
-            .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .height(height)
+            .clip(RoundedCornerShape(outerRadius))
             .background(if (dark) RupiKuColors.Ink.copy(alpha = 0.55f) else RupiKuColors.Segment)
             .padding(4.dp),
     ) {
@@ -81,7 +85,7 @@ fun SegmentedControl(
                 .offset(x = indicatorOffset)
                 .width(segmentWidth)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                .clip(RoundedCornerShape(innerRadius))
                 .background(indicatorColor),
         )
         Row(Modifier.fillMaxSize().selectableGroup()) {
@@ -101,7 +105,7 @@ fun SegmentedControl(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                        .clip(RoundedCornerShape(innerRadius))
                         .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
                     contentAlignment = Alignment.Center,
                 ) {

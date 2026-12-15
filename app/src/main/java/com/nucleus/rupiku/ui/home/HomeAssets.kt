@@ -43,11 +43,6 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
 @Composable
 internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-        AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
-    }
-    Spacer(Modifier.height(RupiKuTokens.Space.Sm))
     // Saldo terkecil di belakang, terbesar di depan dan terbuka (papan BerandaFigma).
     val ordered = state.assets.sortedBy { it.balance }
     Column(verticalArrangement = Arrangement.spacedBy(-RupiKuTokens.Home.CardOverlap)) {
@@ -63,7 +58,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
 }
 
 @Composable
-private fun AddAssetPill(onClick: () -> Unit) {
+internal fun AddAssetPill(onClick: () -> Unit) {
     Box(Modifier.heightIn(min = RupiKuTokens.Size.MinTouch).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Row(
             Modifier

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -99,12 +100,26 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
                 .verticalScroll(rememberScrollState())
                 .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xs),
         ) {
-            SegmentedControl(
-                options = HomeTab.entries.map { it.label },
-                selectedIndex = state.tab.ordinal,
-                onSelect = { onEvent(HomeEvent.TabSelected(HomeTab.entries[it])) },
-            )
-            Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SegmentedControl(
+                    options = HomeTab.entries.map { it.label },
+                    selectedIndex = state.tab.ordinal,
+                    onSelect = { onEvent(HomeEvent.TabSelected(HomeTab.entries[it])) },
+                    modifier = Modifier.width(176.dp),
+                    height = 40.dp,
+                    outerRadius = RupiKuTokens.Radius.Xl,
+                    innerRadius = 20.dp,
+                    fillWidth = false,
+                )
+                if (state.tab == HomeTab.ASSETS && !state.isEmpty) {
+                    AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
+                }
+            }
+            Spacer(Modifier.height(RupiKuTokens.Space.Md))
             AnimatedContent(
                 targetState = state.tab,
                 transitionSpec = {
@@ -120,8 +135,6 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
                 when (tab) {
                     HomeTab.ASSETS -> Column(Modifier.fillMaxWidth()) {
                         if (state.isEmpty) {
-                            Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-                            Spacer(Modifier.height(RupiKuTokens.Space.Lg))
                             EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
                         } else {
                             AssetSection(state, onEvent)
