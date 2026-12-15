@@ -25,6 +25,7 @@ import com.nucleus.rupiku.ui.budget.budgetFormDestination
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.login.loginDestination
+import com.nucleus.rupiku.ui.subscription.subscriptionDestination
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.transaction.transactionFormDestination
 
@@ -45,7 +46,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
             budgetDestination(navController)
             budgetFormDestination(navController)
             budgetDetailDestination(navController)
-            placeholder(Routes.SUBSCRIPTION, "Langganan")
+            subscriptionDestination(navController)
             placeholder(Routes.ASSISTANT, "Tanya RupiKu")
             placeholder(Routes.MORE, "Lainnya")
             placeholder(Routes.CATEGORY, "Kategori")
