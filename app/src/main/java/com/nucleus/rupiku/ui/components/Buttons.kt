@@ -66,6 +66,9 @@ fun PrimaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     containerColor: Color = RupiKuColors.Ink,
+    trailingIcon: ImageVector? = null,
+    /** Tampak mati (papan LoginF2Tolak) tetapi tetap bisa diketuk. */
+    muted: Boolean = false,
 ) {
     Button(
         onClick = onClick,
@@ -73,8 +76,8 @@ fun PrimaryButton(
         enabled = enabled,
         shape = RoundedCornerShape(RupiKuTokens.Radius.Md),
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = RupiKuColors.White,
+            containerColor = if (muted) RupiKuColors.Disabled else containerColor,
+            contentColor = if (muted) RupiKuColors.Placeholder else RupiKuColors.White,
             disabledContainerColor = RupiKuColors.Disabled,
             disabledContentColor = RupiKuColors.White,
         ),
@@ -84,6 +87,10 @@ fun PrimaryButton(
             Spacer(Modifier.width(RupiKuTokens.Space.Md))
         }
         Text(text, style = RupiKuText.Button16)
+        if (trailingIcon != null) {
+            Spacer(Modifier.width(RupiKuTokens.Space.Md))
+            Icon(trailingIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
     }
 }
 

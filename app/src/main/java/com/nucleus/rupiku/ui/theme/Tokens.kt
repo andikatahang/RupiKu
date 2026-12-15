@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.ui.theme
 
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 object RupiKuTokens {
     object Radius {
@@ -54,5 +55,11 @@ object RupiKuTokens {
         val GoogleBadge = 28.dp
         val ConsentAvatar = 40.dp
         val SheetBottom = 40.dp
+        val TitleGap = 40.dp
+        val BodyMaxWidth = 300.dp
+        val BackCardInset = 28.dp
+        val FrontCardOffsetY = 72.dp
+        val BodyLineHeight = 22.5.sp
+        val GoogleLetter = 16.sp
     }
 }

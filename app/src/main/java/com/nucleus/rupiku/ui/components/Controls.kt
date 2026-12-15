@@ -167,7 +167,7 @@ fun CheckRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Xl))
             .border(
-                if (checked) 1.5.dp else 1.dp,
+                1.5.dp,
                 if (checked) RupiKuColors.Ink else RupiKuColors.TileBorder,
                 RoundedCornerShape(RupiKuTokens.Radius.Xl),
             )

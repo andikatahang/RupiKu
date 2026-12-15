@@ -25,5 +25,9 @@ object RupiKuColors {
     val Safe = Color(0xFF1B6B40)
     val Warning = Color(0xFF9A5B00)
     val Error = Color(0xFFB3261E)
+    val GlassText = Color(0xB3FFFFFF)
+    val GlassBorder = Color(0x24FFFFFF)
+    val GoogleBlue = Color(0xFF4285F4)
+    val GoogleBadgeBg = Color(0xFFF1F3F4)
     val Scrim = Color(0x800A0A0C)
 }
