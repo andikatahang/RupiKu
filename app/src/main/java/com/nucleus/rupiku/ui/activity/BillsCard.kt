@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
@@ -150,6 +151,9 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
                     bill.name,
                     style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
                     color = RupiKuColors.Ink,
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     badgeText,

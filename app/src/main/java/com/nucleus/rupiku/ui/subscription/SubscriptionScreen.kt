@@ -122,7 +122,7 @@ private fun SubscriptionListView(
                 Spacer(Modifier.height(RupiKuTokens.Space.Md))
                 PillButton(
                     text = "Belum dibayar ${state.unpaidTotal.toRupiah()}",
-                    onClick = {},
+                    onClick = null,
                     style = PillStyle.Glass,
                     height = RupiKuTokens.Size.PillSmall,
                 )

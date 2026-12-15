@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.ui.budget
 
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.budget.LimitType
 import com.nucleus.rupiku.ui.sample.SampleData
 import org.junit.Assert.assertEquals
@@ -48,5 +49,12 @@ class BudgetFormReducerTest {
     @Test fun `rupiah limit must be above zero`() {
         assertFalse(belanja.reduce(BudgetFormEvent.RupiahChanged("0")).canSave)
         assertTrue(belanja.reduce(BudgetFormEvent.RupiahChanged("200.000")).canSave)
+    }
+
+    @Test fun `rupiah input is capped to KeypadExpression MAX_DIGITS`() {
+        val s = belanja.reduce(BudgetFormEvent.RupiahChanged("12345678901234567890"))
+        assertEquals(KeypadExpression.MAX_DIGITS, s.rupiahInput.length)
+        assertEquals("123456789012", s.rupiahInput)
+        assertEquals(123_456_789_012L, s.limitAmount)
     }
 }

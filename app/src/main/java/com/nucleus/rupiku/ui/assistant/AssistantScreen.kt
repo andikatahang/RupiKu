@@ -77,7 +77,7 @@ fun AssistantScreen(
                 actions = {
                     PillButton(
                         text = state.quotaLabel,
-                        onClick = {},
+                        onClick = null,
                         height = RupiKuTokens.Size.PillSmall,
                     )
                 },
@@ -301,6 +301,7 @@ private fun AssistantInputBar(
             icon = Icons.Rounded.ArrowUpward,
             contentDescription = "Kirim",
             onClick = { onEvent(AssistantEvent.SendClicked) },
+            enabled = canSend,
             containerColor = if (canSend) RupiKuColors.Ink else RupiKuColors.Disabled,
             contentColor = RupiKuColors.White,
         )

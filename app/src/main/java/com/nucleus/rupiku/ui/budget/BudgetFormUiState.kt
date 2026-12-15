@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.ui.budget
 
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.budget.BudgetCalculator
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
 import com.nucleus.rupiku.domain.budget.LimitType
@@ -70,7 +71,7 @@ fun BudgetFormUiState.reduce(event: BudgetFormEvent): BudgetFormUiState = when (
         sheet = BudgetSheet.INPUT,
     )
     is BudgetFormEvent.LimitTypeSelected -> if (event.type == LimitType.VALUE && source == null) this else copy(limitType = event.type)
-    is BudgetFormEvent.RupiahChanged -> copy(rupiahInput = event.text.filter(Char::isDigit))
+    is BudgetFormEvent.RupiahChanged -> copy(rupiahInput = event.text.filter(Char::isDigit).take(KeypadExpression.MAX_DIGITS))
     is BudgetFormEvent.ValueChanged -> copy(valueInput = event.text.filter { it.isDigit() || it == ',' || it == '.' })
     is BudgetFormEvent.PeriodSelected -> copy(period = event.period)
     is BudgetFormEvent.RepeatToggled -> copy(repeat = event.on)

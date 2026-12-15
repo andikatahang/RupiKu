@@ -41,6 +41,7 @@ fun CircleIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     size: Dp = RupiKuTokens.Size.IconButton,
     containerColor: Color = RupiKuColors.White,
     contentColor: Color = RupiKuColors.Ink,
@@ -49,7 +50,7 @@ fun CircleIconButton(
         modifier
             .size(maxOf(size, RupiKuTokens.Size.MinTouch))
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(size).clip(CircleShape).background(containerColor), contentAlignment = Alignment.Center) {
@@ -123,7 +124,7 @@ enum class PillStyle { Light, Glass }
 @Composable
 fun PillButton(
     text: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     style: PillStyle = PillStyle.Light,
@@ -136,7 +137,7 @@ fun PillButton(
         modifier
             .heightIn(min = RupiKuTokens.Size.MinTouch)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Row(

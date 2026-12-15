@@ -87,7 +87,7 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                 Spacer(Modifier.height(RupiKuTokens.Space.Lg))
                 PillButton(
                     text = "${budget.status.label} · sisa ${budget.remaining.toRupiah()}",
-                    onClick = {},
+                    onClick = null,
                     style = PillStyle.Glass,
                 )
             }
