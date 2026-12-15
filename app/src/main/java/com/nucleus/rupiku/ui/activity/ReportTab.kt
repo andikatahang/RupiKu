@@ -3,9 +3,7 @@ package com.nucleus.rupiku.ui.activity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,11 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,10 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
@@ -46,7 +40,6 @@ import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.ReportItemUi
 import com.nucleus.rupiku.ui.model.ReportUi
-import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -77,9 +70,6 @@ fun LazyListScope.reportTabItems(state: ActivityUiState, onEvent: (ActivityEvent
     }
     itemsIndexed(report.items, key = { _, item -> "report_cat_${item.category.key}" }) { index, item ->
         ReportCategoryRow(item, isTop = index == 0, modifier = Modifier.fadeUpReveal(index))
-    }
-    item(key = "streak_card") {
-        StreakCard(state.streak, modifier = Modifier.fadeUpReveal(report.items.size))
     }
 }
 
@@ -186,61 +176,5 @@ private fun ReportCategoryRow(item: ReportItemUi, isTop: Boolean, modifier: Modi
             }
         }
         Text("${item.amount.toRupiah()} · ${item.percent}%", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
-    }
-}
-
-@Composable
-private fun StreakCard(streak: StreakUi, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, RupiKuColors.Line, shape)
-            .padding(RupiKuTokens.Space.Lg),
-        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            Image(
-                painterResource(R.drawable.ic_streak),
-                contentDescription = null,
-                modifier = Modifier.size(RupiKuTokens.Size.ListIcon),
-            )
-            Column {
-                Text("Streak mencatat", style = RupiKuText.Label14, color = RupiKuColors.Secondary)
-                Text("${streak.days} hari", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-            StreakUi.MILESTONES.forEach { milestone ->
-                val earned = milestone in streak.earned
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .background(if (earned) RupiKuColors.SafeTint else RupiKuColors.Note)
-                        .padding(vertical = RupiKuTokens.Space.Sm),
-                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (earned) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = RupiKuColors.Safe,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                    Text(
-                        "$milestone hari",
-                        style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (earned) RupiKuColors.Safe else RupiKuColors.Secondary,
-                    )
-                }
-            }
-        }
     }
 }
