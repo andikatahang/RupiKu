@@ -1,0 +1,232 @@
+# Desain Implementasi Android RupiKu
+
+Tanggal: 15 Desember 2026 · Tim Nucleus
+
+## 1. Konteks
+
+RupiKu sudah punya PRD v2.6, keputusan tim (`DECISIONS.md`), lembar kerja PAB (13 route, ERD, class diagram, daftar OOP), dan desain UI final di canvas. Dokumen ini menjelaskan cara semua itu dibangun menjadi aplikasi Android (Kotlin, Jetpack Compose) di folder `RupiKu/`, yang saat ini masih template Compose kosong.
+
+Urutan acuan jika bertentangan: `DECISIONS.md` > PRD v2.6 > lembar kerja > dokumen ini. Desain layar diambil dari papan "F" di canvas (`project/*F.dc.html`); token dari papan Spesifikasi. Canvas hanya dibaca, tidak dipublikasikan ulang.
+
+Target: semua FR Must, FR-035 (Should), dan FR-023/036/037 (Could) selesai sebelum 30 Desember 2026. FR-024 (backup) tidak dikerjakan.
+
+## 2. Keputusan teknis
+
+| Hal | Keputusan |
+| ----- | ----- |
+| Package | `com.nucleus.rupiku` (namespace dan applicationId) |
+| minSdk | 26, supaya `java.time` dipakai tanpa desugaring |
+| Arsitektur | MVVM + StateFlow + Repository, alur data satu arah |
+| DI | Manual: `AppContainer` dibuat di `RupiKuApplication`, ViewModel memakai `viewModelFactory` |
+| Saldo | Disimpan di kolom `balance` aset dan kantong, diubah di dalam `@Transaction` Room |
+| Uang | `Long` Rupiah tanpa desimal; format `Rp5.000.000` lewat extension `Long.toRupiah()` |
+| Tanggal | `LocalDate`, disimpan sebagai teks `yyyy-MM-dd` lewat TypeConverter |
+| Font | Plus Jakarta Sans lewat Downloadable Google Fonts (`ui-text-google-fonts`) |
+| Ikon | `Icons.Rounded` (material-icons-extended); ikon kategori dari `../icon/*.png` |
+| Gambar struk | Coil |
+| Ekspor data | JSON dengan `org.json` bawaan Android, ditulis lewat `CreateDocument` |
+
+Library yang ditambah: Room + KSP, Navigation Compose, lifecycle-viewmodel-compose, DataStore Preferences, WorkManager, Firebase BoM (auth, ai), Credential Manager + googleid, Coil, material-icons-extended, ui-text-google-fonts. Versi dipilih saat implementasi: rilis stabil terbaru yang cocok dengan AGP 9.5.3 dan Kotlin 2.2.10. AGP 9 sudah membawa Kotlin bawaan, jadi tidak ada plugin `kotlin-android`. Setiap library ditambahkan pada fase yang pertama kali membutuhkannya.
+
+## 3. Struktur kode
+
+```
+com.nucleus.rupiku/
+├── RupiKuApplication.kt, MainActivity.kt, AppContainer.kt
+├── nav/RupiKuNavHost.kt                  13 route + bottom navigation
+├── data/
+│   ├── db/RupiKuDatabase.kt, Converters.kt
+│   ├── db/entity/  AssetEntity, PocketEntity, TransactionEntity, BudgetEntity, SubscriptionEntity, ChatMessageEntity
+│   ├── db/dao/     AssetDao, PocketDao, TransactionDao, BudgetDao, SubscriptionDao, ChatMessageDao
+│   ├── repository/ AssetRepository, TransactionRepository, BudgetRepository, SubscriptionRepository, ChatRepository, AuthRepository (interface)
+│   │               RoomAssetRepository, RoomTransactionRepository, RoomBudgetRepository, RoomSubscriptionRepository, RoomChatRepository, FirebaseAuthRepository
+│   ├── balance/    BalanceLedger.kt, InsufficientBalanceException.kt
+│   └── prefs/UserPreferencesRepository.kt
+├── domain/
+│   ├── Category.kt                        enum 16 kategori + companion fromKey
+│   ├── budget/BudgetPeriod.kt             abstract + WeeklyPeriod, MonthlyPeriod, YearlyPeriod
+│   ├── budget/BudgetCalculator.kt
+│   ├── subscription/DueDate.kt            majukan jatuh tempo
+│   ├── report/ReportCalculator.kt, StreakCalculator.kt
+│   └── CurrencyFormat.kt
+├── ai/FinanceAssistant.kt, GeminiFinanceAssistant.kt, OfflineFinanceAssistant.kt, PurchaseParser.kt, PurchaseSimulator.kt
+├── work/BudgetAlertWorker.kt, DailyReminderWorker.kt, Notifications.kt
+└── ui/
+    ├── theme/      RupiKuTheme, RupiKuTokens, Type, Color
+    ├── components/ CategoryTileGrid, AmountKeypadSheet, FundSourcePicker, StepBottomSheet, RupiKuBackground, …
+    ├── sample/SampleData.kt               data contoh untuk Fase 1 dan @Preview
+    └── login/, home/, asset/, transaction/, activity/, budget/, subscription/, assistant/, more/, category/
+        (masing-masing Screen + UiState, lalu ViewModel di Fase 4)
+```
+
+Nama class di lembar kerja dipakai persis. ViewModel tambahan untuk layar yang belum tercantum di lembar kerja: `AssetViewModel`, `ActivityViewModel`, `MoreViewModel`, `CategoryViewModel`. Setiap ViewModel menyimpan `private val _uiState: MutableStateFlow` dan mengekspos `val uiState: StateFlow`.
+
+**Kontrak layar.** Setiap layar dibuat stateless: `XxxScreen(state: XxxUiState, onEvent: (XxxEvent) -> Unit)`, dengan `XxxEvent` berupa sealed interface. Di Fase 1 state berasal dari `SampleData`; di Fase 4 state berasal dari ViewModel tanpa mengubah layar. Inilah yang membuat UI bisa dikerjakan paling awal.
+
+## 4. Data
+
+### 4.1 Tabel Room
+
+Mengikuti ERD lembar kerja, dengan dua kolom tambahan (ditandai **baru**). ERD di lembar kerja perlu diperbarui untuk keduanya.
+
+| Tabel | Kolom |
+| ----- | ----- |
+| `assets` | id, name, provider (BCA, GoPay, …, Lainnya), source (BANK/EWALLET/CASH), balance |
+| `pockets` | id, asset_id (FK, cascade), name, balance |
+| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, note, category (kunci enum, null untuk pemasukan dan pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri? |
+| `budgets` | id, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
+| `subscriptions` | id, name, amount, period (MONTHLY/YEARLY), **due_day**, next_due_date, category, asset_id, pocket_id? |
+| `chat_messages` | id, role (USER/ASSISTANT), text, created_at |
+
+- `limit_amount`: batas dalam Rupiah yang dibekukan untuk periode berjalan. Untuk RUPIAH sama dengan `limit_value`; untuk VALUE dihitung dari `limit_value × saldo sumber dana` saat periode dimulai (PRD 6.2: saldo berubah tidak mengubah batas periode berjalan).
+- `due_day`: tanggal jatuh tempo asli (1–31). Dibutuhkan supaya tagihan tanggal 31 kembali ke tanggal 31 setelah melewati Februari, bukan tertahan di tanggal 28.
+- Aset hanya bisa dihapus jika tidak punya transaksi. Menghapus kantong mengembalikan saldonya ke Tak dialokasikan, dan transaksinya dipindah ke `pocket_id = null`.
+
+### 4.2 Sumber dana
+
+Sumber dana adalah pasangan `assetId` + `pocketId?`. `pocketId = null` berarti bagian **Tak dialokasikan** aset itu, dengan nilai `asset.balance − Σ pocket.balance`.
+
+### 4.3 Aturan saldo (`BalanceLedger`)
+
+Semua perubahan saldo melewati satu fungsi `applyDeltas(deltas)` di dalam `@Transaction`:
+
+| Aksi | Efek |
+| ----- | ----- |
+| Pengeluaran | aset −n, kantong −n (jika ada) |
+| Pemasukan | aset +n, kantong +n (jika ada) |
+| Pindah dana | sumber −n, tujuan +n; jika satu aset, saldo aset tetap |
+| Ubah transaksi | balik efek lama, terapkan efek baru |
+| Hapus transaksi | balik efek lama |
+| Bayar tagihan | sama dengan pengeluaran |
+| Atur kantong | ubah saldo kantong saja; aset tetap |
+
+Setelah delta diterapkan, ledger memeriksa setiap aset yang tersentuh: semua kantong ≥ 0 dan Tak dialokasikan ≥ 0. Jika ada yang gagal, ledger melempar `InsufficientBalanceException(sumber, kekurangan)` sehingga seluruh transaksi Room dibatalkan. ViewModel menangkapnya dan menampilkan pesan (FR-008, FR-010). Di form pengeluaran, kantong yang saldonya kurang sudah dinonaktifkan di `FundSourcePicker`, dan tersedia tombol **Pindah dana dulu**.
+
+### 4.4 DataStore (`UserPreferencesRepository`)
+
+Persetujuan usia dan data, kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badge yang sudah didapat, serta level peringatan terakhir per bajet per periode (supaya notifikasi 80% dan 100% tidak dikirim berulang).
+
+## 5. Logika domain
+
+- **Category**: 16 nilai tetap (DECISIONS §8) dengan `key`, label, dan drawable `ic_cat_<key>`; Lainnya selalu terakhir. `laundry.png` tidak dipakai.
+- **BudgetPeriod** (abstract): `start(today)`, `end(today)`, `next(start)`, `remainingDays(today, end)` termasuk hari ini. Weekly = Senin–Minggu, Monthly = tanggal 1–akhir bulan, Yearly = 1 Jan–31 Des. Bajet yang dibuat di tengah periode tetap memakai periode kalender.
+- **BudgetCalculator**:
+  - `limitFromValue(value, saldo)` = `floor(value × saldo)`; value harus 0 < value ≤ 1.
+  - `usage` = total pengeluaran kategori dalam periode dari kantong mana pun.
+  - `dailyAllowance(sisa, sisaHari)` = `floor(sisa / sisaHari)`, minimal 0.
+  - `status(persen)`: < 80% Aman, 80–100% Hampir habis, > 100% Melebihi batas.
+  - Total half ring = jumlah terpakai, sisa, dan batas dari semua bajet aktif.
+- **Pergantian periode** dicek setiap Beranda atau Budget dibuka (`BudgetRepository.refreshPeriods(today)`): jika `today > end_date`, bajet dengan Ulangi pindah ke periode yang memuat hari ini dan `limit_amount` dihitung ulang jika VALUE (FR-029); tanpa Ulangi ditandai `finished` (FR-030).
+- **Satu bajet aktif per kategori**: memilih kategori yang sudah punya bajet membuka detailnya.
+- **DueDate.advance(date, period, dueDay)**: maju 1 bulan atau 1 tahun, tanggal = `min(dueDay, panjang bulan)`.
+- **Tagihan**: kartu Beranda muncul jika ada `next_due_date ≤ today + 3`; isinya tagihan paling dekat, ditambah teks "+N tagihan lain" jika ada lebih dari satu. Kartu teratas Aktivitas berisi semua tagihan dengan `next_due_date ≤ akhir bulan ini`, lengkap dengan tombol Bayar.
+- **ReportCalculator**: total per kategori, persentase, kategori terbesar, dan selisih dengan periode sebelumnya (minggu Senin–Minggu atau bulan kalender).
+- **StreakCalculator**: hari berturut-turut sampai hari ini (atau kemarin, jika hari ini belum ada transaksi) yang punya minimal satu transaksi. Badge 3, 7, dan 30 hari tersimpan permanen setelah didapat.
+
+## 6. UI
+
+### 6.1 Token (`RupiKuTokens`)
+
+- Radius: 8 (segmented item, checkbox), 12 (tombol, field, sel kategori), 16 (baris pilihan, catatan), 24 (kartu, dialog, navigasi), 32 (lembar putih dan bottom sheet, sudut atas), pill, lingkaran.
+- Spasi: 4, 8, 12, 16, 20 (margin layar), 24, 32.
+- Ukuran: kontrol 52; tombol ikon 44 (header) / 36 (tutup sheet); ikon daftar 40 / 48; avatar 48; toggle 48×28; checkbox 24; progress 8; navigasi bawah 72 melayang 16 dari sisi dan 24 dari bawah, FAB 56.
+- Tipografi Plus Jakarta Sans: 36/28/24/20/18 Bold, 16 SemiBold, 15, 14, 13, 12.
+- Warna: #181818 (latar, tombol, teks), #FFFFFF (lembar), #66665F (sekunder), #ECECE8 (garis), #F4F4F2 (catatan), #EFEFEC (segmented), #F9C23C, #0177E6, #19183B, status #1B6B40 / #9A5B00 / #B3261E.
+- Latar: `Background.svg` diubah menjadi vector drawable dengan blur (`Modifier.blur`, API 31+; di bawahnya memakai gradient radial tanpa blur).
+
+### 6.2 Komponen bersama (DECISIONS §10)
+
+| Komponen | Kontrak |
+| ----- | ----- |
+| `CategoryTileGrid(categories, selected, marked, onSelect)` | `LazyVerticalGrid` 4 kolom, ikon 28, label 12, jarak 10 |
+| `AmountKeypadSheet(expression, onExpressionChange, functionKey, onDone)` | Keypad 0–9, 000, +, −, hapus, satu tombol fungsi (tanggal atau C). Ekspresi dievaluasi oleh `KeypadExpression` (murni, teruji), hasil harus > 0 |
+| `FundSourcePicker(assets, selected, minAmount, onSelect)` | Kantong dikelompokkan per aset, termasuk Tak dialokasikan; kantong dengan saldo < minAmount dinonaktifkan |
+| `StepBottomSheet(title, onClose, primaryLabel, primaryEnabled, onPrimary, content)` | `ModalBottomSheet` dengan tombol tutup dan satu tombol utama |
+
+### 6.3 Route
+
+Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `asset/{assetId}`, `transaction_form?transactionId=`, `activity?tab=`, `budget`, `budget_form?budgetId=`, `budget/{budgetId}`, `subscription`, `assistant`, `more`, `category`. Navigasi bawah: Beranda, Aktivitas, FAB tambah (membuka `transaction_form`), Budget, Lainnya. Jika pengguna sudah login dan sudah setuju, `login` langsung berpindah ke `home` dengan `popUpTo`. Langkah 2 dan 3 setiap alur adalah bottom sheet di dalam route yang sama, bukan route baru.
+
+### 6.4 Layar ↔ papan canvas
+
+| Layar | Papan |
+| ----- | ----- |
+| Login dan persetujuan | LoginF, LoginF2, LoginF2Tolak |
+| Beranda | BerandaFigma, BerandaKosongF |
+| Tambah aset | TambahAsetF, AsetInputF, AsetKantongF |
+| Detail aset | DetailAsetF, AturKantongF |
+| Catat transaksi | FormTransaksiF, NominalF, SumberDanaF, SaldoKurangF, FormPemasukanF, KantongTujuanF, FormPindahDanaF, UbahTransaksiF |
+| Aktivitas | RiwayatF, FilterRiwayatF, LaporanF, BayarTagihanF |
+| Budget | BudgetF, FormBajetF, BajetInputF, BajetSumberF, DetailBajetF, BajetSelesaiF |
+| Langganan | LanggananF, FormLanggananF, LanggananNominalF, LanggananSumberF |
+| Tanya RupiKu | AsistenF, AsistenKuotaF, AsistenOfflineF |
+| Lainnya | LainnyaF, NotifikasiF, HapusDataF |
+| Kategori | KategoriF |
+| Navigasi | NavF |
+
+## 7. Firebase dan AI
+
+### 7.1 Menyiapkan Firebase (dikerjakan pengguna sebelum Fase 3)
+
+1. Buka console.firebase.google.com, buat project **RupiKu** (Google Analytics boleh dimatikan).
+2. Tambah app Android dengan package `com.nucleus.rupiku`. Isi SHA-1 debug dari perintah:
+   `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`
+3. Unduh `google-services.json` dan taruh di `RupiKu/app/`. File ini masuk `.gitignore`.
+4. Authentication → Get started → Sign-in method → aktifkan **Google** dan isi email dukungan.
+5. AI Logic → Get started → pilih **Gemini Developer API** (paket gratis Spark).
+
+### 7.2 Login (FR-001, FR-002, FR-022)
+
+`FirebaseAuthRepository` memakai Credential Manager (`GetGoogleIdOption` dengan `default_web_client_id`) lalu `signInWithCredential`. Nama dan email diambil dari `FirebaseUser`. Tanpa internet, layar login menampilkan pesan untuk menyambungkan internet. Keluar memanggil `signOut()` dan `clearCredentialState()`; data di HP tetap ada.
+
+### 7.3 Tanya RupiKu (FR-017, FR-018, FR-034, FR-035)
+
+1. Cek kuota hari ini (< 20). Jika habis, pesan ditolak.
+2. `PurchaseParser` mengambil harga ("800rb", "1,2jt", "Rp800.000") dan kategori lewat kata kunci (sepatu → Belanja). Tanpa harga, chatbot menanyakan harga dan tidak memakai kuota.
+3. `PurchaseSimulator` menghitung: total saldo, sisa bajet kategori dan jatah harian sebelum/sesudah, tagihan belum dibayar bulan ini, serta saldo setelah membeli dan setelah tagihan.
+4. `GeminiFinanceAssistant` mengirim pertanyaan + angka simulasi saja (tanpa nama aset, catatan, email) dengan `responseSchema` `{decision, reasons[], alternatives[]}`. Nama model menjadi satu konstanta: model Flash terbaru di paket gratis saat implementasi.
+5. Jika tidak ada internet atau Gemini gagal, `OfflineFinanceAssistant` menyusun jawaban dari aturan simulasi, dan UI menampilkan bahwa AI sedang tidak tersedia.
+6. Pesan dan jawaban disimpan di `chat_messages`; kuota bertambah satu.
+
+## 8. Notifikasi dan pekerjaan latar
+
+- Izin `POST_NOTIFICATIONS` diminta saat pengguna menyalakan notifikasi pertama kali (Android 13+).
+- `BudgetAlertWorker`: `OneTimeWorkRequest` setelah pengeluaran tersimpan, berisi kunci kategori. Worker menghitung pemakaian, membandingkannya dengan level terakhir yang sudah dikirim di DataStore, lalu mengirim notifikasi 80% atau 100% hanya sekali per periode (FR-032).
+- `DailyReminderWorker`: `PeriodicWorkRequest` 24 jam dengan jeda awal sampai pukul 20.00; mengirim pengingat jika hari itu belum ada transaksi (FR-033).
+- Kedua worker hanya mengirim jika toggle-nya di Lainnya aktif (FR-020).
+
+## 9. Foto struk, ekspor, dan hapus data
+
+- Foto struk: `TakePicture` ke file di `filesDir/receipts` lewat FileProvider, atau `PickVisualMedia` yang hasilnya disalin ke folder yang sama. Izin `CAMERA` diminta saat tombol kamera diketuk. Batal memotret tidak menutup pop-up nominal.
+- Ekspor (FR-021): semua tabel dan preferensi ditulis ke satu file JSON yang lokasinya dipilih pengguna. Foto struk tidak ikut, hanya path-nya.
+- Hapus semua data (FR-021): setelah konfirmasi, semua tabel, DataStore, dan folder struk dihapus, pekerjaan WorkManager dibatalkan, lalu pengguna keluar ke layar login.
+
+## 10. Penanganan error
+
+- Saldo tidak cukup: pesan dari `InsufficientBalanceException`, dengan pilihan kantong lain atau Pindah dana dulu.
+- Kantong melebihi saldo aset: tombol Simpan nonaktif dengan pesan (PRD 6.1).
+- Batas bajet ≤ 0 atau value di luar 0–1: tombol Simpan nonaktif dan kolom ditandai.
+- Login gagal: pesan dan tombol Coba lagi.
+- Gemini gagal: jawaban offline (FR-035), tidak ada error mentah yang ditampilkan.
+- Semua operasi repository di `Dispatchers.IO`; error ditangkap di ViewModel dan diubah menjadi pesan di UiState (snackbar).
+
+## 11. Fase (per lapisan, dimulai dari UI)
+
+Setiap fase selesai jika build debug lulus, test fase itu lulus, dan hasilnya di-commit. Pengguna mengecek hasilnya sebelum fase berikutnya dimulai.
+
+| Fase | Lapisan | Isi | Cara dicek |
+| :---: | ----- | ----- | ----- |
+| 1 | **UI** | Ganti package, minSdk 26, tema dan token, latar, ikon kategori, 4 komponen bersama, NavHost 13 route + navigasi bawah, dan semua layar dari papan canvas (termasuk bottom sheet setiap langkah) memakai `SampleData`. Tombol berpindah layar, tetapi belum menyimpan apa pun. Tiga bagian domain yang dibutuhkan UI ikut dibuat di sini: `Category`, `CurrencyFormat`, `KeypadExpression` | Unit test ketiga bagian domain itu; jalankan di emulator, bandingkan screenshot setiap layar dengan papan canvas |
+| 2 | **Database** | Entity, DAO (dengan Flow), Converters, `RupiKuDatabase`, `UserPreferencesRepository` (DataStore), `AppContainer`, `RupiKuApplication` | Instrumented test DAO dengan Room in-memory |
+| 3 | **Logika dan Repository** | Domain lainnya (BudgetPeriod, BudgetCalculator, DueDate, ReportCalculator, StreakCalculator), `BalanceLedger`, semua repository Room, `FirebaseAuthRepository`, AI (PurchaseParser, PurchaseSimulator, Offline dan Gemini) | Unit test JUnit (TDD) + instrumented test ledger dan repository |
+| 4 | **ViewModel** | Semua ViewModel dengan UiState + StateFlow; layar disambungkan ke ViewModel dan `SampleData` hanya tersisa untuk `@Preview`. Termasuk login Google sungguhan, kamera/galeri struk, ekspor dan hapus data | Alur PRD 6.1–6.4 dijalankan ujung ke ujung di emulator |
+| 5 | **Sistem** | Notifikasi, `BudgetAlertWorker`, `DailyReminderWorker`, pengaturan notifikasi, streak dan badge, perapian animasi | Picu worker lewat test WorkManager dan cek notifikasi di emulator |
+
+Firebase (bagian 7.1) perlu siap sebelum Fase 3, karena `FirebaseAuthRepository` dan `GeminiFinanceAssistant` dibuat di sana.
+
+## 12. Pengujian
+
+- **Unit test (JUnit, TDD)**: `BudgetCalculator`, `BudgetPeriod` (termasuk pergantian bulan dan tahun), `KeypadExpression`, `DueDate` (29–31 dan Februari kabisat), `PurchaseParser`, `PurchaseSimulator`, `OfflineFinanceAssistant`, `ReportCalculator`, `StreakCalculator`.
+- **Instrumented test (Room in-memory, emulator)**: DAO, `BalanceLedger`, dan repository: simpan, ubah, hapus, pindah dana antar aset, penolakan saldo minus, rollback, hapus kantong.
+- **Pemeriksaan UI**: emulator `Medium_Phone`, screenshot dibandingkan dengan papan canvas.
+- Target cakupan 80% berlaku untuk paket `domain`, `ai` (selain Gemini), dan `data`. Layar Compose diperiksa secara visual.
