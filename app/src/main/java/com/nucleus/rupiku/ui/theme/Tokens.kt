@@ -1,0 +1,46 @@
+package com.nucleus.rupiku.ui.theme
+
+import androidx.compose.ui.unit.dp
+
+object RupiKuTokens {
+    object Radius {
+        val Sm = 8.dp
+        val Md = 12.dp
+        val Lg = 16.dp
+        val Xl = 24.dp
+        val Sheet = 32.dp
+    }
+
+    object Space {
+        val Xs = 4.dp
+        val Sm = 8.dp
+        val Md = 12.dp
+        val Lg = 16.dp
+        val Screen = 20.dp
+        val Xxl = 24.dp
+        val Xxxl = 32.dp
+    }
+
+    object Size {
+        val Control = 52.dp
+        val IconButton = 44.dp
+        val CloseButton = 36.dp
+        val Pill = 44.dp
+        val PillSmall = 36.dp
+        val ListIcon = 40.dp
+        val ListIconLarge = 48.dp
+        val Avatar = 48.dp
+        val ToggleWidth = 48.dp
+        val ToggleHeight = 28.dp
+        val Checkbox = 24.dp
+        val Progress = 8.dp
+        val RowSingle = 52.dp
+        val RowDouble = 60.dp
+        val NavBar = 72.dp
+        val Fab = 56.dp
+        val MinTouch = 44.dp
+
+        /** Ruang kosong di bawah konten layar tab supaya tidak tertutup navigasi bawah. */
+        val BottomBarClearance = 120.dp
+    }
+}

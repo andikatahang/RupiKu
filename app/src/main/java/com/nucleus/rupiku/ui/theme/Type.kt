@@ -6,29 +6,41 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
+// shortcut: system font until plus_jakarta_sans.ttf is bundled in res/font; swap to the variable font then.
+val PlusJakartaSans = FontFamily.Default
+
+object RupiKuText {
+    private fun style(size: Int, weight: FontWeight = FontWeight.Normal, lineHeight: Float = 1.4f) = TextStyle(
+        fontFamily = PlusJakartaSans,
+        fontSize = size.sp,
+        fontWeight = weight,
+        lineHeight = (size * lineHeight).sp,
+        fontFeatureSettings = "tnum",
     )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+
+    val Display36 = style(36, FontWeight.Bold, 1.2f)
+    val Display28 = style(28, FontWeight.Bold, 1.2f)
+    val Title24 = style(24, FontWeight.Bold, 1.25f)
+    val Title20 = style(20, FontWeight.Bold, 1.3f)
+    val Title18 = style(18, FontWeight.Bold, 1.3f)
+    val Button16 = style(16, FontWeight.SemiBold)
+    val Body15 = style(15)
+    val Label14 = style(14)
+    val LabelStrong14 = style(14, FontWeight.SemiBold)
+    val Caption13 = style(13, lineHeight = 1.5f)
+    val Small12 = style(12)
+}
+
+val RupiKuTypography = Typography(
+    displayLarge = RupiKuText.Display36,
+    displayMedium = RupiKuText.Display28,
+    titleLarge = RupiKuText.Title24,
+    titleMedium = RupiKuText.Title20,
+    titleSmall = RupiKuText.Title18,
+    bodyLarge = RupiKuText.Body15,
+    bodyMedium = RupiKuText.Label14,
+    bodySmall = RupiKuText.Caption13,
+    labelLarge = RupiKuText.Button16,
+    labelMedium = RupiKuText.Label14,
+    labelSmall = RupiKuText.Small12,
 )

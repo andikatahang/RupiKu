@@ -2,10 +2,25 @@ package com.nucleus.rupiku.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+object RupiKuColors {
+    val Ink = Color(0xFF181818)
+    val White = Color(0xFFFFFFFF)
+    val Secondary = Color(0xFF66665F)
+    val Placeholder = Color(0xFF8A8A84)
+    val Line = Color(0xFFECECE8)
+    val Note = Color(0xFFF4F4F2)
+    val Segment = Color(0xFFEFEFEC)
+    val IconBg = Color(0xFFF2F2EF)
+    val Disabled = Color(0xFFD6D6D2)
+    val NavInactive = Color(0xFF5E5E66)
+    val NavBar = Color(0xF0ECECF0)
+    val Yellow = Color(0xFFF9C23C)
+    val BlueLight = Color(0xFF0177E6)
+    val BlueDark = Color(0xFF19183B)
+    val GlowDeep = Color(0xFF004191)
+    val GlowLight = Color(0xFFBBEFFF)
+    val Safe = Color(0xFF1B6B40)
+    val Warning = Color(0xFF9A5B00)
+    val Error = Color(0xFFB3261E)
+    val Scrim = Color(0x800A0A0C)
+}
