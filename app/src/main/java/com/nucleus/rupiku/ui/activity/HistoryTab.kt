@@ -1,9 +1,11 @@
 package com.nucleus.rupiku.ui.activity
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -15,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
@@ -35,15 +38,22 @@ fun LazyListScope.historyTabItems(state: ActivityUiState, onEvent: (ActivityEven
             Icons.Rounded.Add,
             Icons.Rounded.SwapHoriz,
         )
-        SegmentedControl(
-            options = options,
-            icons = icons,
-            selectedIndex = state.quickType?.let { it.ordinal + 1 } ?: 0,
-            onSelect = { index ->
-                val type = if (index == 0) null else TransactionType.entries[index - 1]
-                onEvent(ActivityEvent.QuickTypeSelected(type))
-            },
-        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            SegmentedControl(
+                options = options,
+                icons = icons,
+                selectedIndex = state.quickType?.let { it.ordinal + 1 } ?: 0,
+                onSelect = { index ->
+                    val type = if (index == 0) null else TransactionType.entries[index - 1]
+                    onEvent(ActivityEvent.QuickTypeSelected(type))
+                },
+                modifier = Modifier.width(240.dp),
+                height = 40.dp,
+                outerRadius = RupiKuTokens.Radius.Xl,
+                innerRadius = 20.dp,
+                fillWidth = false,
+            )
+        }
     }
 
     if (state.history.isEmpty()) {
