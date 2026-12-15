@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -38,7 +39,6 @@ import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
-import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.AssetUi
@@ -169,7 +169,28 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
             Text(bill.amount.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
-            PillButton("Bayar", onClick = onPay, height = RupiKuTokens.Size.PillSmall)
+            Box(
+                Modifier
+                    .size(RupiKuTokens.Size.MinTouch)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = "Bayar ${bill.name}", onClick = onPay),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(RupiKuColors.Safe),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = "Bayar ${bill.name}",
+                        tint = RupiKuColors.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
         }
     }
 }
