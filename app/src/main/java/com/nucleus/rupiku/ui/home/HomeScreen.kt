@@ -81,7 +81,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
         modifier = modifier,
         header = {
             HomeHeader(state, hidden, { hidden = !hidden }, onEvent)
-            Spacer(Modifier.height(RupiKuTokens.Space.Sm))
+            Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
             AllowanceCard(state, onEvent)
         },
         sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
@@ -135,7 +135,7 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             },
         )
     }
-    Column(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xxxl), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Lg), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Total aset", style = RupiKuText.Body15, color = RupiKuColors.GlassText)
         Row(
             Modifier.padding(top = RupiKuTokens.Space.Xs),
