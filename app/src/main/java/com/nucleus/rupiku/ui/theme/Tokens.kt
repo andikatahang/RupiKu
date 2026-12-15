@@ -43,4 +43,16 @@ object RupiKuTokens {
         /** Ruang kosong di bawah konten layar tab supaya tidak tertutup navigasi bawah. */
         val BottomBarClearance = 120.dp
     }
+
+    /** Ukuran khusus layar login (papan LoginF). */
+    object Login {
+        val HeaderTop = 100.dp
+        val CardStackWidth = 280.dp
+        val CardStackHeight = 200.dp
+        val CardHeight = 120.dp
+        val FrontCardHeight = 128.dp
+        val GoogleBadge = 28.dp
+        val ConsentAvatar = 40.dp
+        val SheetBottom = 40.dp
+    }
 }

@@ -36,6 +36,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -164,14 +166,18 @@ fun CheckRow(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Xl))
-            .border(1.dp, RupiKuColors.Line, RoundedCornerShape(RupiKuTokens.Radius.Xl))
+            .border(
+                if (checked) 1.5.dp else 1.dp,
+                if (checked) RupiKuColors.Ink else RupiKuColors.TileBorder,
+                RoundedCornerShape(RupiKuTokens.Radius.Xl),
+            )
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
             .padding(RupiKuTokens.Space.Lg),
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
         RupiKuCheck(checked)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
-            Text(text, style = RupiKuText.Body15, color = RupiKuColors.Ink)
+            Text(text, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold, lineHeight = 22.5.sp), color = RupiKuColors.Ink)
             if (supporting != null) Text(supporting, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
         }
     }
@@ -231,7 +237,7 @@ fun StepIndicator(count: Int, current: Int, modifier: Modifier = Modifier) {
                     .width(72.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(if (index <= current) RupiKuColors.Ink else RupiKuColors.Disabled),
+                    .background(if (index == current) RupiKuColors.Ink else RupiKuColors.Disabled),
             )
         }
     }

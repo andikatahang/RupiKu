@@ -17,6 +17,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.login.loginDestination
 import com.nucleus.rupiku.ui.theme.RupiKuText
 
 @Composable
@@ -27,7 +28,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
 
     Box(Modifier.fillMaxSize()) {
         NavHost(navController, startDestination = Routes.LOGIN) {
-            placeholder(Routes.LOGIN, "Login")
+            loginDestination(navController)
             placeholder(Routes.HOME, "Beranda")
             placeholder(Routes.ADD_ASSET, "Tambah aset")
             placeholder(Routes.ASSET, "Detail aset", listOf(navArgument("assetId") { type = NavType.LongType }))
