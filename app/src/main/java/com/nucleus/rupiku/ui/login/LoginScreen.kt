@@ -286,7 +286,7 @@ private fun SignInSheet(
 private fun LegalLinkText(label: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = RupiKuTokens.Size.MinTouch)
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = RupiKuTokens.Space.Xs),

@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.budget
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -62,7 +63,12 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
 
 fun NavGraphBuilder.budgetDetailDestination(navController: NavController) {
     composable(Routes.BUDGET_DETAIL, arguments = listOf(budgetIdArg(optional = false))) { entry ->
-        val budget = sampleBudget(entry.arguments?.getLong("budgetId")) ?: SampleData.budgets.first()
+        val budget = sampleBudget(entry.arguments?.getLong("budgetId"))
+        if (budget == null) {
+            // Bajet tidak ada: jangan tampilkan bajet lain.
+            LaunchedEffect(Unit) { navController.popBackStack() }
+            return@composable
+        }
         val (state, dispatch) = rememberSampleState(
             {
                 BudgetDetailUiState(

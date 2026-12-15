@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.subscription
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,6 +76,8 @@ fun SubscriptionScreen(
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
+    // Back sistem keluar dari form dulu, sama seperti tombol Kembali di TopBar.
+    BackHandler(enabled = form != null) { onEvent(SubscriptionEvent.Back) }
     if (form == null) {
         SubscriptionListView(state = state, onEvent = onEvent, modifier = modifier)
     } else {
