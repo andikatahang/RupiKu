@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
-import com.nucleus.rupiku.ui.components.CircleIconButton
+import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.NoticeBox
@@ -139,7 +139,7 @@ private fun BudgetHeader(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit) {
             color = RupiKuColors.HeaderText,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        CircleIconButton(Icons.Rounded.Add, "Bajet baru", onClick = { onEvent(BudgetEvent.AddClicked) })
+        HeaderIconButton(Icons.Rounded.Add, "Bajet baru", onClick = { onEvent(BudgetEvent.AddClicked) })
     }
 
     Column(

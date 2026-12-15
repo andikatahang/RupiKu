@@ -41,6 +41,7 @@ import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
+import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.NoticeBox
@@ -109,7 +110,7 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
         title = if (state.isEditing) "Ubah transaksi" else "Catat transaksi",
         onBack = { onEvent(TransactionFormEvent.Back) },
         actions = if (state.isEditing) {
-            { CircleIconButton(Icons.Rounded.Delete, "Hapus transaksi", { onEvent(TransactionFormEvent.DeleteClicked) }) }
+            { HeaderIconButton(Icons.Rounded.Delete, "Hapus transaksi", { onEvent(TransactionFormEvent.DeleteClicked) }, iconSize = 24.dp) }
         } else {
             null
         },

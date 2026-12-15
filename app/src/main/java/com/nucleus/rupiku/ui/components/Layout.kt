@@ -24,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -95,12 +97,14 @@ fun TopBar(
     }
 }
 
-/** Tombol kembali di kiri atas header tanpa latar belakang putih, dengan ikon sedikit lebih besar. */
+/** Tombol ikon di header atas tanpa latar belakang putih, selaras dengan judul header. */
 @Composable
-fun HeaderBackButton(
+fun HeaderIconButton(
+    icon: ImageVector,
+    contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    contentDescription: String = "Kembali",
+    iconSize: Dp = 28.dp,
 ) {
     Box(
         modifier
@@ -110,10 +114,23 @@ fun HeaderBackButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.AutoMirrored.Rounded.ArrowBack,
+            icon,
             contentDescription = contentDescription,
             tint = RupiKuColors.HeaderText,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(iconSize),
         )
     }
 }
+
+/** Tombol kembali di kiri atas header tanpa latar belakang putih, dengan ikon sedikit lebih besar. */
+@Composable
+fun HeaderBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "Kembali",
+) = HeaderIconButton(
+    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+    contentDescription = contentDescription,
+    onClick = onClick,
+    modifier = modifier,
+)

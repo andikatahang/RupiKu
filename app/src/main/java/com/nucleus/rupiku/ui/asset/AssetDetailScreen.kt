@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.toRupiah
-import com.nucleus.rupiku.ui.components.CircleIconButton
+import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
@@ -53,7 +53,7 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
         header = {
             TopBar(
                 asset.name, onBack = { onEvent(AssetDetailEvent.Back) },
-                actions = { CircleIconButton(Icons.Rounded.Edit, "Ubah aset", { onEvent(AssetDetailEvent.EditAssetClicked) }) },
+                actions = { HeaderIconButton(Icons.Rounded.Edit, "Ubah aset", { onEvent(AssetDetailEvent.EditAssetClicked) }, iconSize = 24.dp) },
             )
             Column(
                 Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xxxl),

@@ -38,9 +38,9 @@ import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountKeypadSheet
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
-import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.FundSourcePicker
+import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.ListRow
@@ -93,7 +93,7 @@ private fun SubscriptionListView(
                 title = "Langganan",
                 onBack = { onEvent(SubscriptionEvent.Back) },
                 actions = {
-                    CircleIconButton(
+                    HeaderIconButton(
                         icon = Icons.Rounded.Add,
                         contentDescription = "Langganan baru",
                         onClick = { onEvent(SubscriptionEvent.AddClicked) },

@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
-import com.nucleus.rupiku.ui.components.CircleIconButton
+import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
@@ -64,7 +64,7 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                 title = budget.category.label,
                 onBack = { onEvent(BudgetDetailEvent.Back) },
                 actions = {
-                    CircleIconButton(Icons.Rounded.Edit, "Ubah bajet", { onEvent(BudgetDetailEvent.EditClicked) })
+                    HeaderIconButton(Icons.Rounded.Edit, "Ubah bajet", { onEvent(BudgetDetailEvent.EditClicked) }, iconSize = 24.dp)
                 },
             )
             Column(
