@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.activity
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,8 +25,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -55,7 +58,6 @@ import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
-import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.model.fundSourceOptions
@@ -68,6 +70,9 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 /** Layar Aktivitas dengan tab Riwayat, Laporan, Filter, dan Bayar tagihan (papan RiwayatF, FilterRiwayatF, LaporanF, BayarTagihanF). */
 @Composable
 fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, modifier: Modifier = Modifier) {
+    BackHandler(enabled = state.tab == ActivityTab.REPORT) {
+        onEvent(ActivityEvent.TabSelected(ActivityTab.HISTORY))
+    }
     HeaderSheetLayout(
         modifier = modifier,
         header = { ActivityHeader(state, onEvent) },
@@ -83,14 +88,14 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
             ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
-            item(key = "tabs") {
-                SegmentedControl(
-                    options = ActivityTab.entries.map { it.label },
-                    selectedIndex = state.tab.ordinal,
-                    onSelect = { onEvent(ActivityEvent.TabSelected(ActivityTab.entries[it])) },
-                )
-            }
             if (state.tab == ActivityTab.HISTORY) {
+                item(key = "history_actions") {
+                    HistoryPanelActions(
+                        filterActive = state.filter != HistoryFilter(),
+                        onReport = { onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT)) },
+                        onFilter = { onEvent(ActivityEvent.FilterClicked) },
+                    )
+                }
                 historyTabItems(state, onEvent)
             } else {
                 reportTabItems(state, onEvent)
@@ -108,13 +113,21 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
 
 @Composable
 private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit) {
+    val isReport = state.tab == ActivityTab.REPORT
     Row(
         Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.IconButton),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
     ) {
+        if (isReport) {
+            CircleIconButton(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                "Kembali ke riwayat",
+                onClick = { onEvent(ActivityEvent.TabSelected(ActivityTab.HISTORY)) },
+            )
+        }
         Text(
-            "Aktivitas",
+            if (isReport) "Laporan" else "Aktivitas",
             style = RupiKuText.Title24,
             color = RupiKuColors.HeaderText,
             modifier = Modifier.weight(1f).semantics { heading() },
@@ -132,9 +145,57 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
             Text(IndoDate.monthYear(state.today), style = RupiKuText.LabelStrong14, color = RupiKuColors.HeaderText)
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.HeaderText, modifier = Modifier.size(18.dp))
         }
-        if (state.tab == ActivityTab.HISTORY) {
-            CircleIconButton(Icons.Rounded.Tune, "Filter", onClick = { onEvent(ActivityEvent.FilterClicked) })
-        }
+    }
+}
+
+@Composable
+private fun HistoryPanelActions(filterActive: Boolean, onReport: () -> Unit, onFilter: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+    ) {
+        Text(
+            "Riwayat",
+            style = RupiKuText.Title18,
+            color = RupiKuColors.Ink,
+            modifier = Modifier.weight(1f),
+        )
+        PanelIconButton(
+            icon = Icons.Rounded.BarChart,
+            contentDescription = "Laporan",
+            onClick = onReport,
+        )
+        PanelIconButton(
+            icon = Icons.Rounded.Tune,
+            contentDescription = "Filter",
+            active = filterActive,
+            onClick = onFilter,
+        )
+    }
+}
+
+@Composable
+private fun PanelIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(RupiKuTokens.Size.IconButton)
+            .clip(CircleShape)
+            .background(if (active) RupiKuColors.Ink else RupiKuColors.IconBg)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = if (active) RupiKuColors.White else RupiKuColors.Ink,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
