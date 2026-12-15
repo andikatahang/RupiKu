@@ -50,6 +50,8 @@ enum class BottomTab(val pattern: String, val route: String, val label: String, 
 }
 
 fun NavController.navigateToTab(tab: BottomTab) {
+    if (currentDestination?.route == tab.pattern) return
+    if (tab == BottomTab.HOME && popBackStack(Routes.HOME, inclusive = false, saveState = true)) return
     navigate(tab.route) {
         popUpTo(Routes.HOME) { saveState = true }
         launchSingleTop = true
