@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.ui.home
 
 import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.domain.budget.BudgetStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,5 +27,13 @@ class HomeUiStateTest {
 
     @Test fun `empty when there are no assets`() {
         assertTrue(state.copy(assets = emptyList()).isEmpty)
+    }
+
+    @Test fun `over budget stays in alerts and in allowances when daily mode`() {
+        val over = state.budgets.map { it.copy(used = it.limit + 1, percent = 100.1, status = BudgetStatus.OVER) }
+        val overState = state.copy(budgets = over)
+        assertEquals(listOf("Makanan", "Transportasi"), overState.alerts.map { it.category.label })
+        assertTrue(overState.alerts.all { it.status == BudgetStatus.OVER })
+        assertEquals(listOf("Makanan"), overState.allowances.map { it.category.label })
     }
 }

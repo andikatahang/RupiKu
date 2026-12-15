@@ -73,5 +73,9 @@ object RupiKuTokens {
         val DashOn = 6.dp
         val DashOff = 4.dp
         val AddIcon = 24.dp
+        const val SubtitleAlphaFront = 0.7f
+        const val SubtitleAlphaBack = 0.8f
+        const val PocketNameAlpha = 0.7f
+        const val BodyLineHeight = 1.5f
     }
 }

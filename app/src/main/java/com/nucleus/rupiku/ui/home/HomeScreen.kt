@@ -68,7 +68,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
-private val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+internal val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 
 /** Papan BerandaFigma (terisi) dan BerandaKosongF (belum ada aset). */
 @Composable
@@ -127,7 +127,7 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             )
             if (!state.isEmpty) {
                 Box(
-                    Modifier.heightIn(min = RupiKuTokens.Size.MinTouch).size(RupiKuTokens.Size.MinTouch)
+                    Modifier.size(RupiKuTokens.Size.MinTouch)
                         .clip(CircleShape).clickable(role = Role.Button, onClick = onToggleHidden),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -181,7 +181,7 @@ private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
             }
         }
         if (state.budgets.isEmpty()) {
-            Text("Belum ada bajet.", style = RupiKuText.Body15.copy(lineHeight = RupiKuText.Body15.fontSize * 1.5), color = RupiKuColors.White)
+            Text("Belum ada bajet.", style = RupiKuText.Body15.copy(lineHeight = RupiKuText.Body15.fontSize * RupiKuTokens.Home.BodyLineHeight), color = RupiKuColors.White)
         }
         state.allowances.forEach { AllowanceRow(it) }
         state.alerts.forEach { AlertRow(it) }
@@ -228,103 +228,6 @@ private fun BudgetStatus.glassColor(): Color = when (this) {
     BudgetStatus.SAFE -> RupiKuColors.GlassSafe
     BudgetStatus.WARNING -> RupiKuColors.GlassWarning
     BudgetStatus.OVER -> RupiKuColors.GlassOver
-}
-
-@Composable
-private fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-        AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
-    }
-    Spacer(Modifier.height(RupiKuTokens.Space.Sm))
-    // Saldo terkecil di belakang, terbesar di depan dan terbuka (papan BerandaFigma).
-    val ordered = state.assets.sortedBy { it.balance }
-    Column(verticalArrangement = Arrangement.spacedBy(-RupiKuTokens.Home.CardOverlap)) {
-        ordered.forEachIndexed { index, asset ->
-            AssetCard(asset, front = index == ordered.lastIndex, stacked = index > 0) { onEvent(HomeEvent.AssetClicked(asset.id)) }
-        }
-    }
-}
-
-@Composable
-private fun AddAssetPill(onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = RupiKuTokens.Size.MinTouch).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier
-                .height(RupiKuTokens.Size.PillSmall)
-                .dashedBorder(RupiKuTokens.Size.PillSmall / 2, 1.dp)
-                .padding(horizontal = RupiKuTokens.Space.Lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-        ) {
-            Icon(Icons.Rounded.Add, null, tint = RupiKuColors.Ink, modifier = Modifier.size(RupiKuTokens.Space.Lg))
-            Text("Tambah", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
-        }
-    }
-}
-
-private fun AssetSource.cardColor(): Color = when (this) {
-    AssetSource.CASH -> RupiKuColors.Yellow
-    AssetSource.EWALLET -> RupiKuColors.BlueLight
-    AssetSource.BANK -> RupiKuColors.BlueDark
-}
-
-@Composable
-private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, onClick: () -> Unit) {
-    val content = if (asset.source == AssetSource.CASH) RupiKuColors.Ink else RupiKuColors.White
-    val subAlpha = if (front) 0.7f else 0.8f
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .then(if (stacked) Modifier.shadow(RupiKuTokens.Home.CardShadow, cardShape) else Modifier)
-            .clip(cardShape)
-            .background(asset.source.cardColor())
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(
-                start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Lg,
-                // Papan: 20; ditambah 8 agar subjudul kartu belakang tidak terpotong kartu di depannya.
-                bottom = if (front) RupiKuTokens.Space.Lg else RupiKuTokens.Home.CardOverlap + RupiKuTokens.Space.Xs,
-            ),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {
-                Text(asset.name, style = RupiKuText.Title16, color = content)
-                Text(
-                    "${asset.source.label} · ${asset.pockets.size} kantong",
-                    style = RupiKuText.Caption13, color = content.copy(alpha = subAlpha),
-                    modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
-                )
-            }
-            Text(asset.balance.toRupiah(), style = RupiKuText.Title16, color = content)
-        }
-        if (front) {
-            asset.pockets.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Md), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-                    pair.forEach { PocketChip(it.name, it.balance, content, Modifier.weight(1f)) }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            if (asset.unallocated > 0) {
-                Row(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xs), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Tak dialokasikan", style = RupiKuText.Caption13, color = content.copy(alpha = 0.8f))
-                    Text(asset.unallocated.toRupiah(), style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold), color = content.copy(alpha = 0.8f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PocketChip(name: String, balance: Long, content: Color, modifier: Modifier) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
-            .background(RupiKuColors.PocketChip)
-            .padding(horizontal = RupiKuTokens.Space.Md, vertical = RupiKuTokens.Space.Sm),
-    ) {
-        Text(name, style = RupiKuText.Small12, color = content.copy(alpha = 0.7f))
-        Text(balance.toRupiah(), style = RupiKuText.LabelStrong14, color = content)
-    }
 }
 
 @Composable
@@ -385,19 +288,10 @@ private fun EmptyAssetCard(onClick: () -> Unit) {
         Text("Tambah aset pertama", style = RupiKuText.Title16, color = RupiKuColors.Ink, textAlign = TextAlign.Center)
         Text(
             "Rekening bank, dompet digital, atau uang tunai.",
-            style = RupiKuText.Label14.copy(lineHeight = RupiKuText.Label14.fontSize * 1.5),
+            style = RupiKuText.Label14.copy(lineHeight = RupiKuText.Label14.fontSize * RupiKuTokens.Home.BodyLineHeight),
             color = RupiKuColors.Secondary, textAlign = TextAlign.Center,
         )
     }
-}
-
-private fun Modifier.dashedBorder(radius: Dp, width: Dp): Modifier = drawBehind {
-    val on = RupiKuTokens.Home.DashOn.toPx()
-    val off = RupiKuTokens.Home.DashOff.toPx()
-    drawRoundRect(
-        RupiKuColors.DashedBorder, cornerRadius = CornerRadius(radius.toPx()),
-        style = Stroke(width.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(on, off))),
-    )
 }
 
 private val sampleState = HomeUiState(

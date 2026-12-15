@@ -33,6 +33,7 @@ object RupiKuColors {
     val GlassDivider = Color(0x1FFFFFFF)
     val GlassSafe = Color(0xFF8FD3A8)
     val GlassWarning = Color(0xFFFFC56B)
+    // Derived lightened Error tint; the board has no OVER value on glass.
     val GlassOver = Color(0xFFFF9A93)
     val DashedBorder = Color(0xFFB9B9B2)
     val EmptyCard = Color(0xFFFAFAF8)
