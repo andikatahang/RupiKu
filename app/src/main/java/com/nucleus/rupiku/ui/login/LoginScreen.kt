@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.login
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,11 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.R
 import com.nucleus.rupiku.ui.components.CheckRow
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
@@ -152,10 +155,11 @@ private fun SignInSheet(state: LoginUiState, onEvent: (LoginEvent) -> Unit) {
         onClick = { onEvent(LoginEvent.SignInClicked) },
         enabled = !state.isSigningIn,
         leading = {
-            Box(
-                Modifier.size(RupiKuTokens.Login.GoogleBadge).clip(CircleShape).background(RupiKuColors.GoogleBadgeBg),
-                contentAlignment = Alignment.Center,
-            ) { Text("G", style = RupiKuText.Title18.copy(fontSize = RupiKuTokens.Login.GoogleLetter), color = RupiKuColors.GoogleBlue) }
+            Image(
+                painter = painterResource(R.drawable.ic_google),
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+            )
         },
     )
     Text(
