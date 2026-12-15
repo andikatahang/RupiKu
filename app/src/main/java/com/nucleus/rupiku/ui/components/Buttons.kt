@@ -128,6 +128,7 @@ fun PillButton(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    leading: (@Composable () -> Unit)? = null,
     style: PillStyle = PillStyle.Light,
     height: Dp = RupiKuTokens.Size.Pill,
 ) {
@@ -145,13 +146,16 @@ fun PillButton(
             Modifier
                 .height(height)
                 .clip(CircleShape)
-                .background(if (glass) RupiKuColors.White.copy(alpha = 0.12f) else RupiKuColors.White)
-                .then(if (glass) Modifier.border(1.dp, RupiKuColors.White.copy(alpha = 0.2f), CircleShape) else Modifier)
+                .background(if (glass) RupiKuColors.GlassFill else RupiKuColors.White)
+                .then(if (glass) Modifier.border(1.dp, RupiKuColors.GlassBorder, CircleShape) else Modifier)
                 .padding(horizontal = RupiKuTokens.Space.Lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
         ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            when {
+                leading != null -> leading()
+                icon != null -> Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+            }
             Text(text, style = RupiKuText.LabelStrong14, color = content)
         }
     }

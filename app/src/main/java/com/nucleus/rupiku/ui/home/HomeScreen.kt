@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,12 +52,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.BudgetProgressBar
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
+import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
@@ -107,10 +110,28 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
 @Composable
 private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -> Unit, onEvent: (HomeEvent) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.size(RupiKuTokens.Size.Avatar).clip(CircleShape).background(RupiKuColors.White), contentAlignment = Alignment.Center) {
-            Text(state.user.initial, style = RupiKuText.Title20.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
+        Box(
+            Modifier
+                .size(RupiKuTokens.Size.Avatar)
+                .clip(CircleShape)
+                .background(RupiKuColors.GlassFill)
+                .border(1.dp, RupiKuColors.GlassBorder, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(state.user.initial, style = RupiKuText.Title20.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.White)
         }
-        PillButton("Tanya RupiKu", { onEvent(HomeEvent.AssistantClicked) }, icon = Icons.Rounded.AutoAwesome)
+        PillButton(
+            text = "Tanya RupiKu",
+            onClick = { onEvent(HomeEvent.AssistantClicked) },
+            style = PillStyle.Glass,
+            leading = {
+                Image(
+                    painter = painterResource(R.drawable.ic_maskot_chatbot),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            },
+        )
     }
     Column(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xxxl), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Total aset", style = RupiKuText.Body15, color = RupiKuColors.GlassText)
