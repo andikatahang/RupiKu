@@ -91,6 +91,7 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
             if (state.tab == ActivityTab.HISTORY) {
                 item(key = "history_actions") {
                     HistoryPanelActions(
+                        today = state.today,
                         filterActive = state.filter != HistoryFilter(),
                         onReport = { onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT)) },
                         onFilter = { onEvent(ActivityEvent.FilterClicked) },
@@ -98,6 +99,11 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
                 }
                 historyTabItems(state, onEvent)
             } else {
+                item(key = "report_month") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        MonthYearChip(state.today)
+                    }
+                }
                 reportTabItems(state, onEvent)
             }
             item(key = "bottom_clearance") {
@@ -132,35 +138,23 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
             color = RupiKuColors.HeaderText,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        Row(
-            Modifier
-                .height(RupiKuTokens.Size.PillSmall)
-                .clip(CircleShape)
-                .background(RupiKuColors.GlassFill)
-                .border(1.dp, RupiKuColors.GlassBorder, CircleShape)
-                .padding(horizontal = RupiKuTokens.Space.Lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
-        ) {
-            Text(IndoDate.monthYear(state.today), style = RupiKuText.LabelStrong14, color = RupiKuColors.HeaderText)
-            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.HeaderText, modifier = Modifier.size(18.dp))
-        }
     }
 }
 
 @Composable
-private fun HistoryPanelActions(filterActive: Boolean, onReport: () -> Unit, onFilter: () -> Unit) {
+private fun HistoryPanelActions(
+    today: java.time.LocalDate,
+    filterActive: Boolean,
+    onReport: () -> Unit,
+    onFilter: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
     ) {
-        Text(
-            "Riwayat",
-            style = RupiKuText.Title18,
-            color = RupiKuColors.Ink,
-            modifier = Modifier.weight(1f),
-        )
+        MonthYearChip(today)
+        Spacer(Modifier.weight(1f))
         PanelIconButton(
             icon = Icons.Rounded.BarChart,
             contentDescription = "Laporan",
@@ -172,6 +166,22 @@ private fun HistoryPanelActions(filterActive: Boolean, onReport: () -> Unit, onF
             active = filterActive,
             onClick = onFilter,
         )
+    }
+}
+
+@Composable
+private fun MonthYearChip(today: java.time.LocalDate) {
+    Row(
+        Modifier
+            .height(RupiKuTokens.Size.IconButton)
+            .clip(CircleShape)
+            .background(RupiKuColors.IconBg)
+            .padding(horizontal = RupiKuTokens.Space.Lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
+    ) {
+        Text(IndoDate.monthYear(today), style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
+        Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(18.dp))
     }
 }
 
