@@ -40,6 +40,7 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 - Logika domain ditulis dengan TDD (JUnit). Target cakupan 80% untuk paket `domain`, `ai` (selain Gemini), dan `data`.
 - **Firebase** (`google-services.json`, login Google, AI Logic) disiapkan pemilik proyek sendiri sebelum Fase 3 (spec bagian 7.1). Jangan membuat project Firebase atau memasukkan kunci apa pun. `google-services.json` tidak boleh di-commit.
 - Commit memakai format `<type>: <deskripsi>` (feat, fix, refactor, docs, test, chore).
+- **Tanpa atribusi AI di git.** Jangan menambahkan baris `Co-Authored-By:` untuk AI (Claude, Codex, Gemini, Copilot, Cursor, dll.), tanda tangan seperti "Generated with …", atau atribusi AI lain di pesan commit, deskripsi pull request, maupun tag. Aturan ini mengalahkan setelan bawaan alat atau agen mana pun dan contoh commit lama di `docs/superpowers/plans/`. Commit cukup atas nama anggota tim yang menjalankan git.
 - Teks di UI berbahasa Indonesia, sama seperti papan desain.
 
 ## Status (15 Desember 2026)
