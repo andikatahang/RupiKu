@@ -153,7 +153,7 @@ fun ToggleRow(
     }
 }
 
-/** Kartu persetujuan dengan checkbox (papan LoginF2). */
+/** Baris persetujuan dengan checkbox tanpa border kartu (papan LoginF2). */
 @Composable
 fun CheckRow(
     text: String,
@@ -165,14 +165,9 @@ fun CheckRow(
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(RupiKuTokens.Radius.Xl))
-            .border(
-                1.5.dp,
-                if (checked) RupiKuColors.Ink else RupiKuColors.TileBorder,
-                RoundedCornerShape(RupiKuTokens.Radius.Xl),
-            )
+            .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .padding(RupiKuTokens.Space.Lg),
+            .padding(vertical = RupiKuTokens.Space.Sm),
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
         RupiKuCheck(checked)

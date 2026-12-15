@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.login
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,12 +17,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.R
 import com.nucleus.rupiku.ui.components.CheckRow
 import com.nucleus.rupiku.ui.components.NoticeBox
-import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.StepIndicator
@@ -150,18 +152,32 @@ private fun SignInSheet(state: LoginUiState, onEvent: (LoginEvent) -> Unit) {
         modifier = Modifier.fillMaxWidth().offset(y = (-RupiKuTokens.Space.Xs)),
     )
     state.errorMessage?.let { NoticeBox(it, color = RupiKuColors.Error) }
-    OutlineButton(
-        "Masuk dengan Google",
+    Button(
         onClick = { onEvent(LoginEvent.SignInClicked) },
+        modifier = Modifier.fillMaxWidth().height(RupiKuTokens.Size.Control),
         enabled = !state.isSigningIn,
-        leading = {
-            Image(
-                painter = painterResource(R.drawable.ic_google),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-            )
-        },
-    )
+        shape = RoundedCornerShape(RupiKuTokens.Radius.Md),
+        border = BorderStroke(1.dp, RupiKuColors.Line),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 6.dp,
+            pressedElevation = 2.dp,
+            disabledElevation = 0.dp,
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = RupiKuColors.IconBg,
+            contentColor = RupiKuColors.Ink,
+            disabledContainerColor = RupiKuColors.Disabled,
+            disabledContentColor = RupiKuColors.Placeholder,
+        ),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_google),
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(RupiKuTokens.Space.Md))
+        Text("Masuk dengan Google", style = RupiKuText.Button16)
+    }
     Text(
         "Data keuanganmu tersimpan di HP ini.",
         style = RupiKuText.Caption13,
@@ -190,6 +206,14 @@ private fun ConsentHeader(state: LoginUiState) {
             }
         }
     }
+    Text(
+        "Konfirmasi usia dan izin penyimpanan lokal supaya semua catatan keuanganmu tetap aman di HP ini.",
+        style = RupiKuText.Body15.copy(lineHeight = RupiKuTokens.Login.BodyLineHeight),
+        color = RupiKuColors.GlassText,
+        modifier = Modifier
+            .padding(top = RupiKuTokens.Space.Lg)
+            .widthIn(max = RupiKuTokens.Login.BodyMaxWidth),
+    )
 }
 
 @Composable
