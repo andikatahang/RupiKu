@@ -101,6 +101,7 @@ fun OutlineButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    borderColor: Color = RupiKuColors.Ink,
     leading: (@Composable () -> Unit)? = null,
 ) {
     OutlinedButton(
@@ -108,7 +109,7 @@ fun OutlineButton(
         modifier = modifier.fillMaxWidth().height(RupiKuTokens.Size.Control),
         enabled = enabled,
         shape = RoundedCornerShape(RupiKuTokens.Radius.Md),
-        border = BorderStroke(1.5.dp, RupiKuColors.Ink),
+        border = BorderStroke(1.5.dp, borderColor),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = RupiKuColors.White, contentColor = RupiKuColors.Ink),
     ) {
         if (leading != null) {
