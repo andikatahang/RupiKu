@@ -44,8 +44,8 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 
 ## Status (15 Desember 2026)
 
-- Selesai: PRD, keputusan tim, desain UI final, lembar kerja terisi, spec, rencana Fase 1.
-- Belum: kode aplikasi (masih template Compose, package `com.example.rupiku`), rencana Fase 2–5, setup Firebase.
-- Langkah berikutnya: jalankan `docs/superpowers/plans/2026-12-15-fase-1-ui.md` mulai Task 1.
+- Selesai: PRD, keputusan tim, desain UI final, lembar kerja terisi, spec, rencana Fase 1, **Fase 1 (UI)** (semua 13 route + komponen bersama + navigasi + unit test domain & reducer dengan `SampleData`, verifikasi lint & screenshot emulator `Medium_Phone`).
+- Belum: rencana & implementasi Fase 2–5 (Database, Logika/Repository + Firebase/AI, ViewModel, Sistem/WorkManager), setup Firebase (`google-services.json`).
+- Langkah berikutnya: tinjau hasil Fase 1 (`build/shots/final-*.png`), lalu susun rencana Fase 2 (Database) di `docs/superpowers/plans/` sebelum mulai implementasi.
 
 Perbarui bagian Status ini setiap kali sebuah fase selesai.
