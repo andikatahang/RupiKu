@@ -8,6 +8,7 @@ import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.model.ReportUi
 import com.nucleus.rupiku.ui.model.StreakUi
+import com.nucleus.rupiku.ui.model.available
 import com.nucleus.rupiku.ui.model.TransactionUi
 import java.time.LocalDate
 
@@ -56,6 +57,8 @@ data class ActivityUiState(
 
     val unpaidBills: List<BillUi> get() = bills.filter { it.isUnpaid(today) }.sortedBy { it.nextDueDate }
     val unpaidTotal: Long get() = unpaidBills.sumOf { it.amount }
+    /** Saldo kantong tidak boleh minus: bayar hanya jika sumber dana cukup. */
+    val canPay: Boolean get() = paying != null && payingSource?.let { assets.available(it) >= paying.amount } == true
     val report: ReportUi get() = if (reportRange == ReportRange.MONTHLY) monthlyReport else weeklyReport
 
     /** Segmen cepat di atas riwayat: null = Semua. */
@@ -78,6 +81,7 @@ sealed interface ActivityEvent {
     data class PaySourceSelected(val source: FundSource) : ActivityEvent
     data object PayConfirmed : ActivityEvent
     data object PayClosed : ActivityEvent
+    data object PayTransferFirstClicked : ActivityEvent
     data object ManageSubscriptionsClicked : ActivityEvent
     data class TransactionClicked(val id: Long) : ActivityEvent
     data class ReportRangeSelected(val range: ReportRange) : ActivityEvent
@@ -104,7 +108,8 @@ fun ActivityUiState.reduce(event: ActivityEvent): ActivityUiState = when (event)
     is ActivityEvent.PaySourceSelected -> copy(payingSource = event.source, payingSourcePickerOpen = false)
     ActivityEvent.PayClosed -> if (payingSourcePickerOpen) copy(payingSourcePickerOpen = false) else copy(paying = null, payingSource = null)
     // Fase 1: bayar hanya menutup lembar; pencatatan pengeluaran di Fase 4.
-    ActivityEvent.PayConfirmed -> copy(paying = null, payingSource = null)
+    ActivityEvent.PayConfirmed -> if (!canPay) this else copy(paying = null, payingSource = null)
+    ActivityEvent.PayTransferFirstClicked -> copy(paying = null, payingSource = null, payingSourcePickerOpen = false)
     is ActivityEvent.ReportRangeSelected -> copy(reportRange = event.range)
     ActivityEvent.ManageSubscriptionsClicked, is ActivityEvent.TransactionClicked -> this
 }

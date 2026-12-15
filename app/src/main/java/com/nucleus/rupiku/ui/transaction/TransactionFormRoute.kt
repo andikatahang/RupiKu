@@ -20,6 +20,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     base.copy(
                         editingId = tx.id, type = tx.type, category = tx.category, amount = KeypadExpression.of(tx.amount),
                         note = tx.note, date = tx.date, source = tx.source, target = tx.target,
+                        originalType = tx.type, originalAmount = tx.amount, originalSource = tx.source,
                     )
                 } ?: base
             },

@@ -27,13 +27,34 @@ data class TransactionFormUiState(
     val source: FundSource? = null,
     val target: FundSource? = null,
     val datePickerOpen: Boolean = false,
+    /** Nilai transaksi sebelum diubah (mode ubah); dipakai agar cek saldo menghitung efek aslinya. */
+    val originalType: TransactionType? = null,
+    val originalAmount: Long = 0,
+    val originalSource: FundSource? = null,
 ) {
     val isEditing: Boolean get() = editingId != null
     val amountValue: Long get() = amount.value ?: 0L
 
-    /** Pemasukan menambah saldo, jadi selalu cukup. */
+    /**
+     * Saldo tidak boleh minus (DECISIONS §3). Pengeluaran/pindah dana: saldo + nilai asli di kantong yang sama.
+     * Ubah pemasukan: kantong asal harus sanggup mengembalikan selisih (atau seluruh nilai asli jika kantong diganti).
+     */
     val isSourceSufficient: Boolean
-        get() = type == TransactionType.INCOME || source?.let { assets.available(it) >= amountValue } ?: false
+        get() {
+            val src = source ?: return false
+            val sameKind = isEditing && originalType != null &&
+                (originalType == TransactionType.INCOME) == (type == TransactionType.INCOME)
+            if (type == TransactionType.INCOME) {
+                val back = when {
+                    !sameKind || originalSource == null -> return true
+                    src == originalSource -> (originalAmount - amountValue).coerceAtLeast(0)
+                    else -> originalAmount
+                }
+                return assets.available(originalSource) >= back
+            }
+            val credit = if (sameKind && src == originalSource) originalAmount else 0L
+            return assets.available(src) + credit >= amountValue
+        }
 
     val canSave: Boolean
         get() = amountValue > 0 && source != null && isSourceSufficient && when (type) {
@@ -67,7 +88,15 @@ sealed interface TransactionFormEvent {
 }
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
-    is TransactionFormEvent.TypeSelected -> copy(type = event.type, sheet = null)
+    is TransactionFormEvent.TypeSelected -> if (event.type == TransactionType.EXPENSE) {
+        copy(type = event.type, sheet = null)
+    } else {
+        // Pemasukan dan pindah dana tanpa kategori (FR-007); kantong isian otomatis dari bajet ikut dibuang.
+        copy(
+            type = event.type, sheet = null, category = null,
+            source = if (!isEditing && category != null && source == budgetSources[category]) null else source,
+        )
+    }
     is TransactionFormEvent.CategorySelected -> copy(
         category = event.category,
         // Mode ubah tidak mengganti kantong pilihan pengguna.

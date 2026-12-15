@@ -93,4 +93,48 @@ class TransactionFormReducerTest {
         assertEquals(newDate, picked.date)
         assertFalse(opened.reduce(TransactionFormEvent.DateDismissed).datePickerOpen)
     }
+
+    private val gopay = SampleData.gopayUtama // saldo 115.000
+
+    private fun editing(type: TransactionType, original: Long, amount: Long = original) = base.copy(
+        editingId = 9L, type = type, amount = KeypadExpression.of(amount), source = gopay,
+        originalType = type, originalAmount = original, originalSource = gopay,
+    )
+
+    @Test fun `unchanged edit of an expense above the pocket balance is allowed`() {
+        assertTrue(editing(TransactionType.EXPENSE, 120_000).copy(category = Category.MAKANAN).canSave)
+    }
+
+    @Test fun `raising an expense beyond balance plus original is blocked`() {
+        val s = editing(TransactionType.EXPENSE, 120_000, 236_000).copy(category = Category.MAKANAN)
+        assertFalse(s.isSourceSufficient)
+        assertTrue(s.copy(amount = KeypadExpression.of(235_000)).isSourceSufficient)
+    }
+
+    @Test fun `moving an expense to another pocket gets no original credit`() {
+        val s = editing(TransactionType.EXPENSE, 120_000).copy(source = SampleData.bcaTabungan)
+        assertFalse(s.copy(amount = KeypadExpression.of(600_000)).isSourceSufficient)
+    }
+
+    @Test fun `lowering an income below what the pocket can give back is blocked`() {
+        assertTrue(editing(TransactionType.INCOME, 300_000).isSourceSufficient)
+        assertTrue(editing(TransactionType.INCOME, 300_000, 250_000).isSourceSufficient)
+        assertFalse(editing(TransactionType.INCOME, 300_000, 100_000).isSourceSufficient)
+    }
+
+    @Test fun `moving an income to another pocket needs the full original back`() {
+        val s = editing(TransactionType.INCOME, 300_000).copy(source = SampleData.bcaUtama)
+        assertFalse(s.isSourceSufficient)
+    }
+
+    @Test fun `switching to income or transfer clears category and auto-filled source`() {
+        val s = base.reduce(TransactionFormEvent.CategorySelected(Category.MAKANAN))
+        val income = s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
+        assertNull(income.category)
+        assertNull(income.source)
+        val manual = s.reduce(TransactionFormEvent.SourceSelected(gopay))
+            .reduce(TransactionFormEvent.TypeSelected(TransactionType.TRANSFER))
+        assertNull(manual.category)
+        assertEquals(gopay, manual.source)
+    }
 }

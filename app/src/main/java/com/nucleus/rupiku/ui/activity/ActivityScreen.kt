@@ -57,6 +57,7 @@ import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SegmentedControl
@@ -257,8 +258,21 @@ private fun PayBillSheet(state: ActivityUiState, paying: BillUi, onEvent: (Activ
         title = "Bayar tagihan",
         onClose = { onEvent(ActivityEvent.PayClosed) },
         primaryLabel = "Bayar ${paying.amount.toRupiah()}",
+        primaryEnabled = state.canPay,
         onPrimary = { onEvent(ActivityEvent.PayConfirmed) },
+        secondary = if (state.canPay) {
+            null
+        } else {
+            { OutlineButton("Pindah dana dulu", { onEvent(ActivityEvent.PayTransferFirstClicked) }) }
+        },
     ) {
+        val shortSource = state.payingSource
+        if (shortSource != null && !state.canPay) {
+            NoticeBox(
+                "Saldo ${state.assets.labelOf(shortSource).replace(" · ", " ")} tidak cukup.",
+                color = RupiKuColors.Error,
+            )
+        }
         val summaryShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
         Row(
             Modifier

@@ -26,6 +26,10 @@ fun NavGraphBuilder.activityDestination(navController: NavController) {
         ActivityScreen(state, onEvent = { event ->
             when (event) {
                 ActivityEvent.ManageSubscriptionsClicked -> navController.navigate(Routes.SUBSCRIPTION)
+                ActivityEvent.PayTransferFirstClicked -> {
+                    dispatch(event)
+                    navController.navigate(Routes.transactionForm())
+                }
                 is ActivityEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
                 else -> dispatch(event)
             }
