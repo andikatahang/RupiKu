@@ -208,14 +208,14 @@ fun BudgetStatus.color(): Color = when (this) {
 }
 
 @Composable
-fun BudgetProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+fun BudgetProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifier, trackColor: Color = RupiKuColors.Segment) {
     val clamped = if (fraction.isNaN()) 0f else fraction.coerceIn(0f, 1f)
     Box(
         modifier
             .fillMaxWidth()
             .height(RupiKuTokens.Size.Progress)
             .clip(RoundedCornerShape(4.dp))
-            .background(RupiKuColors.Segment),
+            .background(trackColor),
     ) {
         Box(
             Modifier

@@ -62,4 +62,16 @@ object RupiKuTokens {
         val BodyLineHeight = 22.5.sp
         val GoogleLetter = 16.sp
     }
+
+    /** Ukuran khusus Beranda (papan BerandaFigma). */
+    object Home {
+        val CardOverlap = 24.dp
+        val CardShadow = 6.dp
+        val RingSize = 168.dp
+        val RingStroke = 14.dp
+        val RingOffset = 72.dp
+        val DashOn = 6.dp
+        val DashOff = 4.dp
+        val AddIcon = 24.dp
+    }
 }

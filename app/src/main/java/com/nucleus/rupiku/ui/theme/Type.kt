@@ -23,6 +23,7 @@ object RupiKuText {
     val Title24 = style(24, FontWeight.Bold, 1.25f)
     val Title20 = style(20, FontWeight.Bold, 1.3f)
     val Title18 = style(18, FontWeight.Bold, 1.3f)
+    val Title16 = style(16, FontWeight.Bold)
     val Button16 = style(16, FontWeight.SemiBold)
     val Body15 = style(15)
     val Label14 = style(14)
