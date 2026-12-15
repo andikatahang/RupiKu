@@ -17,9 +17,9 @@ fun NavGraphBuilder.activityDestination(navController: NavController) {
             {
                 ActivityUiState(
                     tab = tab, today = SampleData.today, assets = SampleData.assets,
-                    transactions = SampleData.transactions, bills = SampleData.bills,
+                    transactions = SampleData.transactions,
                     monthlyReport = SampleData.reportMonthly, weeklyReport = SampleData.reportWeekly,
-                    streak = SampleData.streak, billsExpanded = tab == ActivityTab.HISTORY,
+                    streak = SampleData.streak,
                 )
             },
             ActivityUiState::reduce,
@@ -27,11 +27,6 @@ fun NavGraphBuilder.activityDestination(navController: NavController) {
         ProvideAnimatedVisibilityScope(this) {
             ActivityScreen(state, onEvent = { event ->
                 when (event) {
-                    ActivityEvent.ManageSubscriptionsClicked -> navController.navigate(Routes.SUBSCRIPTION)
-                    ActivityEvent.PayTransferFirstClicked -> {
-                        dispatch(event)
-                        navController.navigate(Routes.transactionForm())
-                    }
                     is ActivityEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
                     else -> dispatch(event)
                 }

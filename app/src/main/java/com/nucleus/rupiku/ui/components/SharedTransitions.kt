@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
@@ -60,14 +61,15 @@ fun WhiteSheetPanel(
     sharedKey: String?,
     modifier: Modifier = Modifier,
     fillHeight: Boolean = true,
+    shape: Shape = RoundedCornerShape(
+        topStart = RupiKuTokens.Radius.Sheet,
+        topEnd = RupiKuTokens.Radius.Sheet,
+    ),
     contentModifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val sheetShape = RoundedCornerShape(
-        topStart = RupiKuTokens.Radius.Sheet,
-        topEnd = RupiKuTokens.Radius.Sheet,
-    )
+    val sheetShape = shape
     val sharedScope = LocalSharedTransitionScope.current
     val animatedScope = LocalAnimatedVisibilityScope.current
     val useShared = sharedKey != null && sharedScope != null && animatedScope != null

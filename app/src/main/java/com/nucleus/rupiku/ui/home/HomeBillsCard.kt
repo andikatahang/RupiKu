@@ -1,4 +1,4 @@
-package com.nucleus.rupiku.ui.activity
+package com.nucleus.rupiku.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.R
@@ -34,7 +35,11 @@ import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
+import com.nucleus.rupiku.ui.components.FundSourcePicker
+import com.nucleus.rupiku.ui.components.NoticeBox
+import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PillButton
+import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.labelOf
@@ -43,11 +48,9 @@ import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import java.time.LocalDate
 
-private val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
-
-/** Kartu tagihan belum dibayar di bagian atas Aktivitas (papan RiwayatF dan LaporanF). */
+/** Kartu tagihan belum dibayar di panel kedua Beranda (selalu terbuka, tidak bisa disembunyikan). */
 @Composable
-fun BillsCard(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, modifier: Modifier = Modifier) {
+fun HomeBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     val unpaid = state.unpaidBills
     Column(
         modifier
@@ -55,17 +58,25 @@ fun BillsCard(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, modifier
             .clip(cardShape)
             .border(1.dp, RupiKuColors.Line, cardShape),
     ) {
-        if (!state.billsExpanded) {
-            CollapsedBillsRow(unpaid.size, state.unpaidTotal) { onEvent(ActivityEvent.BillsToggled) }
+        if (unpaid.isEmpty()) {
+            Text(
+                "Tidak ada tagihan dalam waktu dekat",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Xxl),
+            )
         } else {
-            ExpandedBillsHeader(state.unpaidTotal) { onEvent(ActivityEvent.BillsToggled) }
+            BillsHeader(state.unpaidTotal)
             unpaid.forEach { bill ->
                 CardDivider()
                 UnpaidBillRow(
                     bill = bill,
                     today = state.today,
                     assets = state.assets,
-                    onPay = { onEvent(ActivityEvent.PayBillClicked(bill.id)) },
+                    onPay = { onEvent(HomeEvent.PayBillClicked(bill.id)) },
                 )
             }
             CardDivider()
@@ -73,7 +84,7 @@ fun BillsCard(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, modifier
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = RupiKuTokens.Size.RowSingle)
-                    .clickable(role = Role.Button) { onEvent(ActivityEvent.ManageSubscriptionsClicked) }
+                    .clickable(role = Role.Button) { onEvent(HomeEvent.ManageSubscriptionsClicked) }
                     .padding(horizontal = RupiKuTokens.Space.Lg),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -86,33 +97,10 @@ fun BillsCard(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, modifier
 }
 
 @Composable
-private fun CollapsedBillsRow(count: Int, total: Long, onClick: () -> Unit) {
+private fun BillsHeader(total: Long) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = RupiKuTokens.Size.RowSingle)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-    ) {
-        Text(
-            "$count tagihan belum dibayar",
-            style = RupiKuText.Body15.copy(fontWeight = FontWeight.Medium),
-            color = RupiKuColors.Ink,
-            modifier = Modifier.weight(1f),
-        )
-        Text(total.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
-        Icon(Icons.Rounded.ExpandMore, contentDescription = "Tampilkan tagihan", tint = RupiKuColors.Secondary)
-    }
-}
-
-@Composable
-private fun ExpandedBillsHeader(total: Long, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(RupiKuTokens.Space.Lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
@@ -187,4 +175,117 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
 @Composable
 private fun CardDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
+}
+
+@Composable
+fun PayBillSheet(state: HomeUiState, paying: BillUi, onEvent: (HomeEvent) -> Unit) {
+    StepBottomSheet(
+        title = "Bayar tagihan",
+        onClose = { onEvent(HomeEvent.PayClosed) },
+        primaryLabel = "Bayar ${paying.amount.toRupiah()}",
+        primaryEnabled = state.canPay,
+        onPrimary = { onEvent(HomeEvent.PayConfirmed) },
+        secondary = if (state.canPay) {
+            null
+        } else {
+            { OutlineButton("Pindah dana dulu", { onEvent(HomeEvent.PayTransferFirstClicked) }) }
+        },
+    ) {
+        val shortSource = state.payingSource
+        if (shortSource != null && !state.canPay) {
+            NoticeBox(
+                "Saldo ${state.assets.labelOf(shortSource).replace(" · ", " ")} tidak cukup.",
+                color = RupiKuColors.Error,
+            )
+        }
+        val summaryShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(summaryShape)
+                .background(RupiKuColors.Note)
+                .padding(RupiKuTokens.Space.Lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+        ) {
+            CategoryIcon(paying.category)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
+                Text(paying.name, style = RupiKuText.Title16, color = RupiKuColors.Ink)
+                Text(
+                    "Jatuh tempo ${IndoDate.short(paying.nextDueDate)} · ${IndoDate.relativeDue(state.today, paying.nextDueDate)}",
+                    style = RupiKuText.Caption13,
+                    color = RupiKuColors.Secondary,
+                )
+            }
+            Text(paying.amount.toRupiah(), style = RupiKuText.Title16, color = RupiKuColors.Ink)
+        }
+
+        Column(Modifier.fillMaxWidth()) {
+            BillInfoRow("Kategori") {
+                Text(paying.category.label, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
+            }
+            CardDivider()
+            BillInfoRow("Dari kantong") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+                ) {
+                    Text(
+                        state.payingSource?.let(state.assets::labelOf).orEmpty(),
+                        style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
+                        color = RupiKuColors.Ink,
+                    )
+                    Box(
+                        Modifier
+                            .defaultMinSize(minWidth = RupiKuTokens.Size.MinTouch, minHeight = RupiKuTokens.Size.MinTouch)
+                            .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                            .clickable(role = Role.Button) { onEvent(HomeEvent.PaySourceClicked) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "Ganti",
+                            style = RupiKuText.LabelStrong14,
+                            color = RupiKuColors.BlueLight,
+                            modifier = Modifier.padding(horizontal = RupiKuTokens.Space.Xs),
+                        )
+                    }
+                }
+            }
+            CardDivider()
+            BillInfoRow("Tanggal bayar") {
+                Text(IndoDate.full(state.today), style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
+            }
+            CardDivider()
+            BillInfoRow("Jatuh tempo berikutnya") {
+                Text(
+                    IndoDate.full(paying.followingDueDate()),
+                    style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
+                    color = RupiKuColors.Ink,
+                )
+            }
+        }
+    }
+
+    if (state.payingSourcePickerOpen) {
+        StepBottomSheet("Dari kantong", onClose = { onEvent(HomeEvent.PayClosed) }) {
+            FundSourcePicker(
+                assets = state.assets,
+                selected = state.payingSource,
+                onSelect = { onEvent(HomeEvent.PaySourceSelected(it)) },
+                minAmount = paying.amount,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BillInfoRow(label: String, value: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.RowSingle),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = RupiKuText.Label14, color = RupiKuColors.Secondary)
+        value()
+    }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,13 +58,11 @@ import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.BudgetProgressBar
-import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
+import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
-import com.nucleus.rupiku.ui.model.AssetSource
-import com.nucleus.rupiku.ui.model.AssetUi
-import com.nucleus.rupiku.ui.model.BillUi
+import com.nucleus.rupiku.ui.components.WhiteSheetPanel
 import com.nucleus.rupiku.ui.model.BudgetUi
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -77,35 +76,59 @@ internal val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 @Composable
 fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     var hidden by rememberSaveable { mutableStateOf(false) }
-    HeaderSheetLayout(
-        modifier = modifier,
-        header = {
-            HomeHeader(state, hidden, { hidden = !hidden }, onEvent)
-            Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
-            AllowanceCard(state, onEvent)
-        },
-        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
-        sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xs),
-        ) {
-            if (state.isEmpty) {
-                Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-                Spacer(Modifier.height(RupiKuTokens.Space.Lg))
-                EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
-            } else {
-                AssetSection(state, onEvent)
-                if (state.dueBills.isNotEmpty()) {
-                    Spacer(Modifier.height(RupiKuTokens.Space.Sm))
-                    DueBillsCard(state, onEvent)
-                }
+    val panelShape = RoundedCornerShape(RupiKuTokens.Radius.Sheet)
+    RupiKuBackground(modifier) {
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.statusBarsPadding().padding(
+                    start = RupiKuTokens.Space.Screen,
+                    end = RupiKuTokens.Space.Screen,
+                    top = RupiKuTokens.Space.Lg,
+                ),
+            ) {
+                HomeHeader(state, hidden, { hidden = !hidden }, onEvent)
+                Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
+                AllowanceCard(state, onEvent)
             }
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+            Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = RupiKuTokens.Radius.Sheet, topEnd = RupiKuTokens.Radius.Sheet))
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+            ) {
+                WhiteSheetPanel(
+                    sharedKey = SharedTransitionKeys.WHITE_PANEL,
+                    modifier = Modifier.fillMaxWidth(),
+                    fillHeight = false,
+                    shape = panelShape,
+                    contentModifier = Modifier.padding(RupiKuTokens.Space.Screen),
+                ) {
+                    if (state.isEmpty) {
+                        Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
+                        EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
+                    } else {
+                        AssetSection(state, onEvent)
+                    }
+                }
+                WhiteSheetPanel(
+                    sharedKey = null,
+                    modifier = Modifier.fillMaxWidth(),
+                    fillHeight = false,
+                    shape = panelShape,
+                    contentModifier = Modifier.padding(RupiKuTokens.Space.Screen),
+                ) {
+                    HomeBillsCard(state, onEvent)
+                }
+                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+            }
         }
+    }
+
+    state.paying?.let { paying ->
+        PayBillSheet(state = state, paying = paying, onEvent = onEvent)
     }
 }
 
@@ -250,39 +273,6 @@ private fun BudgetStatus.glassColor(): Color = when (this) {
     BudgetStatus.SAFE -> RupiKuColors.GlassSafe
     BudgetStatus.WARNING -> RupiKuColors.GlassWarning
     BudgetStatus.OVER -> RupiKuColors.GlassOver
-}
-
-@Composable
-private fun DueBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .border(1.dp, RupiKuColors.Line, cardShape)
-            .clickable(role = Role.Button) { onEvent(HomeEvent.BillsClicked) }
-            .semantics { contentDescription = "Tagihan segera jatuh tempo" }
-            .padding(horizontal = RupiKuTokens.Space.Lg),
-    ) {
-        state.dueBills.forEachIndexed { index, bill ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
-            BillRow(bill)
-        }
-    }
-}
-
-@Composable
-private fun BillRow(bill: BillUi) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Sm),
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            bill.name, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink,
-            modifier = Modifier.weight(1f),
-        )
-        Text(bill.amount.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
-    }
 }
 
 @Composable

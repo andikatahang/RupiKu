@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,23 +48,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
-import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.nav.ActivityTab
-import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
-import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
-import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
-import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.fundSourceOptions
-import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -90,7 +83,6 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
             ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
-            item(key = "bills") { BillsCard(state, onEvent) }
             item(key = "tabs") {
                 SegmentedControl(
                     options = ActivityTab.entries.map { it.label },
@@ -111,9 +103,6 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
 
     state.filterDraft?.let { draft ->
         FilterHistorySheet(state = state, draft = draft, onEvent = onEvent)
-    }
-    state.paying?.let { paying ->
-        PayBillSheet(state = state, paying = paying, onEvent = onEvent)
     }
 }
 
@@ -254,125 +243,11 @@ private fun TypeChip(
     }
 }
 
-@Composable
-private fun PayBillSheet(state: ActivityUiState, paying: BillUi, onEvent: (ActivityEvent) -> Unit) {
-    StepBottomSheet(
-        title = "Bayar tagihan",
-        onClose = { onEvent(ActivityEvent.PayClosed) },
-        primaryLabel = "Bayar ${paying.amount.toRupiah()}",
-        primaryEnabled = state.canPay,
-        onPrimary = { onEvent(ActivityEvent.PayConfirmed) },
-        secondary = if (state.canPay) {
-            null
-        } else {
-            { OutlineButton("Pindah dana dulu", { onEvent(ActivityEvent.PayTransferFirstClicked) }) }
-        },
-    ) {
-        val shortSource = state.payingSource
-        if (shortSource != null && !state.canPay) {
-            NoticeBox(
-                "Saldo ${state.assets.labelOf(shortSource).replace(" · ", " ")} tidak cukup.",
-                color = RupiKuColors.Error,
-            )
-        }
-        val summaryShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(summaryShape)
-                .background(RupiKuColors.Note)
-                .padding(RupiKuTokens.Space.Lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            CategoryIcon(paying.category)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
-                Text(paying.name, style = RupiKuText.Title16, color = RupiKuColors.Ink)
-                Text(
-                    "Jatuh tempo ${IndoDate.short(paying.nextDueDate)} · ${IndoDate.relativeDue(state.today, paying.nextDueDate)}",
-                    style = RupiKuText.Caption13,
-                    color = RupiKuColors.Secondary,
-                )
-            }
-            Text(paying.amount.toRupiah(), style = RupiKuText.Title16, color = RupiKuColors.Ink)
-        }
-
-        Column(Modifier.fillMaxWidth()) {
-            BillInfoRow("Kategori") {
-                Text(paying.category.label, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
-            BillInfoRow("Dari kantong") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-                ) {
-                    Text(
-                        state.payingSource?.let(state.assets::labelOf).orEmpty(),
-                        style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
-                        color = RupiKuColors.Ink,
-                    )
-                    Box(
-                        Modifier
-                            .defaultMinSize(minWidth = RupiKuTokens.Size.MinTouch, minHeight = RupiKuTokens.Size.MinTouch)
-                            .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-                            .clickable(role = Role.Button) { onEvent(ActivityEvent.PaySourceClicked) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "Ganti",
-                            style = RupiKuText.LabelStrong14,
-                            color = RupiKuColors.BlueLight,
-                            modifier = Modifier.padding(horizontal = RupiKuTokens.Space.Xs),
-                        )
-                    }
-                }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
-            BillInfoRow("Tanggal bayar") {
-                Text(IndoDate.full(state.today), style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
-            BillInfoRow("Jatuh tempo berikutnya") {
-                Text(
-                    IndoDate.full(paying.followingDueDate()),
-                    style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
-                    color = RupiKuColors.Ink,
-                )
-            }
-        }
-    }
-
-    if (state.payingSourcePickerOpen) {
-        StepBottomSheet("Dari kantong", onClose = { onEvent(ActivityEvent.PayClosed) }) {
-            FundSourcePicker(
-                assets = state.assets,
-                selected = state.payingSource,
-                onSelect = { onEvent(ActivityEvent.PaySourceSelected(it)) },
-                minAmount = paying.amount,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BillInfoRow(label: String, value: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.RowSingle),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = RupiKuText.Label14, color = RupiKuColors.Secondary)
-        value()
-    }
-}
-
 private val sampleState = ActivityUiState(
     tab = ActivityTab.HISTORY,
     today = SampleData.today,
     assets = SampleData.assets,
     transactions = SampleData.transactions,
-    bills = SampleData.bills,
     monthlyReport = SampleData.reportMonthly,
     weeklyReport = SampleData.reportWeekly,
     streak = SampleData.streak,
@@ -385,5 +260,5 @@ private fun ActivityHistoryPreview() = RupiKuTheme { ActivityScreen(sampleState,
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun ActivityReportPreview() = RupiKuTheme {
-    ActivityScreen(sampleState.copy(tab = ActivityTab.REPORT, billsExpanded = false), {})
+    ActivityScreen(sampleState.copy(tab = ActivityTab.REPORT), {})
 }

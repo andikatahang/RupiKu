@@ -1,8 +1,10 @@
 package com.nucleus.rupiku.ui.home
 
-import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.domain.budget.BudgetStatus
+import com.nucleus.rupiku.ui.sample.SampleData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,8 +18,27 @@ class HomeUiStateTest {
         assertEquals(3_090_000L, state.totalAssets)
     }
 
-    @Test fun `due bills are within three days and sorted by due date`() {
-        assertEquals(listOf("Paket data", "Spotify"), state.dueBills.map { it.name })
+    @Test fun `unpaid bills are this month or overdue and sorted by due date`() {
+        assertEquals(listOf("Paket data", "Spotify", "Google One"), state.unpaidBills.map { it.name })
+        assertEquals(379_000L, state.unpaidTotal)
+    }
+
+    @Test fun `pay bill opens with the bill source`() {
+        val s = state.reduce(HomeEvent.PayBillClicked(2))
+        assertEquals("Spotify", s.paying?.name)
+        assertEquals(SampleData.bcaUtama, s.payingSource)
+    }
+
+    @Test fun `pay is blocked when the source pocket is short`() {
+        val short = state.reduce(HomeEvent.PayBillClicked(3)).reduce(HomeEvent.PaySourceSelected(SampleData.gopayUtama))
+        assertFalse(short.canPay)
+        assertEquals(short, short.reduce(HomeEvent.PayConfirmed))
+    }
+
+    @Test fun `pay closes the sheet when the source is enough`() {
+        val ok = state.reduce(HomeEvent.PayBillClicked(3))
+        assertTrue(ok.canPay)
+        assertNull(ok.reduce(HomeEvent.PayConfirmed).paying)
     }
 
     @Test fun `allowances come from daily-mode budgets and alerts from warning budgets`() {
