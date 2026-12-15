@@ -41,6 +41,14 @@ class AddAssetReducerTest {
         assertEquals(1, s.reduce(AddAssetEvent.RemovePocket(1)).pockets.size)
     }
 
+    @Test fun `removing a pocket raises the unallocated remainder by its amount`() {
+        val s = AddAssetUiState(step = AddAssetStep.POCKETS, name = "BCA")
+            .reduce(AddAssetEvent.KeypadPressed(KeypadKey.Digit(9)))
+            .reduce(AddAssetEvent.AddPocketClicked)
+            .reduce(AddAssetEvent.PocketAmountChanged(1, 4))
+        assertEquals(s.unallocated + 4, s.reduce(AddAssetEvent.RemovePocket(1)).unallocated)
+    }
+
     @Test fun `closing details returns to source`() {
         assertEquals(AddAssetStep.SOURCE, AddAssetUiState(step = AddAssetStep.DETAILS).reduce(AddAssetEvent.CloseSheet).step)
     }

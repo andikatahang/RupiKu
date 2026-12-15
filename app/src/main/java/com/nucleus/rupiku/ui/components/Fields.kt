@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -44,34 +46,45 @@ fun RupiKuTextField(
     trailingIcon: ImageVector? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     isError: Boolean = false,
+    cursorAtEnd: Boolean = false,
 ) {
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = RupiKuText.Body15.copy(color = RupiKuColors.Ink),
-        cursorBrush = SolidColor(RupiKuColors.Ink),
-        keyboardOptions = keyboardOptions,
-        modifier = modifier.fillMaxWidth(),
-        decorationBox = { inner ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(RupiKuTokens.Size.Control)
-                    .background(RupiKuColors.White, FieldShape)
-                    .border(1.5.dp, if (isError) RupiKuColors.Error else RupiKuColors.Ink, FieldShape)
-                    .padding(horizontal = RupiKuTokens.Space.Lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-            ) {
-                Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(placeholder, style = RupiKuText.Body15, color = RupiKuColors.Placeholder)
-                    inner()
-                }
-                if (trailingIcon != null) Icon(trailingIcon, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(20.dp))
+    val decoration: @Composable (@Composable () -> Unit) -> Unit = { inner ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(RupiKuTokens.Size.Control)
+                .background(RupiKuColors.White, FieldShape)
+                .border(1.5.dp, if (isError) RupiKuColors.Error else RupiKuColors.Ink, FieldShape)
+                .padding(horizontal = RupiKuTokens.Space.Lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+        ) {
+            Box(Modifier.weight(1f)) {
+                if (value.isEmpty()) Text(placeholder, style = RupiKuText.Body15, color = RupiKuColors.Placeholder)
+                inner()
             }
-        },
-    )
+            if (trailingIcon != null) Icon(trailingIcon, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(20.dp))
+        }
+    }
+    val textStyle = RupiKuText.Body15.copy(color = RupiKuColors.Ink)
+    val cursor = SolidColor(RupiKuColors.Ink)
+    if (cursorAtEnd) {
+        // Teks yang diformat ulang (Rp1.000) membuat kursor melompat; kunci di akhir.
+        BasicTextField(
+            value = TextFieldValue(value, TextRange(value.length)),
+            onValueChange = { onValueChange(it.text) },
+            singleLine = true, textStyle = textStyle, cursorBrush = cursor,
+            keyboardOptions = keyboardOptions, modifier = modifier.fillMaxWidth(),
+            decorationBox = { decoration(it) },
+        )
+    } else {
+        BasicTextField(
+            value = value, onValueChange = onValueChange,
+            singleLine = true, textStyle = textStyle, cursorBrush = cursor,
+            keyboardOptions = keyboardOptions, modifier = modifier.fillMaxWidth(),
+            decorationBox = { decoration(it) },
+        )
+    }
 }
 
 /** Field yang dibuka dengan ketukan (dropdown kantong, tanggal, kategori). */

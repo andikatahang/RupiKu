@@ -135,7 +135,7 @@ private fun PocketCard(pocket: PocketUi, note: String?) {
                 modifier = Modifier
                     .padding(top = RupiKuTokens.Space.Sm)
                     .clip(CircleShape)
-                    .background(RupiKuColors.ChipOnDark)
+                    .background(RupiKuColors.GlassDivider)
                     .padding(horizontal = RupiKuTokens.Space.Md, vertical = RupiKuTokens.Space.Xs),
             )
         }

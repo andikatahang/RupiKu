@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -69,7 +71,7 @@ fun TopBar(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth(),
@@ -81,8 +83,11 @@ fun TopBar(
             title,
             style = RupiKuText.Title18,
             color = RupiKuColors.Ink,
+            textAlign = if (onBack != null) TextAlign.Center else null,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        actions()
+        // Keeps a centered title centered when no action is supplied.
+        if (onBack != null && actions == null) Spacer(Modifier.size(RupiKuTokens.Size.IconButton))
+        actions?.invoke(this)
     }
 }

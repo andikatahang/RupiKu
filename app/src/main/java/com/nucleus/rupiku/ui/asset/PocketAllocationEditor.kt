@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nucleus.rupiku.domain.toGrouped
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.NoticeBox
@@ -56,7 +55,9 @@ fun PocketAllocationEditor(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
                 RupiKuTextField(pocket.name, { onNameChange(index, it) }, Modifier.weight(1f), placeholder = "Nama kantong")
                 RupiKuTextField(
-                    value = pocket.amount.toGrouped(),
+                    value = if (pocket.amount == 0L) "" else pocket.amount.toRupiah(),
+                    placeholder = "Rp0",
+                    cursorAtEnd = true,
                     onValueChange = { onAmountChange(index, it.filter(Char::isDigit).toLongOrNull() ?: 0L) },
                     modifier = Modifier.width(RupiKuTokens.Asset.PocketAmountWidth),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -80,7 +81,7 @@ fun PocketAllocationEditor(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm, Alignment.CenterHorizontally),
         ) {
-            Icon(Icons.Rounded.Add, null, tint = RupiKuColors.Ink, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Add, null, tint = RupiKuColors.Ink, modifier = Modifier.size(RupiKuTokens.Asset.StatusIcon))
             Text("Tambah kantong", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
         }
         val tone = if (over) RupiKuColors.Error else RupiKuColors.Ink
