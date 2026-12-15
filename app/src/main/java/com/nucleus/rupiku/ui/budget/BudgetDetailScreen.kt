@@ -62,7 +62,7 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
         modifier = modifier,
         header = {
             TopBar(
-                title = budget.category.label,
+                title = budget.name,
                 onBack = { onEvent(BudgetDetailEvent.Back) },
                 actions = {
                     HeaderIconButton(Icons.Rounded.Edit, "Ubah bajet", { onEvent(BudgetDetailEvent.EditClicked) }, iconSize = 24.dp)
@@ -99,6 +99,8 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
             Column(Modifier.fillMaxWidth()) {
+                BudgetInfoRow("Kategori", budget.category.label)
+                RowDivider()
                 BudgetInfoRow("Periode", "${budget.period.label} · $periodRange")
                 RowDivider()
                 BudgetInfoRow(
@@ -179,7 +181,7 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
             containerColor = RupiKuColors.White,
             title = {
                 Text(
-                    "Hapus bajet ${budget.category.label}?",
+                    "Hapus bajet ${budget.name}?",
                     style = RupiKuText.Title18,
                     color = RupiKuColors.Ink,
                 )

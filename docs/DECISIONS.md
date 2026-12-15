@@ -17,10 +17,11 @@ Daftar route PAB tidak diubah. Layar yang belum punya route ditempatkan sebagai 
 
 ## 2. Bajet dan sumber dana
 
+- **Beberapa bajet aktif per kategori:** satu kategori boleh memiliki lebih dari satu bajet aktif. Setiap bajet wajib memiliki **nama tersendiri** (contoh: *"Makan harian"*, *"Makan enak"* pada kategori Makanan) agar mudah dibedakan di daftar bajet, detail bajet, dan kartu Jatah hari ini di Beranda.
 - Sumber dana (kantong) pada bajet bersifat **opsional**.
 - Batas bajet dalam Rupiah selalu bisa dipakai. Batas dalam bentuk **value hanya bisa dipakai jika sumber dana dipilih**, karena value dihitung dari saldo kantong tersebut.
-- Jika bajet punya sumber dana, form pengeluaran kategori itu otomatis memakai kantong tersebut tanpa bertanya. Pengguna tetap bisa menggantinya di form, misalnya saat saldonya tidak cukup.
-- Jika bajet tidak punya sumber dana, atau kategorinya belum punya bajet, pengguna memilih kantong setiap kali mencatat.
+- Jika kategori tersebut memiliki bajet aktif dengan sumber dana, form pengeluaran kategori itu otomatis mengisi kantong dari bajet tersebut (dan pengguna tetap bisa menggantinya di form, misalnya saat saldonya tidak cukup).
+- Jika tidak ada bajet bersumber dana di kategori itu, atau kategorinya belum punya bajet, pengguna memilih kantong setiap kali mencatat.
 - Pemasukan selalu meminta kantong tujuan.
 - Pemakaian bajet menghitung **semua** pengeluaran kategori itu dalam periodenya, dari kantong mana pun.
 
@@ -80,7 +81,7 @@ Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa
 - Pemasukan tidak punya kategori (FR-007), jadi langsung ke keypad nominal lalu pop-up kantong tujuan.
 - Pindah dana tetap memakai form satu layar.
 - Menambah aset juga bertahap: (1) pilih sumber dari parent card Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai (kartu tunggal tanpa child card); tinggi parent card mengikuti jumlah baris child card; (2) pop-up nama aset dan saldo dengan keypad kalkulator, dan aset langsung tersimpan saat Simpan aset ditekan; (3) pop-up bagi ke kantong yang bisa dilewati, sisa saldo berstatus Tak dialokasikan.
-- Menambah bajet memakai pola yang sama: (1) pilih kategori dari daftar semua kategori, dengan kategori yang sudah punya bajet aktif ditandai dan membuka detail bajetnya, lalu (2) pop-up isian berisi sumber dana (opsional, dipilih dari kantong per aset), batas Rupiah atau Value, periode, Ulangi, dan Mode harian.
+- Menambah bajet memakai pola yang sama: (1) pilih kategori dari daftar semua kategori (satu kategori boleh memiliki beberapa bajet aktif), lalu (2) pop-up isian berisi **nama bajet** (wajib diisi agar setiap bajet punya nama tersendiri), sumber dana (opsional, dipilih dari kantong per aset), batas Rupiah atau Value, periode, Ulangi, dan Mode harian.
 - Menambah langganan juga bertahap: (1) pilih kategori, (2) pop-up nama tagihan, total tagihan dengan keypad kalkulator, periode, dan jatuh tempo, (3) pop-up sumber dana pembayaran, lalu Simpan langganan.
 
 ## 10. Komponen bersama untuk implementasi

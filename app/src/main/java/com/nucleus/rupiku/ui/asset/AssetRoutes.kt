@@ -9,6 +9,7 @@ import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
+import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.addAssetDestination(navController: NavController) {
@@ -46,10 +47,10 @@ fun NavGraphBuilder.assetDetailDestination(navController: NavController) {
                     asset = asset,
                     allAssets = SampleAssetStore.assets.toList(),
                     recent = SampleData.transactions.filter { it.source.assetId == asset.id || it.target?.assetId == asset.id },
-                    pocketNotes = SampleData.budgets.mapNotNull { b ->
+                    pocketNotes = SampleBudgetStore.active.mapNotNull { b ->
                         val src = b.source
                         val pocketId = src?.pocketId
-                        if (src != null && pocketId != null && src.assetId == asset.id) pocketId to "Sumber dana bajet ${b.category.label}" else null
+                        if (src != null && pocketId != null && src.assetId == asset.id) pocketId to "Sumber dana bajet ${b.name}" else null
                     }.toMap(),
                 )
             },

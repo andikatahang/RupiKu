@@ -74,10 +74,11 @@ Mengikuti ERD lembar kerja, dengan dua kolom tambahan (ditandai **baru**). ERD d
 | `assets` | id, name, provider (BCA, GoPay, …, Lainnya), source (BANK/EWALLET/CASH), balance |
 | `pockets` | id, asset_id (FK, cascade), name, balance |
 | `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, note, category (kunci enum, null untuk pemasukan dan pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri? |
-| `budgets` | id, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
+| `budgets` | id, **name**, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
 | `subscriptions` | id, name, amount, period (MONTHLY/YEARLY), **due_day**, next_due_date, category, asset_id, pocket_id? |
 | `chat_messages` | id, role (USER/ASSISTANT), text, created_at |
 
+- `name` (di `budgets`): nama tersendiri untuk setiap bajet (mis. *"Makan harian"*, *"Makan enak"*), sehingga satu kategori boleh memiliki beberapa bajet aktif.
 - `limit_amount`: batas dalam Rupiah yang dibekukan untuk periode berjalan. Untuk RUPIAH sama dengan `limit_value`; untuk VALUE dihitung dari `limit_value × saldo sumber dana` saat periode dimulai (PRD 6.2: saldo berubah tidak mengubah batas periode berjalan).
 - `due_day`: tanggal jatuh tempo asli (1–31). Dibutuhkan supaya tagihan tanggal 31 kembali ke tanggal 31 setelah melewati Februari, bukan tertahan di tanggal 28.
 - Aset hanya bisa dihapus jika tidak punya transaksi. Menghapus kantong mengembalikan saldonya ke Tak dialokasikan, dan transaksinya dipindah ke `pocket_id = null`.
@@ -117,7 +118,7 @@ Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badg
   - `status(persen)`: < 80% Aman, 80–100% Hampir habis, > 100% Melebihi batas.
   - Total half ring = jumlah terpakai, sisa, dan batas dari semua bajet aktif.
 - **Pergantian periode** dicek setiap Beranda atau Budget dibuka (`BudgetRepository.refreshPeriods(today)`): jika `today > end_date`, bajet dengan Ulangi pindah ke periode yang memuat hari ini dan `limit_amount` dihitung ulang jika VALUE (FR-029); tanpa Ulangi ditandai `finished` (FR-030).
-- **Satu bajet aktif per kategori**: memilih kategori yang sudah punya bajet membuka detailnya.
+- **Beberapa bajet aktif per kategori**: satu kategori boleh memiliki lebih dari satu bajet aktif, masing-masing dibedakan dengan `name` tersendiri (mis. *"Makan harian"*, *"Makan enak"* pada kategori Makanan).
 - **DueDate.advance(date, period, dueDay)**: maju 1 bulan atau 1 tahun, tanggal = `min(dueDay, panjang bulan)`.
 - **Tagihan**: kartu Beranda muncul jika ada `next_due_date ≤ today + 3`; isinya semua tagihan tersebut (nama, jatuh tempo, total), mengikuti papan BerandaFigma. Kartu teratas Aktivitas berisi semua tagihan dengan `next_due_date ≤ akhir bulan ini`, lengkap dengan tombol Bayar.
 - **ReportCalculator**: total per kategori, persentase, kategori terbesar, dan selisih dengan periode sebelumnya (minggu Senin–Minggu atau bulan kalender).

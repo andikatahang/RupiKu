@@ -54,6 +54,7 @@ data class TransactionUi(
 
 data class BudgetUi(
     val id: Long,
+    val name: String,
     val category: Category,
     val used: Long,
     val limit: Long,

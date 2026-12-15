@@ -106,7 +106,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-010** | Pengguna | Memperbarui saldo kantong, pemakaian bajet, dan laporan sesuai perubahan, atau menolak perubahan dan menampilkan pesan penjelasan jika perubahan itu membuat saldo kantong mana pun minus | Pengguna mengubah atau menghapus transaksi atau pindah dana | High | **M** |
 | **FR-011** | Pengguna | Menampilkan riwayat semua transaksi dan pindah dana per tanggal, dengan filter jenis, kategori, dan kantong | Pengguna membuka tab Riwayat di Aktivitas | High | **M** |
 | **FR-012** | Pengguna | Menyediakan 16 kategori pengeluaran tetap (Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa & Internet, Sewa, Kebutuhan Pribadi, Langganan, Pendidikan, Keluarga, Hadiah, Lainnya) yang tidak bisa ditambah, diubah, atau dihapus | Pengguna memilih kategori saat mencatat pengeluaran, membuat bajet, atau menambah langganan | Med | **M** |
-| **FR-013** | Pengguna | Menyimpan bajet kategori dengan sumber dana (kantong, opsional), batas (Rupiah, atau value jika sumber dana dipilih), periode (mingguan, bulanan, atau tahunan), status ulangi, dan status mode harian | Pengguna menekan Simpan di form Tambah bajet | High | **M** |
+| **FR-013** | Pengguna | Menyimpan bajet dengan nama tersendiri (mis. "Makan harian", "Makan enak"), kategori, sumber dana (kantong, opsional), batas (Rupiah, atau value jika sumber dana dipilih), periode (mingguan, bulanan, atau tahunan), status ulangi, dan status mode harian. Satu kategori boleh memiliki beberapa bajet aktif | Pengguna menekan Simpan di form Tambah bajet | High | **M** |
 | **FR-014** | Pengguna | Menghitung batas bajet dari value dikali saldo kantong sumber dana, lalu menampilkan hasilnya dalam Rupiah sebelum disimpan. Pilihan value hanya aktif jika sumber dana dipilih | Pengguna mengisi batas dalam bentuk value | High | **M** |
 | **FR-015** | Pengguna | Menyimpan langganan beserta nama, total tagihan, periode tagihan (bulanan atau tahunan), jatuh tempo, kategori, dan sumber dana pembayarannya. Diisi bertahap: pilih kategori, pop-up nama, total (keypad kalkulator), periode, dan jatuh tempo, lalu pop-up sumber dana | Pengguna menekan Simpan langganan | Med | **M** |
 | **FR-016** | Pengguna | Mencatat pengeluaran dengan kategori langganan itu dari sumber dana pembayarannya, lalu memajukan jatuh tempo berikutnya satu bulan atau satu tahun sesuai periodenya | Pengguna menekan Bayar pada sebuah tagihan | Med | **M** |
@@ -191,11 +191,11 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 
 | \# | Step description |
 | :---: | ----- |
-| **1** | Pengguna membuka tab Budget dan mengetuk tombol tambah; sistem menampilkan daftar semua kategori, dan kategori yang sudah punya bajet aktif ditandai. |
-| **2** | Pengguna memilih kategori Makanan; sistem membuka pop-up isian bajet. Pengguna memilih sumber dana BCA Utama (opsional) dari daftar kantong per aset; sistem menampilkan saldo kantong Rp2.000.000. |
+| **1** | Pengguna membuka tab Budget dan mengetuk tombol tambah; sistem menampilkan pop-up daftar semua kategori (kategori yang sudah punya bajet aktif tetap bisa dipilih lagi). |
+| **2** | Pengguna memilih kategori Makanan; sistem membuka pop-up isian bajet. Pengguna mengisi nama bajet (mis. "Makan harian") dan memilih sumber dana BCA Utama (opsional) dari daftar kantong per aset; sistem menampilkan saldo kantong Rp2.000.000. |
 | **3** | Pengguna mengisi batas dalam bentuk value 0,25; sistem menampilkan hasilnya, yaitu Rp500.000. |
 | **4** | Pengguna memilih periode Bulanan, mengaktifkan Ulangi dan Mode harian, lalu menekan Simpan. |
-| **5** | Sistem menampilkan kartu Makanan dengan pemakaian Rp0 dari Rp500.000, periode 01/12 sampai 31/12, dan jatah Rp27.777 per hari (dibuat 14 Desember, sisa 18 hari). |
+| **5** | Sistem menampilkan kartu "Makan harian" (kategori Makanan) dengan pemakaian Rp0 dari Rp500.000, periode 01/12 sampai 31/12, dan jatah Rp27.777 per hari (dibuat 14 Desember, sisa 18 hari). |
 | **6** | Sistem memperbarui half ring budget berjalan dengan total bajet yang baru. |
 
 ### **Decision Points**
@@ -203,13 +203,13 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | Decision Point | YES / Success path | NO / Error path |
 | ----- | ----- | ----- |
 | **Sumber dana dipilih?** | Batas bisa diisi dalam Rupiah atau value | Batas hanya bisa diisi dalam Rupiah dan pilihan value nonaktif |
-| **Batas bajet terisi dan lebih dari Rp0?** | Tombol Simpan aktif | Tombol Simpan tetap nonaktif dan kolom batas ditandai |
-| **Kategori ini belum punya bajet aktif?** | Bajet baru tersimpan | Sistem memberi tahu bahwa bajet kategori ini sudah ada dan menawarkan untuk mengubahnya |
+| **Nama bajet terisi dan batas lebih dari Rp0?** | Tombol Simpan aktif | Tombol Simpan tetap nonaktif |
 
 ### **Edge Cases**
 
 | Edge Case | What the system must do |
 | ----- | ----- |
+| **Kategori sudah punya bajet aktif** | Pengguna tetap bisa menambahkan bajet baru di kategori yang sama dengan nama tersendiri (mis. "Makan harian" dan "Makan enak" pada kategori Makanan). |
 | **Bajet dibuat di tengah periode** | Periode tetap mengikuti kalender (misalnya 1 sampai 31 Desember), dan jatah harian dihitung dari sisa hari. |
 | **Mode harian nonaktif** | Kartu hanya menampilkan pemakaian dan sisa bajet tanpa jatah per hari. |
 | **Saldo kantong sumber dana berubah setelah bajet dibuat** | Batas bajet periode berjalan tidak berubah. Value dihitung ulang saat periode berikutnya dimulai. |
@@ -320,7 +320,7 @@ Semua alur tambah memakai pola yang sama supaya komponennya cukup dibuat sekali:
 | Pemasukan | Pop-up nominal | Pop-up kantong tujuan | \- |
 | Pindah dana | Form satu layar | \- | \- |
 | Aset | Pilih sumber (kartu Bank, Dompet digital, Tunai) | Pop-up nama dan saldo; aset tersimpan di sini | Pop-up bagi ke kantong, bisa dilewati |
-| Bajet | Pilih kategori (yang sudah punya bajet aktif ditandai dan membuka detailnya) | Pop-up sumber dana (opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
+| Bajet | Pilih kategori (satu kategori boleh memiliki beberapa bajet aktif) | Pop-up nama bajet, sumber dana (opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
 | Langganan | Pilih kategori | Pop-up nama, total (keypad kalkulator), periode, jatuh tempo | Pop-up sumber dana, lalu Simpan langganan |
 
 # **8\.  Desain UI**
@@ -419,4 +419,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.6 | 15 Des 2026 | Team | Menambah bajet bertahap: pilih kategori, lalu pop-up isian sumber dana, batas, periode, Ulangi, dan Mode harian |
 | v2.7 | 15 Des 2026 | Team | Tambah aset dan langganan bertahap (FR-003, FR-015, alur 6.1). Bagian baru Part 3: route dan alur bertahap, desain UI final, keputusan teknis, daftar dokumen, status, dan urutan fase untuk anggota tim |
 | v2.8 | 15 Des 2026 | Team | Login satu langkah: dua checkbox persetujuan diganti pemberitahuan "Dengan melanjutkan…" dengan tautan Ketentuan Layanan dan Kebijakan Privasi (FR-002, alur 6.1, route login) |
+| v2.9 | 16 Des 2026 | Team | Satu kategori boleh memiliki beberapa bajet aktif; setiap bajet memiliki nama tersendiri (mis. "Makan harian", "Makan enak" di kategori Makanan) (FR-013, alur 6.2) |
 

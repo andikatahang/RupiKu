@@ -12,17 +12,25 @@ import org.junit.Test
 
 class BudgetFormReducerTest {
     private val base = BudgetFormUiState(
-        today = SampleData.today, assets = SampleData.assets,
-        activeCategories = setOf(Category.MAKANAN, Category.TRANSPORTASI),
+        today = SampleData.today,
+        assets = SampleData.assets,
     )
-    private val belanja = base.reduce(BudgetFormEvent.CategorySelected(Category.BELANJA))
+    private val belanja = base
+        .reduce(BudgetFormEvent.CategorySelected(Category.BELANJA))
+        .reduce(BudgetFormEvent.NameChanged("Belanja bulanan"))
 
-    @Test fun `picking a free category opens the input sheet`() {
-        assertEquals(BudgetSheet.INPUT, belanja.sheet)
+    @Test fun `picking any category opens the input sheet even if category already has budgets`() {
+        val makanan = base.reduce(BudgetFormEvent.CategorySelected(Category.MAKANAN))
+        assertEquals(Category.MAKANAN, makanan.category)
+        assertEquals(BudgetSheet.INPUT, makanan.sheet)
     }
 
-    @Test fun `picking a category with an active budget changes nothing`() {
-        assertEquals(base, base.reduce(BudgetFormEvent.CategorySelected(Category.MAKANAN)))
+    @Test fun `saving requires a non-blank budget name`() {
+        val unnamed = base
+            .reduce(BudgetFormEvent.CategorySelected(Category.MAKANAN))
+            .reduce(BudgetFormEvent.RupiahChanged("250.000"))
+        assertFalse(unnamed.canSave)
+        assertTrue(unnamed.reduce(BudgetFormEvent.NameChanged("Makan enak")).canSave)
     }
 
     @Test fun `value limit is unavailable without a source`() {

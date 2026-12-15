@@ -75,9 +75,9 @@ fun BudgetCard(
         ) {
             CategoryIcon(budget.category)
             Column(Modifier.weight(1f)) {
-                Text(budget.category.label, style = RupiKuText.Title16, color = RupiKuColors.Ink)
+                Text(budget.name, style = RupiKuText.Title16, color = RupiKuColors.Ink)
                 Text(
-                    "${budget.used.toRupiah()} dari ${budget.limit.toRupiah()}",
+                    "${budget.category.label} · ${budget.used.toRupiah()} dari ${budget.limit.toRupiah()}",
                     style = RupiKuText.Caption13,
                     color = RupiKuColors.Secondary,
                 )

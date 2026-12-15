@@ -10,6 +10,7 @@ import com.nucleus.rupiku.nav.transactionIdArg
 import com.nucleus.rupiku.ui.components.ClearDialogWindowDim
 import com.nucleus.rupiku.ui.components.ModalRouteDialogProperties
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
+import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
@@ -20,7 +21,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
     ) { entry ->
         ClearDialogWindowDim()
         val id = entry.arguments?.getLong("transactionId")?.takeIf { it != Routes.NO_ID }
-        val budgetSources = SampleData.budgets.mapNotNull { b -> b.source?.let { b.category to it } }.toMap()
+        val budgetSources = SampleBudgetStore.active.mapNotNull { b -> b.source?.let { b.category to it } }.toMap()
         val (state, dispatch) = rememberSampleState(
             {
                 val base = TransactionFormUiState(

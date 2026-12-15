@@ -6,29 +6,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,13 +33,11 @@ import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.FundSourcePicker
-import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.ToggleRow
-import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -59,7 +47,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
 private val OptionsCardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 
-/** Layar buat atau ubah bajet (papan FormBajetF, BajetInputF, dan BajetSumberF). */
+/** Layar buat atau ubah bajet (papan FormBajetF, BajetInputF, dan BajetSumberF). Satu kategori boleh punya beberapa bajet. */
 @Composable
 fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Unit, modifier: Modifier = Modifier) {
     if (state.editingId == null) {
@@ -69,22 +57,9 @@ fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Uni
             modifier = modifier,
         ) {
             FieldLabel("Pilih kategori")
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-            ) {
-                Box(
-                    Modifier.size(16.dp).clip(CircleShape).background(RupiKuColors.SafeTint),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = RupiKuColors.Safe, modifier = Modifier.size(12.dp))
-                }
-                Text("Sudah ada bajet", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
-            }
             CategoryTileGrid(
                 onSelect = { onEvent(BudgetFormEvent.CategorySelected(it)) },
                 isSelected = { it == state.category },
-                isMarked = { it in state.activeCategories },
             )
         }
     }
@@ -113,13 +88,21 @@ fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Uni
 @Composable
 private fun BudgetInputSheet(state: BudgetFormUiState, category: Category, onEvent: (BudgetFormEvent) -> Unit) {
     StepBottomSheet(
-        title = category.label,
+        title = if (state.editingId == null) "Bajet ${category.label}" else "Ubah bajet",
         onClose = { onEvent(BudgetFormEvent.CloseSheet) },
         titleLeading = { CategoryIcon(category, size = 24.dp) },
         primaryLabel = "Simpan bajet",
         primaryEnabled = state.canSave,
         onPrimary = { onEvent(BudgetFormEvent.SaveClicked) },
     ) {
+        FieldLabel("Nama bajet")
+        RupiKuTextField(
+            value = state.name,
+            onValueChange = { onEvent(BudgetFormEvent.NameChanged(it)) },
+            placeholder = if (category == Category.MAKANAN) "Contoh: Makan harian" else "Contoh: ${category.label} rutin",
+            trailingIcon = Icons.Rounded.Edit,
+        )
+
         FieldLabel("Sumber dana (opsional)")
         SelectField(
             text = state.source?.let(state.assets::labelOf) ?: "Tanpa sumber dana",
@@ -219,7 +202,6 @@ private fun BudgetInputSheet(state: BudgetFormUiState, category: Category, onEve
 private val sampleFormState = BudgetFormUiState(
     today = SampleData.today,
     assets = SampleData.assets,
-    activeCategories = SampleData.budgets.map { it.category }.toSet(),
 )
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)

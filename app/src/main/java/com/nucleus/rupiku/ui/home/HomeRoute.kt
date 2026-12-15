@@ -9,21 +9,23 @@ import com.nucleus.rupiku.nav.navigateToTab
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
+import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.homeDestination(navController: NavController) {
     composable(Routes.HOME) {
         val liveAssets = SampleAssetStore.assets.toList()
+        val liveBudgets = SampleBudgetStore.active.toList()
         val (rawState, dispatch) = rememberSampleState(
             {
                 HomeUiState(
                     user = SampleData.user, today = SampleData.today, assets = liveAssets,
-                    budgets = SampleData.budgets, bills = SampleData.bills,
+                    budgets = liveBudgets, bills = SampleData.bills,
                 )
             },
             HomeUiState::reduce,
         )
-        val state = rawState.copy(assets = liveAssets)
+        val state = rawState.copy(assets = liveAssets, budgets = liveBudgets)
         ProvideAnimatedVisibilityScope(this) {
             HomeScreen(state, onEvent = { event ->
                 when (event) {

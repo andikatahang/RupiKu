@@ -12,16 +12,19 @@ import com.nucleus.rupiku.ui.components.ClearDialogWindowDim
 import com.nucleus.rupiku.ui.components.ModalRouteDialogProperties
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
+import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
-
-private fun sampleBudget(id: Long?) = (SampleData.budgets + SampleData.finishedBudgets).firstOrNull { it.id == id }
 
 fun NavGraphBuilder.budgetDestination(navController: NavController) {
     composable(Routes.BUDGET) {
-        val (state, dispatch) = rememberSampleState(
-            { BudgetUiState(SampleData.budgets, SampleData.finishedBudgets, SampleData.assets) },
+        val liveActive = SampleBudgetStore.active.toList()
+        val liveFinished = SampleBudgetStore.finished.toList()
+        val liveAssets = SampleAssetStore.assets.toList()
+        val (rawState, dispatch) = rememberSampleState(
+            { BudgetUiState(liveActive, liveFinished, liveAssets) },
             BudgetUiState::reduce,
         )
+        val state = rawState.copy(budgets = liveActive, finished = liveFinished, assets = liveAssets)
         ProvideAnimatedVisibilityScope(this) {
             BudgetScreen(state, onEvent = { event ->
                 when (event) {
@@ -41,17 +44,18 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
         dialogProperties = ModalRouteDialogProperties,
     ) { entry ->
         ClearDialogWindowDim()
-        val editing = sampleBudget(entry.arguments?.getLong("budgetId"))
+        val editing = SampleBudgetStore.find(entry.arguments?.getLong("budgetId"))
         val (state, dispatch) = rememberSampleState(
             {
                 val base = BudgetFormUiState(
-                    today = SampleData.today, assets = SampleAssetStore.assets.toList(),
-                    activeCategories = SampleData.budgets.map { it.category }.toSet(),
+                    today = SampleData.today,
+                    assets = SampleAssetStore.assets.toList(),
                 )
                 editing?.let {
                     base.copy(
-                        editingId = it.id, category = it.category, sheet = BudgetSheet.INPUT, source = it.source,
-                        rupiahInput = it.limit.toString(), period = it.period, repeat = it.repeat, dailyMode = it.dailyMode,
+                        editingId = it.id, name = it.name, category = it.category, sheet = BudgetSheet.INPUT,
+                        source = it.source, rupiahInput = it.limit.toString(), period = it.period,
+                        repeat = it.repeat, dailyMode = it.dailyMode,
                     )
                 } ?: base
             },
@@ -60,15 +64,22 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
         BudgetFormScreen(state, onEvent = { event ->
             when {
                 event == BudgetFormEvent.Back -> navController.popBackStack()
-                // Fase 1: simpan hanya kembali; penyimpanan di Fase 4.
-                event == BudgetFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
-                event is BudgetFormEvent.CategorySelected && event.category in state.activeCategories ->
-                    SampleData.budgets.firstOrNull { it.category == event.category }
-                        ?.let {
-                            navController.navigate(Routes.budgetDetail(it.id)) {
-                                popUpTo(Routes.BUDGET_FORM) { inclusive = true }
-                            }
-                        }
+                event == BudgetFormEvent.SaveClicked && state.canSave -> {
+                    val category = state.category ?: return@BudgetFormScreen
+                    val limit = state.limitAmount ?: return@BudgetFormScreen
+                    SampleBudgetStore.save(
+                        editingId = state.editingId,
+                        name = state.name,
+                        category = category,
+                        limit = limit,
+                        period = state.period,
+                        repeat = state.repeat,
+                        source = state.source,
+                        dailyMode = state.dailyMode,
+                        today = state.today,
+                    )
+                    navController.popBackStack()
+                }
                 event == BudgetFormEvent.CloseSheet && state.sheet == BudgetSheet.INPUT && state.editingId != null ->
                     navController.popBackStack()
                 else -> dispatch(event)
@@ -79,16 +90,18 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
 
 fun NavGraphBuilder.budgetDetailDestination(navController: NavController) {
     composable(Routes.BUDGET_DETAIL, arguments = listOf(budgetIdArg(optional = false))) { entry ->
-        val budget = sampleBudget(entry.arguments?.getLong("budgetId"))
+        val budget = SampleBudgetStore.find(entry.arguments?.getLong("budgetId"))
         if (budget == null) {
             // Bajet tidak ada: jangan tampilkan bajet lain.
             LaunchedEffect(Unit) { navController.popBackStack() }
             return@composable
         }
-        val (state, dispatch) = rememberSampleState(
+        val liveAssets = SampleAssetStore.assets.toList()
+        val (rawState, dispatch) = rememberSampleState(
             {
                 BudgetDetailUiState(
-                    budget = budget, assets = SampleData.assets,
+                    budget = budget,
+                    assets = liveAssets,
                     transactions = SampleData.transactions.filter {
                         it.category == budget.category && !it.date.isBefore(budget.start) && !it.date.isAfter(budget.end)
                     },
@@ -96,10 +109,15 @@ fun NavGraphBuilder.budgetDetailDestination(navController: NavController) {
             },
             BudgetDetailUiState::reduce,
         )
+        val state = rawState.copy(budget = budget, assets = liveAssets)
         ProvideAnimatedVisibilityScope(this) {
             BudgetDetailScreen(state, onEvent = { event ->
                 when (event) {
-                    BudgetDetailEvent.Back, BudgetDetailEvent.DeleteConfirmed -> navController.popBackStack()
+                    BudgetDetailEvent.Back -> navController.popBackStack()
+                    BudgetDetailEvent.DeleteConfirmed -> {
+                        SampleBudgetStore.delete(budget.id)
+                        navController.popBackStack()
+                    }
                     BudgetDetailEvent.EditClicked -> navController.navigate(Routes.budgetForm(budget.id))
                     is BudgetDetailEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
                     else -> dispatch(event)

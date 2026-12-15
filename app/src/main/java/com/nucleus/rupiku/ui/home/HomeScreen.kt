@@ -353,7 +353,7 @@ private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
 private fun AllowanceRow(budget: BudgetUi) {
     Column(Modifier.padding(top = RupiKuTokens.Space.Sm)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(budget.category.label, style = RupiKuText.Body15, color = RupiKuColors.HeaderText)
+            Text(budget.name, style = RupiKuText.Body15, color = RupiKuColors.HeaderText)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(budget.dailyAllowance.toRupiah(), style = RupiKuText.Title20, color = RupiKuColors.HeaderText)
                 Text(" / hari", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
@@ -376,7 +376,7 @@ private fun AlertRow(budget: BudgetUi) {
             .padding(top = RupiKuTokens.Space.Sm),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(budget.category.label, style = RupiKuText.Label14, color = RupiKuColors.HeaderText)
+        Text(budget.name, style = RupiKuText.Label14, color = RupiKuColors.HeaderText)
         Text(
             "${budget.status.label} · ${formatPercent(budget.percent)}",
             style = RupiKuText.LabelStrong14,

@@ -15,8 +15,8 @@ enum class BudgetSheet { INPUT, SOURCE }
 data class BudgetFormUiState(
     val today: LocalDate,
     val assets: List<AssetUi>,
-    val activeCategories: Set<Category>,
     val editingId: Long? = null,
+    val name: String = "",
     val category: Category? = null,
     val sheet: BudgetSheet? = null,
     val source: FundSource? = null,
@@ -42,12 +42,13 @@ data class BudgetFormUiState(
 
     val remainingDays: Int get() = period.toPeriod().remainingDays(today)
     val dailyPreview: Long? get() = limitAmount?.let { BudgetCalculator.dailyAllowance(it, remainingDays) }
-    val canSave: Boolean get() = category != null && limitAmount != null && (limitType == LimitType.RUPIAH || source != null)
+    val canSave: Boolean get() = name.isNotBlank() && category != null && limitAmount != null && (limitType == LimitType.RUPIAH || source != null)
 }
 
 sealed interface BudgetFormEvent {
     data object Back : BudgetFormEvent
     data class CategorySelected(val category: Category) : BudgetFormEvent
+    data class NameChanged(val text: String) : BudgetFormEvent
     data object SourceFieldClicked : BudgetFormEvent
     data class SourceChosen(val source: FundSource?) : BudgetFormEvent
     data class LimitTypeSelected(val type: LimitType) : BudgetFormEvent
@@ -61,9 +62,9 @@ sealed interface BudgetFormEvent {
 }
 
 fun BudgetFormUiState.reduce(event: BudgetFormEvent): BudgetFormUiState = when (event) {
-    // Kategori yang sudah punya bajet aktif membuka detailnya (efek samping di Route).
-    is BudgetFormEvent.CategorySelected ->
-        if (event.category in activeCategories) this else copy(category = event.category, sheet = BudgetSheet.INPUT)
+    // Satu kategori boleh memiliki beberapa bajet aktif; memilih kategori selalu membuka lembar input.
+    is BudgetFormEvent.CategorySelected -> copy(category = event.category, sheet = BudgetSheet.INPUT)
+    is BudgetFormEvent.NameChanged -> copy(name = event.text)
     BudgetFormEvent.SourceFieldClicked -> copy(sheet = BudgetSheet.SOURCE)
     is BudgetFormEvent.SourceChosen -> copy(
         source = event.source,

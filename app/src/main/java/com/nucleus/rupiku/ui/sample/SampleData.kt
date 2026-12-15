@@ -49,26 +49,26 @@ object SampleData {
     private val dec31 = LocalDate.of(2026, 12, 31)
 
     private fun budget(
-        id: Long, category: Category, used: Long, limit: Long, period: BudgetPeriodType, repeat: Boolean,
+        id: Long, name: String, category: Category, used: Long, limit: Long, period: BudgetPeriodType, repeat: Boolean,
         start: LocalDate, end: LocalDate, source: FundSource?, dailyMode: Boolean, finished: Boolean = false,
     ): BudgetUi {
         val days = period.toPeriod().remainingDays(today, end)
         val percent = BudgetCalculator.usedPercent(used, limit)
         return BudgetUi(
-            id, category, used, limit, period, repeat, start, end, source, dailyMode,
+            id, name, category, used, limit, period, repeat, start, end, source, dailyMode,
             dailyAllowance = BudgetCalculator.dailyAllowance(limit - used, days),
             daysLeft = days, percent = percent, status = BudgetCalculator.status(percent), finished = finished,
         )
     }
 
     val budgets = listOf(
-        budget(1, Category.MAKANAN, 25_000, 500_000, BudgetPeriodType.MONTHLY, true, dec1, dec31, bcaUtama, dailyMode = true),
-        budget(2, Category.TRANSPORTASI, 170_000, 200_000, BudgetPeriodType.MONTHLY, true, dec1, dec31, null, dailyMode = false),
+        budget(1, "Makan harian", Category.MAKANAN, 25_000, 500_000, BudgetPeriodType.MONTHLY, true, dec1, dec31, bcaUtama, dailyMode = true),
+        budget(2, "Transportasi", Category.TRANSPORTASI, 170_000, 200_000, BudgetPeriodType.MONTHLY, true, dec1, dec31, null, dailyMode = false),
     )
 
     val finishedBudgets = listOf(
         budget(
-            3, Category.BELANJA, 92_000, 100_000, BudgetPeriodType.WEEKLY, false,
+            3, "Belanja", Category.BELANJA, 92_000, 100_000, BudgetPeriodType.WEEKLY, false,
             LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 6), null, dailyMode = false, finished = true,
         ),
     )
