@@ -1,0 +1,69 @@
+package com.nucleus.rupiku.ui.activity
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import com.nucleus.rupiku.domain.IndoDate
+import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.SegmentedControl
+import com.nucleus.rupiku.ui.components.TransactionRow
+import com.nucleus.rupiku.ui.theme.RupiKuColors
+import com.nucleus.rupiku.ui.theme.RupiKuText
+import com.nucleus.rupiku.ui.theme.RupiKuTokens
+
+/** Isi tab Riwayat pada LazyColumn Aktivitas (papan RiwayatF). */
+fun LazyListScope.historyTabItems(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit) {
+    item(key = "quick_type") {
+        val options = listOf("Semua") + TransactionType.entries.map { it.label }
+        SegmentedControl(
+            options = options,
+            selectedIndex = state.quickType?.let { it.ordinal + 1 } ?: 0,
+            onSelect = { index ->
+                val type = if (index == 0) null else TransactionType.entries[index - 1]
+                onEvent(ActivityEvent.QuickTypeSelected(type))
+            },
+        )
+    }
+
+    if (state.history.isEmpty()) {
+        item(key = "history_empty") {
+            Text(
+                "Belum ada transaksi untuk filter ini.",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Xxxl),
+            )
+        }
+    } else {
+        state.history.forEach { group ->
+            item(key = "day_${group.date}") {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xs),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(IndoDate.withDay(group.date), style = RupiKuText.LabelStrong14, color = RupiKuColors.Secondary)
+                    if (group.expenseTotal > 0L) {
+                        Text((-group.expenseTotal).toRupiah(), style = RupiKuText.Label14, color = RupiKuColors.Secondary)
+                    }
+                }
+            }
+            items(group.items, key = { "tx_${it.id}" }) { tx ->
+                TransactionRow(
+                    transaction = tx,
+                    assets = state.assets,
+                    onClick = { onEvent(ActivityEvent.TransactionClicked(tx.id)) },
+                )
+            }
+        }
+    }
+}
