@@ -11,7 +11,7 @@ RupiKu adalah aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kant
 | # | Dokumen | Lokasi |
 | - | ----- | ----- |
 | 1 | Keputusan tim | `docs/DECISIONS.md` |
-| 2 | PRD v2.7 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
+| 2 | PRD v2.8 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
 | 3 | Lembar kerja PAB yang sudah terisi | `docs/PAB Final Project - Nucleus.docx` |
 | 4 | Spec implementasi | `docs/superpowers/specs/2026-12-15-rupiku-android-design.md` |
 | 5 | Rencana fase yang sedang dikerjakan | `docs/superpowers/plans/` |

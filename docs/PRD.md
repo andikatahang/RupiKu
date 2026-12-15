@@ -6,7 +6,7 @@
 
 Aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kantong, bajet per kategori yang bisa dibagi per hari, dan chatbot AI untuk konsultasi pembelian.
 
-| Version | v2.7 \- Draft |
+| Version | v2.8 \- Draft |
 | :---- | :---- |
 | **Date** | 15 Desember 2026 |
 | **Team** | Nucleus |
@@ -65,7 +65,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 
 | IN Scope (MVP) | OUT of Scope (v1) |
 | ----- | ----- |
-| **Login dan persetujuan.** Login dengan akun Google sebagai identitas, serta persetujuan usia 18 tahun ke atas dan penggunaan data. | Backup dan sinkronisasi data ke akun Google (setelah V1 selesai) |
+| **Login dan persetujuan.** Login dengan akun Google sebagai identitas. Dengan melanjutkan, pengguna menyetujui Ketentuan Layanan (usia minimal 18 tahun) dan Kebijakan Privasi. | Backup dan sinkronisasi data ke akun Google (setelah V1 selesai) |
 | **Aset dan kantong.** Aset dari Bank, Tunai, atau Dompet digital beserta saldonya, kantong opsional untuk membagi saldo (misalnya Utama dan Tabungan) dengan sisa berstatus Tak dialokasikan, dan pindah dana. | Target tabungan |
 | **Pencatatan transaksi.** Pengeluaran dan pemasukan dengan nominal, kategori, kantong, tanggal, catatan, dan foto struk dari kamera atau galeri, serta riwayat semua transaksi. | Integrasi API bank atau dompet digital untuk membaca saldo otomatis |
 | **Bajet per kategori.** Sumber dana (kantong) opsional, batas dalam Rupiah atau value dari saldo sumber dana, periode mingguan, bulanan, atau tahunan, toggle ulangi, mode harian, dan indikator half ring budget berjalan. | Scan struk otomatis (membaca nominal dari foto) |
@@ -95,7 +95,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | FR ID | Actor | The system shall… | Condition / Trigger | Priority | MoSCoW |
 | :---: | :---: | ----- | ----- | :---: | :---: |
 | **FR-001** | Pengguna | Masuk dengan akun Google dan menyimpan nama serta email sebagai identitas pengguna | Pengguna mengetuk Masuk dengan Google di layar pertama | High | **M** |
-| **FR-002** | Pengguna | Menampilkan persetujuan usia 18 tahun ke atas dan penggunaan data, lalu membuka Beranda setelah keduanya disetujui | Pengguna login untuk pertama kali | High | **M** |
+| **FR-002** | Pengguna | Menampilkan pemberitahuan di layar login bahwa dengan melanjutkan pengguna menyetujui Ketentuan Layanan (usia minimal 18 tahun) dan Kebijakan Privasi, beserta tautan untuk membaca isi keduanya | Layar login ditampilkan | High | **M** |
 | **FR-003** | Pengguna | Menyimpan aset dengan sumber (Bank, Tunai, atau Dompet digital), penyedia (misalnya BCA atau GoPay), nama, dan saldo. Aset langsung tersimpan sebelum langkah pembagian kantong. Kantong bersifat opsional; saldo yang belum dibagi ke kantong berstatus Tak dialokasikan | Pengguna menekan Simpan aset di pop-up nama dan saldo | High | **M** |
 | **FR-004** | Pengguna | Menyimpan kantong beserta saldonya di dalam sebuah aset, dan menolak penyimpanan jika jumlah saldo kantong melebihi saldo aset | Pengguna menambah atau mengubah kantong pada sebuah aset | High | **M** |
 | **FR-005** | Pengguna | Memindahkan dana antar kantong, termasuk antar aset (misalnya BCA Utama ke GoPay Utama), dan mencatatnya di riwayat sebagai pindah dana, bukan sebagai pengeluaran atau pemasukan | Pengguna memilih jenis Pindah dana di form transaksi lalu menekan Simpan | High | **M** |
@@ -158,8 +158,8 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | \# | Step description |
 | :---: | ----- |
 | **1** | Pengguna membuka RupiKu untuk pertama kali dan mengetuk Masuk dengan Google; sistem menampilkan pilihan akun Google. |
-| **2** | Pengguna memilih akun; sistem menampilkan layar persetujuan usia 18 tahun ke atas dan penggunaan data. |
-| **3** | Pengguna mencentang kedua persetujuan; sistem membuka Beranda yang masih kosong dengan tombol Tambah aset. |
+| **2** | Sebelum mengetuk, pengguna dapat membuka Ketentuan Layanan dan Kebijakan Privasi dari tautan di bawah tombol; teks di layar menjelaskan bahwa dengan melanjutkan pengguna menyetujui keduanya. |
+| **3** | Pengguna memilih akun; sistem membuka Beranda yang masih kosong dengan tombol Tambah aset. |
 | **4** | Pengguna mengetuk Tambah aset dan memilih BCA di kartu Bank. Pilihan yang tersedia: Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai. |
 | **5** | Sistem membuka pop-up nama dan saldo. Pengguna mengisi nama BCA dan saldo Rp5.000.000 dengan keypad kalkulator, lalu menekan Simpan aset; sistem langsung menyimpan aset dengan seluruh saldo berstatus Tak dialokasikan. |
 | **5a** | Sistem membuka pop-up bagi ke kantong yang bisa dilewati. Pengguna menambah kantong Utama Rp500.000; sistem memeriksa bahwa jumlah kantong tidak melebihi saldo aset dan menampilkan sisa Rp4.500.000 sebagai Tak dialokasikan. |
@@ -169,7 +169,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 
 | Decision Point | YES / Success path | NO / Error path |
 | ----- | ----- | ----- |
-| **Login Google berhasil?** | Sistem menampilkan layar persetujuan | Sistem menampilkan pesan gagal login dan tombol Coba lagi |
+| **Login Google berhasil?** | Sistem membuka Beranda | Sistem menampilkan pesan gagal login dan tombol Coba lagi |
 | **Jumlah kantong tidak melebihi saldo aset?** | Kantong tersimpan dan sisanya menjadi Tak dialokasikan | Tombol Simpan nonaktif dengan pesan bahwa saldo kantong tidak bisa melebihi saldo total |
 
 ### **Edge Cases**
@@ -177,7 +177,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | Edge Case | What the system must do |
 | ----- | ----- |
 | **Tidak ada internet saat login pertama** | Sistem meminta pengguna menyambungkan internet, karena login Google membutuhkan koneksi. |
-| **Pengguna menolak salah satu persetujuan** | Beranda tidak dibuka; sistem menjelaskan bahwa persetujuan wajib untuk memakai aplikasi. |
+| **Pengguna tidak setuju dengan ketentuan atau kebijakan privasi** | Pengguna tidak melanjutkan login, sehingga aplikasi tidak bisa dipakai. |
 | **Pengguna menambah aset kedua, misalnya GoPay Rp300.000** | Total aset di Beranda menjadi jumlah semua aset, yaitu Rp5.300.000. |
 
 ## **6.2  Workflow: Membuat bajet kategori**
@@ -294,7 +294,7 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 
 | Route | Layar | Isi |
 | ----- | ----- | ----- |
-| `login` (start) | Login dan persetujuan | Masuk dengan Google, lalu persetujuan usia 18+ dan penggunaan data. Jika sudah login dan setuju, langsung ke `home` |
+| `login` (start) | Login | Masuk dengan Google dengan pemberitahuan persetujuan Ketentuan Layanan dan Kebijakan Privasi (dialog). Jika sudah login, langsung ke `home` |
 | `home` | Beranda | Total aset, kartu jatah hari ini, kartu aset bertumpuk, kartu tagihan H-3, tombol Tanya RupiKu |
 | `add_asset` | Tambah aset | 3 langkah: pilih sumber, nama dan saldo, bagi ke kantong (bisa dilewati) |
 | `asset/{assetId}` | Detail aset | Kantong, Tak dialokasikan, transaksi aset, Pindah dana, Atur kantong |
@@ -348,7 +348,7 @@ UI dinyatakan final pada 15 Desember 2026.
 | Platform | Android, Kotlin, Jetpack Compose, Material 3, minSdk 26 |
 | Package | `com.nucleus.rupiku` |
 | Arsitektur | MVVM, UiState + StateFlow, Repository pattern, alur data satu arah, DI manual (`AppContainer`) |
-| Data | Room untuk aset, kantong, transaksi, bajet, langganan, dan riwayat chat; DataStore (`UserPreferencesRepository`) untuk kuota chat, streak, pengaturan notifikasi, dan persetujuan |
+| Data | Room untuk aset, kantong, transaksi, bajet, langganan, dan riwayat chat; DataStore (`UserPreferencesRepository`) untuk kuota chat, streak, dan pengaturan notifikasi |
 | Kategori | Enum di kode (16 kategori tetap), bukan tabel |
 | Uang dan tanggal | `Long` Rupiah tanpa desimal; `LocalDate` disimpan sebagai teks `yyyy-MM-dd` |
 | Login | Firebase Authentication dengan Google lewat Credential Manager |
@@ -383,7 +383,7 @@ Semua path relatif terhadap root repo `RupiKu/`. Instruksi untuk AI agent dan an
 
 | Bagian | Status |
 | ----- | ----- |
-| PRD dan keputusan tim | Selesai (v2.7) |
+| PRD dan keputusan tim | Selesai (v2.8) |
 | Desain UI | Final |
 | Lembar kerja PAB | Terisi. Nama, NIM, peran anggota, dan tautan repository masih perlu diisi |
 | Kode aplikasi | Belum dimulai. `RupiKu/` masih template Compose dengan package `com.example.rupiku`; package diganti ke `com.nucleus.rupiku` di Task 1 rencana Fase 1 |
@@ -418,4 +418,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.5 | 15 Des 2026 | Team | Mencatat transaksi bertahap: pilih kategori, pop-up nominal dengan keypad kalkulator, lalu pop-up sumber dana |
 | v2.6 | 15 Des 2026 | Team | Menambah bajet bertahap: pilih kategori, lalu pop-up isian sumber dana, batas, periode, Ulangi, dan Mode harian |
 | v2.7 | 15 Des 2026 | Team | Tambah aset dan langganan bertahap (FR-003, FR-015, alur 6.1). Bagian baru Part 3: route dan alur bertahap, desain UI final, keputusan teknis, daftar dokumen, status, dan urutan fase untuk anggota tim |
+| v2.8 | 15 Des 2026 | Team | Login satu langkah: dua checkbox persetujuan diganti pemberitahuan "Dengan melanjutkan…" dengan tautan Ketentuan Layanan dan Kebijakan Privasi (FR-002, alur 6.1, route login) |
 

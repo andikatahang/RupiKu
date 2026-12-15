@@ -104,7 +104,7 @@ Setelah delta diterapkan, ledger memeriksa setiap aset yang tersentuh: semua kan
 
 ### 4.4 DataStore (`UserPreferencesRepository`)
 
-Persetujuan usia dan data, kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badge yang sudah didapat, serta level peringatan terakhir per bajet per periode (supaya notifikasi 80% dan 100% tidak dikirim berulang).
+Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badge yang sudah didapat, serta level peringatan terakhir per bajet per periode (supaya notifikasi 80% dan 100% tidak dikirim berulang).
 
 ## 5. Logika domain
 
@@ -151,7 +151,7 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 
 | Layar | Papan |
 | ----- | ----- |
-| Login dan persetujuan | LoginF, LoginF2, LoginF2Tolak |
+| Login | LoginF (persetujuan lewat pemberitahuan "Dengan melanjutkan…" dan dialog Ketentuan Layanan/Kebijakan Privasi; LoginF2 dan LoginF2Tolak tidak dipakai lagi) |
 | Beranda | BerandaFigma, BerandaKosongF |
 | Tambah aset | TambahAsetF, AsetInputF, AsetKantongF |
 | Detail aset | DetailAsetF, AturKantongF |

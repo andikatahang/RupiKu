@@ -1,6 +1,6 @@
 # Keputusan Desain RupiKu
 
-Keputusan tim Nucleus. Poin 2–5, 8, dan 9 sudah masuk ke PRD v2.7. Poin 1 (penempatan layar), 6 (penyimpanan), 7 (package), dan 10 (komponen bersama) dirangkum di Part 3 PRD v2.7; rinciannya tetap di sini. Jika bertentangan dengan PRD, dokumen ini yang berlaku.
+Keputusan tim Nucleus. Poin 2–5, 8, dan 9 sudah masuk ke PRD v2.8. Poin 1 (penempatan layar), 6 (penyimpanan), 7 (package), dan 10 (komponen bersama) dirangkum di Part 3 PRD v2.8; rinciannya tetap di sini. Jika bertentangan dengan PRD, dokumen ini yang berlaku.
 
 Tanggal: 14 Desember 2026
 
@@ -11,7 +11,7 @@ Daftar route PAB tidak diubah. Layar yang belum punya route ditempatkan sebagai 
 | Fitur | Ditempatkan di |
 | ----- | ----- |
 | Laporan mingguan/bulanan dan badge (FR-019, FR-023) | Tab di `activity?tab={tab}` |
-| Persetujuan usia 18+ dan penggunaan data (FR-002) | Bagian dari `login` |
+| Persetujuan Ketentuan Layanan (usia 18+) dan Kebijakan Privasi (FR-002) | Pemberitahuan "Dengan melanjutkan…" di `login` dengan dua tautan dialog; tanpa checkbox dan tanpa langkah kedua (diputuskan 15 Des 2026) |
 | Pindah dana (FR-005) | Jenis ketiga di `transaction_form`, setelah Pengeluaran dan Pemasukan |
 | Pengaturan notifikasi (FR-020) | `more` |
 
