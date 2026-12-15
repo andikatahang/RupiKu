@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,16 +24,36 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import kotlinx.coroutines.launch
+
+/** Properti dialog transparan untuk route yang tampil sebagai [StepBottomSheet] menimpa layar sebelumnya. */
+val ModalRouteDialogProperties = DialogProperties(
+    usePlatformDefaultWidth = false,
+    decorFitsSystemWindows = false,
+)
+
+/** Menghapus dim bawaan window `dialog(...)` supaya hanya scrim [ModalBottomSheet] yang tampil. */
+@Composable
+fun ClearDialogWindowDim() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    SideEffect {
+        window?.setDimAmount(0f)
+        window?.setBackgroundDrawableResource(android.R.color.transparent)
+    }
+}
 
 /**
  * Lembar modal bawah untuk langkah 2 dan 3 semua alur: judul, tombol tutup, isi scrollable (maks 80% layar),
@@ -45,6 +66,7 @@ fun StepBottomSheet(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     titleLeading: (@Composable () -> Unit)? = null,
+    titleActions: (@Composable RowScope.() -> Unit)? = null,
     primaryLabel: String? = null,
     primaryEnabled: Boolean = true,
     onPrimary: () -> Unit = {},
@@ -101,10 +123,16 @@ fun StepBottomSheet(
                     titleLeading?.invoke()
                     Text(title, style = RupiKuText.Title18, color = RupiKuColors.Ink)
                 }
-                CircleIconButton(
-                    Icons.Rounded.Close, "Tutup", dismissWithAnimation,
-                    size = RupiKuTokens.Size.CloseButton, containerColor = RupiKuColors.IconBg,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
+                ) {
+                    titleActions?.invoke(this)
+                    CircleIconButton(
+                        Icons.Rounded.Close, "Tutup", dismissWithAnimation,
+                        size = RupiKuTokens.Size.CloseButton, containerColor = RupiKuColors.IconBg,
+                    )
+                }
             }
 
             Column(

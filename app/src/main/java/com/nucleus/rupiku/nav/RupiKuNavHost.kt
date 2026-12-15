@@ -40,7 +40,10 @@ import com.nucleus.rupiku.ui.transaction.transactionFormDestination
 fun RupiKuNavHost(debugRoute: String? = null) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
-    val currentTab = BottomTab.entries.firstOrNull { it.pattern == entry?.destination?.route }
+    val currentRoute = entry?.destination?.route
+    val isModalFormRoute = currentRoute == Routes.TRANSACTION_FORM || currentRoute == Routes.BUDGET_FORM
+    val tabRoute = if (isModalFormRoute) navController.previousBackStackEntry?.destination?.route else currentRoute
+    val currentTab = BottomTab.entries.firstOrNull { it.pattern == tabRoute }
 
     RupiKuBackground(Modifier.fillMaxSize()) {
         SharedTransitionLayout(Modifier.fillMaxSize()) {

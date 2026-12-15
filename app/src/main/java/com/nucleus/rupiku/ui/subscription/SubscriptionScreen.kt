@@ -72,12 +72,11 @@ fun SubscriptionScreen(
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
-    // Back sistem keluar dari form dulu, sama seperti tombol Kembali di TopBar.
+    // Back sistem keluar dari form dulu, sama seperti tombol Kembali.
     BackHandler(enabled = form != null) { onEvent(SubscriptionEvent.Back) }
-    if (form == null) {
-        SubscriptionListView(state = state, onEvent = onEvent, modifier = modifier)
-    } else {
-        SubscriptionFormView(state = state, form = form, onEvent = onEvent, modifier = modifier)
+    SubscriptionListView(state = state, onEvent = onEvent, modifier = modifier)
+    if (form != null) {
+        SubscriptionFormModal(state = state, form = form, onEvent = onEvent)
     }
 }
 
@@ -212,39 +211,20 @@ private fun SubscriptionBillRow(bill: BillUi, today: LocalDate, assets: List<Ass
 }
 
 @Composable
-private fun SubscriptionFormView(
+private fun SubscriptionFormModal(
     state: SubscriptionUiState,
     form: SubscriptionForm,
     onEvent: (SubscriptionEvent) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    HeaderSheetLayout(
-        modifier = modifier,
-        header = {
-            TopBar(
-                title = "Langganan baru",
-                onBack = { onEvent(SubscriptionEvent.Back) },
-            )
-        },
+    StepBottomSheet(
+        title = "Langganan baru",
+        onClose = { onEvent(SubscriptionEvent.Back) },
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            Text(
-                "Pilih kategori",
-                style = RupiKuText.Title18,
-                color = RupiKuColors.Ink,
-                modifier = Modifier.semantics { heading() },
-            )
-            CategoryTileGrid(
-                onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
-                isSelected = { it == form.category },
-            )
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
-        }
+        FieldLabel("Pilih kategori")
+        CategoryTileGrid(
+            onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
+            isSelected = { it == form.category },
+        )
     }
 
     val category = form.category

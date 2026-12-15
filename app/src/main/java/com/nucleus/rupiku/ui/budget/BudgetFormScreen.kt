@@ -62,20 +62,13 @@ private val OptionsCardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 /** Layar buat atau ubah bajet (papan FormBajetF, BajetInputF, dan BajetSumberF). */
 @Composable
 fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Unit, modifier: Modifier = Modifier) {
-    HeaderSheetLayout(
-        modifier = modifier,
-        header = {
-            TopBar(
-                title = if (state.editingId == null) "Bajet baru" else "Ubah bajet",
-                onBack = { onEvent(BudgetFormEvent.Back) },
-            )
-        },
-    ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+    if (state.editingId == null) {
+        StepBottomSheet(
+            title = "Bajet baru",
+            onClose = { onEvent(BudgetFormEvent.Back) },
+            modifier = modifier,
         ) {
-            Text("Pilih kategori", style = RupiKuText.Title18, color = RupiKuColors.Ink, modifier = Modifier.semantics { heading() })
+            FieldLabel("Pilih kategori")
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
@@ -93,7 +86,6 @@ fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Uni
                 isSelected = { it == state.category },
                 isMarked = { it in state.activeCategories },
             )
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }
     }
 

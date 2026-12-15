@@ -1,19 +1,14 @@
 package com.nucleus.rupiku.ui.transaction
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.CalendarToday
@@ -41,8 +36,6 @@ import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
-import com.nucleus.rupiku.ui.components.HeaderIconButton
-import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PrimaryButton
@@ -50,7 +43,7 @@ import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
-import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.model.available
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -73,23 +66,56 @@ fun TransactionFormScreen(
 ) {
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
 
-    HeaderSheetLayout(
+    StepBottomSheet(
+        title = if (state.isEditing) "Ubah transaksi" else "Catat transaksi",
+        onClose = { onEvent(TransactionFormEvent.Back) },
         modifier = modifier,
-        header = { TransactionFormHeader(state, onEvent) },
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            when {
-                state.type == TransactionType.TRANSFER -> TransferBody(state, onEvent)
-                state.isEditing -> EditTransactionBody(state, onEvent)
-                state.type == TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
-                state.type == TransactionType.INCOME -> IncomeBody(state, dateLabel, onEvent)
+        titleActions = if (state.isEditing) {
+            {
+                CircleIconButton(
+                    Icons.Rounded.Delete,
+                    "Hapus transaksi",
+                    onClick = { onEvent(TransactionFormEvent.DeleteClicked) },
+                    size = RupiKuTokens.Size.CloseButton,
+                    containerColor = RupiKuColors.IconBg,
+                    contentColor = RupiKuColors.Error,
+                )
             }
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
+        } else {
+            null
+        },
+    ) {
+        SegmentedControl(
+            options = TransactionType.entries.map { it.label },
+            selectedIndex = state.type.ordinal,
+            onSelect = { onEvent(TransactionFormEvent.TypeSelected(TransactionType.entries[it])) },
+        )
+        if (state.type == TransactionType.TRANSFER || state.isEditing) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
+                    .background(RupiKuColors.Note)
+                    .clickable(role = Role.Button, onClickLabel = "Ubah nominal") {
+                        onEvent(TransactionFormEvent.AmountClicked)
+                    }
+                    .padding(vertical = RupiKuTokens.Space.Md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Nominal", style = RupiKuText.Label14, color = RupiKuColors.Secondary)
+                Text(
+                    state.amountValue.toRupiah(),
+                    style = RupiKuText.Display28,
+                    color = RupiKuColors.Ink,
+                    modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
+                )
+            }
+        }
+        when {
+            state.type == TransactionType.TRANSFER -> TransferBody(state, onEvent)
+            state.isEditing -> EditTransactionBody(state, onEvent)
+            state.type == TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
+            state.type == TransactionType.INCOME -> IncomeBody(state, dateLabel, onEvent)
         }
     }
 
@@ -105,49 +131,8 @@ fun TransactionFormScreen(
 }
 
 @Composable
-private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
-    TopBar(
-        title = if (state.isEditing) "Ubah transaksi" else "Catat transaksi",
-        onBack = { onEvent(TransactionFormEvent.Back) },
-        actions = if (state.isEditing) {
-            { HeaderIconButton(Icons.Rounded.Delete, "Hapus transaksi", { onEvent(TransactionFormEvent.DeleteClicked) }, iconSize = 24.dp) }
-        } else {
-            null
-        },
-    )
-    SegmentedControl(
-        options = TransactionType.entries.map { it.label },
-        selectedIndex = state.type.ordinal,
-        onSelect = { onEvent(TransactionFormEvent.TypeSelected(TransactionType.entries[it])) },
-        dark = true,
-        modifier = Modifier.padding(top = RupiKuTokens.Space.Lg),
-    )
-    if (state.type == TransactionType.TRANSFER || state.isEditing) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = RupiKuTokens.Space.Lg)
-                .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
-                .clickable(role = Role.Button, onClickLabel = "Ubah nominal") {
-                    onEvent(TransactionFormEvent.AmountClicked)
-                }
-                .padding(vertical = RupiKuTokens.Space.Sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text("Nominal", style = RupiKuText.Label14, color = RupiKuColors.GlassText)
-            Text(
-                state.amountValue.toRupiah(),
-                style = RupiKuText.Display28,
-                color = RupiKuColors.HeaderText,
-                modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
-            )
-        }
-    }
-}
-
-@Composable
 private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
-    Text("Pilih kategori", style = RupiKuText.Title18, color = RupiKuColors.Ink)
+    FieldLabel("Pilih kategori")
     CategoryTileGrid(
         onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
         isSelected = { it == state.category },
