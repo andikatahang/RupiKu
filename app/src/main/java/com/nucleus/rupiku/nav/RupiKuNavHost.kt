@@ -1,8 +1,15 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
+
 package com.nucleus.rupiku.nav
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -19,6 +26,9 @@ import com.nucleus.rupiku.ui.assistant.assistantDestination
 import com.nucleus.rupiku.ui.budget.budgetDestination
 import com.nucleus.rupiku.ui.budget.budgetDetailDestination
 import com.nucleus.rupiku.ui.budget.budgetFormDestination
+import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
+import com.nucleus.rupiku.ui.components.RupiKuBackground
+import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.login.loginDestination
 import com.nucleus.rupiku.ui.more.categoryDestination
@@ -32,21 +42,32 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     val entry by navController.currentBackStackEntryAsState()
     val currentTab = BottomTab.entries.firstOrNull { it.pattern == entry?.destination?.route }
 
-    Box(Modifier.fillMaxSize()) {
-        NavHost(navController, startDestination = Routes.LOGIN) {
-            loginDestination(navController)
-            homeDestination(navController)
-            addAssetDestination(navController)
-            assetDetailDestination(navController)
-            transactionFormDestination(navController)
-            activityDestination(navController)
-            budgetDestination(navController)
-            budgetFormDestination(navController)
-            budgetDetailDestination(navController)
-            subscriptionDestination(navController)
-            assistantDestination(navController)
-            moreDestination(navController)
-            categoryDestination(navController)
+    RupiKuBackground(Modifier.fillMaxSize()) {
+        SharedTransitionLayout(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.LOGIN,
+                    enterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
+                    exitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
+                    popEnterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
+                    popExitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
+                ) {
+                    loginDestination(navController)
+                    homeDestination(navController)
+                    addAssetDestination(navController)
+                    assetDetailDestination(navController)
+                    transactionFormDestination(navController)
+                    activityDestination(navController)
+                    budgetDestination(navController)
+                    budgetFormDestination(navController)
+                    budgetDetailDestination(navController)
+                    subscriptionDestination(navController)
+                    assistantDestination(navController)
+                    moreDestination(navController)
+                    categoryDestination(navController)
+                }
+            }
         }
         if (currentTab != null) {
             RupiKuBottomBar(

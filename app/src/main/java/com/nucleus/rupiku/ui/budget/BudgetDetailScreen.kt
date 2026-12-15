@@ -75,7 +75,7 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                 Text(
                     budget.used.toRupiah(),
                     style = RupiKuText.Display36,
-                    color = RupiKuColors.White,
+                    color = RupiKuColors.HeaderText,
                     modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
                 )
                 Text(

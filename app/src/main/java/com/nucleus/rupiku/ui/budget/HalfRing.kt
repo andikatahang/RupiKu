@@ -46,7 +46,7 @@ fun HalfRing(
             val stroke = Stroke(width = strokePx, cap = StrokeCap.Round)
 
             drawArc(
-                color = Color.White.copy(alpha = 0.15f),
+                color = RupiKuColors.GlassTrack,
                 startAngle = 180f,
                 sweepAngle = 180f,
                 useCenter = false,
@@ -56,7 +56,7 @@ fun HalfRing(
             )
             if (sweep > 0f) {
                 drawArc(
-                    color = RupiKuColors.White,
+                    color = RupiKuColors.HeaderText,
                     startAngle = 180f,
                     sweepAngle = sweep,
                     useCenter = false,

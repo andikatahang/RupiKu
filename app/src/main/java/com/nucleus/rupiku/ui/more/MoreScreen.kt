@@ -49,6 +49,7 @@ import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
+import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.ToggleRow
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -68,7 +69,8 @@ fun MoreScreen(
     HeaderSheetLayout(
         modifier = modifier,
         header = { MoreHeader(state) },
-        sheetPadding = PaddingValues(),
+        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
+        sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         Column(
             Modifier
@@ -77,7 +79,7 @@ fun MoreScreen(
                 .padding(
                     start = RupiKuTokens.Space.Screen,
                     end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Xxl,
+                    top = RupiKuTokens.Space.Xs,
                 ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {

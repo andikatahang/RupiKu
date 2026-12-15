@@ -1,6 +1,5 @@
 package com.nucleus.rupiku.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,14 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +36,7 @@ fun HeaderSheetLayout(
         end = RupiKuTokens.Space.Screen,
         top = RupiKuTokens.Space.Xxl,
     ),
+    sharedSheetKey: String? = SharedTransitionKeys.WHITE_PANEL,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
     RupiKuBackground(modifier) {
@@ -52,13 +50,11 @@ fun HeaderSheetLayout(
                 content = header,
             )
             Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = RupiKuTokens.Radius.Sheet, topEnd = RupiKuTokens.Radius.Sheet))
-                    .background(RupiKuColors.White)
-                    .padding(sheetPadding),
+            WhiteSheetPanel(
+                sharedKey = sharedSheetKey,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                fillHeight = true,
+                contentModifier = Modifier.padding(sheetPadding),
                 verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
                 content = sheet,
             )
@@ -82,7 +78,7 @@ fun TopBar(
         Text(
             title,
             style = RupiKuText.Title18,
-            color = RupiKuColors.Ink,
+            color = RupiKuColors.HeaderText,
             textAlign = if (onBack != null) TextAlign.Center else null,
             modifier = Modifier.weight(1f).semantics { heading() },
         )

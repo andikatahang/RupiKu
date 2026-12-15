@@ -133,7 +133,7 @@ fun PillButton(
     height: Dp = RupiKuTokens.Size.Pill,
 ) {
     val glass = style == PillStyle.Glass
-    val content = if (glass) RupiKuColors.White else RupiKuColors.Ink
+    val content = if (glass) RupiKuColors.HeaderText else RupiKuColors.Ink
     // Area sentuh minimal MinTouch (44 dp); pil visual tetap [height] dan berada di tengah.
     Box(
         modifier

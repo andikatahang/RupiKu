@@ -60,6 +60,7 @@ import com.nucleus.rupiku.ui.components.BudgetProgressBar
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
+import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
@@ -83,13 +84,14 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
             Spacer(Modifier.height(RupiKuTokens.Space.Sm))
             AllowanceCard(state, onEvent)
         },
-        sheetPadding = PaddingValues(),
+        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
+        sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
+                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xs),
         ) {
             if (state.isEmpty) {
                 Text("Aset", style = RupiKuText.Title18, color = RupiKuColors.Ink)
@@ -118,7 +120,7 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
                 .border(1.dp, RupiKuColors.GlassBorder, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(state.user.initial, style = RupiKuText.Title20.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.White)
+            Text(state.user.initial, style = RupiKuText.Title20.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.HeaderText)
         }
         PillButton(
             text = "Tanya RupiKu",
@@ -143,7 +145,7 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             Text(
                 if (hidden) "Rp••••••" else state.totalAssets.toRupiah(),
                 style = RupiKuText.Display36,
-                color = RupiKuColors.White,
+                color = RupiKuColors.HeaderText,
             )
             if (!state.isEmpty) {
                 Box(
@@ -192,7 +194,7 @@ private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                 Text(
                     "Lihat budget",
                     style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold),
-                    color = RupiKuColors.White,
+                    color = RupiKuColors.HeaderText,
                     modifier = Modifier
                         .heightIn(min = RupiKuTokens.Size.MinTouch)
                         .clickable(role = Role.Button) { onEvent(HomeEvent.BudgetClicked) }
@@ -201,7 +203,7 @@ private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
             }
         }
         if (state.budgets.isEmpty()) {
-            Text("Belum ada bajet.", style = RupiKuText.Body15.copy(lineHeight = RupiKuText.Body15.fontSize * RupiKuTokens.Home.BodyLineHeight), color = RupiKuColors.White)
+            Text("Belum ada bajet.", style = RupiKuText.Body15.copy(lineHeight = RupiKuText.Body15.fontSize * RupiKuTokens.Home.BodyLineHeight), color = RupiKuColors.HeaderText)
         }
         state.allowances.forEach { AllowanceRow(it) }
         state.alerts.forEach { AlertRow(it) }
@@ -212,9 +214,9 @@ private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
 private fun AllowanceRow(budget: BudgetUi) {
     Column(Modifier.padding(top = RupiKuTokens.Space.Sm)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(budget.category.label, style = RupiKuText.Body15, color = RupiKuColors.White)
+            Text(budget.category.label, style = RupiKuText.Body15, color = RupiKuColors.HeaderText)
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(budget.dailyAllowance.toRupiah(), style = RupiKuText.Title20, color = RupiKuColors.White)
+                Text(budget.dailyAllowance.toRupiah(), style = RupiKuText.Title20, color = RupiKuColors.HeaderText)
                 Text(" / hari", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
             }
         }
@@ -235,7 +237,7 @@ private fun AlertRow(budget: BudgetUi) {
             .padding(top = RupiKuTokens.Space.Sm),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(budget.category.label, style = RupiKuText.Label14, color = RupiKuColors.White)
+        Text(budget.category.label, style = RupiKuText.Label14, color = RupiKuColors.HeaderText)
         Text(
             "${budget.status.label} · ${formatPercent(budget.percent)}",
             style = RupiKuText.LabelStrong14,

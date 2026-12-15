@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
+import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleData
 
 /** Fase 1: aset contoh BCA (id 1) dipakai sebagai hasil simpan. */
@@ -16,15 +17,17 @@ private fun NavController.openSavedAsset() =
 fun NavGraphBuilder.addAssetDestination(navController: NavController) {
     composable(Routes.ADD_ASSET) {
         val (state, dispatch) = rememberSampleState({ AddAssetUiState() }, AddAssetUiState::reduce)
-        AddAssetScreen(state, onEvent = { event ->
-            when {
-                event == AddAssetEvent.Back -> navController.popBackStack()
-                event == AddAssetEvent.SkipPocketsClicked -> navController.openSavedAsset()
-                event == AddAssetEvent.SavePocketsClicked && state.canSavePockets -> navController.openSavedAsset()
-                event == AddAssetEvent.CloseSheet && state.step == AddAssetStep.POCKETS -> navController.openSavedAsset()
-                else -> dispatch(event)
-            }
-        })
+        ProvideAnimatedVisibilityScope(this) {
+            AddAssetScreen(state, onEvent = { event ->
+                when {
+                    event == AddAssetEvent.Back -> navController.popBackStack()
+                    event == AddAssetEvent.SkipPocketsClicked -> navController.openSavedAsset()
+                    event == AddAssetEvent.SavePocketsClicked && state.canSavePockets -> navController.openSavedAsset()
+                    event == AddAssetEvent.CloseSheet && state.step == AddAssetStep.POCKETS -> navController.openSavedAsset()
+                    else -> dispatch(event)
+                }
+            })
+        }
     }
 }
 
@@ -47,13 +50,15 @@ fun NavGraphBuilder.assetDetailDestination(navController: NavController) {
             },
             AssetDetailUiState::reduce,
         )
-        AssetDetailScreen(state, onEvent = { event ->
-            when (event) {
-                AssetDetailEvent.Back -> navController.popBackStack()
-                AssetDetailEvent.TransferClicked -> navController.navigate(Routes.transactionForm())
-                is AssetDetailEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
-                else -> dispatch(event)
-            }
-        })
+        ProvideAnimatedVisibilityScope(this) {
+            AssetDetailScreen(state, onEvent = { event ->
+                when (event) {
+                    AssetDetailEvent.Back -> navController.popBackStack()
+                    AssetDetailEvent.TransferClicked -> navController.navigate(Routes.transactionForm())
+                    is AssetDetailEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
+                    else -> dispatch(event)
+                }
+            })
+        }
     }
 }

@@ -13,10 +13,10 @@ import androidx.compose.ui.res.painterResource
 import com.nucleus.rupiku.R
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 
-/** Latar seluruh layar memakai gambar Background.png di atas warna dasar Ink. */
+/** Latar seluruh layar memakai gambar Background - Light.png di atas warna dasar White. */
 @Composable
 fun RupiKuBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.fillMaxSize().background(RupiKuColors.Ink)) {
+    Box(modifier.fillMaxSize().background(RupiKuColors.White)) {
         Image(
             painter = painterResource(R.drawable.background),
             contentDescription = null,

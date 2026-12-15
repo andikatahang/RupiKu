@@ -61,6 +61,7 @@ import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SegmentedControl
+import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.fundSourceOptions
@@ -77,14 +78,15 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
     HeaderSheetLayout(
         modifier = modifier,
         header = { ActivityHeader(state, onEvent) },
-        sheetPadding = PaddingValues(),
+        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
+        sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = RupiKuTokens.Space.Screen,
                 end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Xxl,
+                top = RupiKuTokens.Space.Xs,
             ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {

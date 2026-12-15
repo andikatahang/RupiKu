@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
+import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.subscriptionDestination(navController: NavController) {
@@ -13,8 +14,10 @@ fun NavGraphBuilder.subscriptionDestination(navController: NavController) {
             { SubscriptionUiState(today = SampleData.today, bills = SampleData.bills, assets = SampleData.assets) },
             SubscriptionUiState::reduce,
         )
-        SubscriptionScreen(state, onEvent = { event ->
-            if (event == SubscriptionEvent.Back && state.form == null) navController.popBackStack() else dispatch(event)
-        })
+        ProvideAnimatedVisibilityScope(this) {
+            SubscriptionScreen(state, onEvent = { event ->
+                if (event == SubscriptionEvent.Back && state.form == null) navController.popBackStack() else dispatch(event)
+            })
+        }
     }
 }

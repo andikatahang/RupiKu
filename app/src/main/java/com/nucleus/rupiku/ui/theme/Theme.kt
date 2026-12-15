@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 private val RupiKuColorScheme = lightColorScheme(
     primary = RupiKuColors.Ink,
     onPrimary = RupiKuColors.White,
-    background = RupiKuColors.Ink,
-    onBackground = RupiKuColors.White,
+    background = RupiKuColors.White,
+    onBackground = RupiKuColors.HeaderText,
     surface = RupiKuColors.White,
     onSurface = RupiKuColors.Ink,
     surfaceContainerLow = RupiKuColors.White,

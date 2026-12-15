@@ -59,6 +59,8 @@ import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
+import com.nucleus.rupiku.ui.components.SharedTransitionKeys
+import com.nucleus.rupiku.ui.components.WhiteSheetPanel
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
@@ -104,11 +106,11 @@ fun LoginScreen(state: LoginUiState, onEvent: (LoginEvent) -> Unit, modifier: Mo
             ) {
                 SignInHeader()
             }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = RupiKuTokens.Radius.Sheet, topEnd = RupiKuTokens.Radius.Sheet))
-                    .background(RupiKuColors.White)
+            WhiteSheetPanel(
+                sharedKey = SharedTransitionKeys.WHITE_PANEL,
+                modifier = Modifier.fillMaxWidth(),
+                fillHeight = false,
+                contentModifier = Modifier
                     .navigationBarsPadding()
                     .padding(
                         start = RupiKuTokens.Space.Screen,
@@ -138,7 +140,7 @@ private fun SignInHeader() {
         Text(
             "Selamat datang\ndi RupiKu",
             style = RupiKuText.Display36,
-            color = RupiKuColors.White,
+            color = RupiKuColors.HeaderText,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
@@ -175,8 +177,8 @@ private fun FeatureGlassChip(icon: ImageVector, label: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = RupiKuColors.White, modifier = Modifier.size(14.dp))
-        Text(label, style = RupiKuText.Small12.copy(fontWeight = FontWeight.Medium), color = RupiKuColors.White)
+        Icon(icon, contentDescription = null, tint = RupiKuColors.HeaderText, modifier = Modifier.size(14.dp))
+        Text(label, style = RupiKuText.Small12.copy(fontWeight = FontWeight.Medium), color = RupiKuColors.HeaderText)
     }
 }
 
@@ -200,7 +202,7 @@ private fun AssetCardStack() {
                 .height(RupiKuTokens.Login.FrontCardHeight)
                 .clip(shape)
                 .background(RupiKuColors.BlueDark)
-                .border(1.dp, RupiKuColors.GlassBorder, shape)
+                .border(1.dp, RupiKuColors.White.copy(alpha = 0.16f), shape)
                 .padding(RupiKuTokens.Space.Screen),
         ) {
             Row(
@@ -208,7 +210,7 @@ private fun AssetCardStack() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Total aset", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
+                Text("Total aset", style = RupiKuText.Caption13, color = RupiKuColors.White.copy(alpha = 0.72f))
                 Row(
                     Modifier
                         .clip(CircleShape)
@@ -217,12 +219,12 @@ private fun AssetCardStack() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(RupiKuColors.GlassSafe))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xFF8FD3A8)))
                     Text("3 sumber", style = RupiKuText.Small12, color = RupiKuColors.White)
                 }
             }
             Text("Rp3.090.000", style = RupiKuText.Title24, color = RupiKuColors.White, modifier = Modifier.padding(top = RupiKuTokens.Space.Xs))
-            Text("BCA · GoPay · Dompet", style = RupiKuText.Small12, color = RupiKuColors.GlassText, modifier = Modifier.padding(top = RupiKuTokens.Space.Md))
+            Text("BCA · GoPay · Dompet", style = RupiKuText.Small12, color = RupiKuColors.White.copy(alpha = 0.72f), modifier = Modifier.padding(top = RupiKuTokens.Space.Md))
         }
     }
 }

@@ -54,7 +54,7 @@ fun CategoryScreen(
     HeaderSheetLayout(
         modifier = modifier,
         header = { TopBar("Kategori", onBack = onBack) },
-        sheetPadding = PaddingValues(),
+        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
     ) {
         Column(
             Modifier
@@ -63,7 +63,7 @@ fun CategoryScreen(
                 .padding(
                     start = RupiKuTokens.Space.Screen,
                     end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Xxl,
+                    top = RupiKuTokens.Space.Xs,
                 ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {

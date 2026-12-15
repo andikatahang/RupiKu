@@ -31,6 +31,7 @@ import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.NoticeBox
+import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -44,14 +45,15 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
     HeaderSheetLayout(
         modifier = modifier,
         header = { BudgetHeader(state, onEvent) },
-        sheetPadding = PaddingValues(),
+        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
+        sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = RupiKuTokens.Space.Screen,
                 end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Xxl,
+                top = RupiKuTokens.Space.Xs,
             ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
@@ -134,7 +136,7 @@ private fun BudgetHeader(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit) {
         Text(
             "Budget",
             style = RupiKuText.Title24,
-            color = RupiKuColors.White,
+            color = RupiKuColors.HeaderText,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         CircleIconButton(Icons.Rounded.Add, "Bajet baru", onClick = { onEvent(BudgetEvent.AddClicked) })
@@ -147,7 +149,7 @@ private fun BudgetHeader(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit) {
     ) {
         HalfRing(fraction = (state.usedPercent / 100.0).toFloat()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(formatPercent(state.usedPercent, 1), style = RupiKuText.Display28, color = RupiKuColors.White)
+                Text(formatPercent(state.usedPercent, 1), style = RupiKuText.Display28, color = RupiKuColors.HeaderText)
                 Text("terpakai", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
             }
         }
@@ -164,7 +166,7 @@ private fun BudgetHeader(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit) {
 private fun HeaderMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
         Text(label, style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
-        Text(value, style = RupiKuText.Title16, color = RupiKuColors.White)
+        Text(value, style = RupiKuText.Title16, color = RupiKuColors.HeaderText)
     }
 }
 
