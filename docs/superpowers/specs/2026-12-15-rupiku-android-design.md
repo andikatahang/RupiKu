@@ -22,7 +22,7 @@ Target: semua FR Must, FR-035 (Should), dan FR-023/036/037 (Could) selesai sebel
 | Uang | `Long` Rupiah tanpa desimal; format `Rp5.000.000` lewat extension `Long.toRupiah()` |
 | Tanggal | `LocalDate`, disimpan sebagai teks `yyyy-MM-dd` lewat TypeConverter |
 | Font | Plus Jakarta Sans, file variable font (OFL) dibundel di `res/font` |
-| Ikon | `Icons.Rounded` (material-icons-extended); ikon kategori memakai PNG 3D dari `../icon/*.png` (diubah ke WebP 192 px), bukan Material Symbols di papan |
+| Ikon | `Icons.Rounded` (material-icons-extended); ikon kategori memakai PNG 3D dari `../icon/kategori/*.png` dan ikon aktivitas (`tagihan`, `pindah_dana`, `streak`) dari `../icon/aktivitas/*.png` (diubah ke WebP 192 px), bukan Material Symbols di papan |
 | Gambar struk | Coil |
 | Ekspor data | JSON dengan `org.json` bawaan Android, ditulis lewat `CreateDocument` |
 
@@ -82,6 +82,9 @@ Mengikuti ERD lembar kerja, dengan dua kolom tambahan (ditandai **baru**). ERD d
 - `limit_amount`: batas dalam Rupiah yang dibekukan untuk periode berjalan. Untuk RUPIAH sama dengan `limit_value`; untuk VALUE dihitung dari `limit_value × saldo sumber dana` saat periode dimulai (PRD 6.2: saldo berubah tidak mengubah batas periode berjalan).
 - `due_day`: tanggal jatuh tempo asli (1–31). Dibutuhkan supaya tagihan tanggal 31 kembali ke tanggal 31 setelah melewati Februari, bukan tertahan di tanggal 28.
 - Aset hanya bisa dihapus jika tidak punya transaksi. Menghapus kantong mengembalikan saldonya ke Tak dialokasikan, dan transaksinya dipindah ke `pocket_id = null`.
+- **Kontrak DAO tambahan hasil pembaruan alur UI:**
+  - `AssetDao.insert(...)` / `AssetRepository.addAsset(...)` mengembalikan `Long` (`newAssetId`) agar `AddAsset` bisa langsung menavigasi ke `asset/{newAssetId}` setelah simpan nominal.
+  - `TransactionDao` menyediakan query per rentang bulan (`date BETWEEN startOfMonth AND endOfMonth`) dan daftar tahun tersedia (`SELECT DISTINCT substr(date, 1, 4) FROM transactions`) untuk dropdown Tahun/Bulan di layar Aktivitas.
 
 ### 4.2 Sumber dana
 
@@ -105,7 +108,7 @@ Setelah delta diterapkan, ledger memeriksa setiap aset yang tersentuh: semua kan
 
 ### 4.4 DataStore (`UserPreferencesRepository`)
 
-Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badge yang sudah didapat, serta level peringatan terakhir per bajet per periode (supaya notifikasi 80% dan 100% tidak dikirim berulang).
+Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badge yang sudah didapat, serta level peringatan terakhir per **`budget.id` + `start_date`** (bukan per kategori, supaya notifikasi 80% dan 100% tiap bajet aktif pada kategori yang sama tidak saling menimpa dan tidak dikirim berulang).
 
 ## 5. Logika domain
 
@@ -118,11 +121,11 @@ Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badg
   - `status(persen)`: < 80% Aman, 80–100% Hampir habis, > 100% Melebihi batas.
   - Total half ring = jumlah terpakai, sisa, dan batas dari semua bajet aktif.
 - **Pergantian periode** dicek setiap Beranda atau Budget dibuka (`BudgetRepository.refreshPeriods(today)`): jika `today > end_date`, bajet dengan Ulangi pindah ke periode yang memuat hari ini dan `limit_amount` dihitung ulang jika VALUE (FR-029); tanpa Ulangi ditandai `finished` (FR-030).
-- **Beberapa bajet aktif per kategori**: satu kategori boleh memiliki lebih dari satu bajet aktif, masing-masing dibedakan dengan `name` tersendiri (mis. *"Makan harian"*, *"Makan enak"* pada kategori Makanan).
+- **Beberapa bajet aktif per kategori**: satu kategori boleh memiliki lebih dari satu bajet aktif, masing-masing dibedakan dengan `name` tersendiri (mis. *"Makan harian"*, *"Makan enak"* pada kategori Makanan). Setiap bajet menghitung pengeluaran kategori itu pada rentang periodenya; saat mencatat pengeluaran, auto-fill sumber dana memakai bajet aktif pertama di kategori itu yang memiliki sumber dana (tetap bisa diganti).
 - **DueDate.advance(date, period, dueDay)**: maju 1 bulan atau 1 tahun, tanggal = `min(dueDay, panjang bulan)`.
-- **Tagihan**: kartu Beranda muncul jika ada `next_due_date ≤ today + 3`; isinya semua tagihan tersebut (nama, jatuh tempo, total), mengikuti papan BerandaFigma. Kartu teratas Aktivitas berisi semua tagihan dengan `next_due_date ≤ akhir bulan ini`, lengkap dengan tombol Bayar.
-- **ReportCalculator**: total per kategori, persentase, kategori terbesar, dan selisih dengan periode sebelumnya (minggu Senin–Minggu atau bulan kalender).
-- **StreakCalculator**: hari berturut-turut sampai hari ini (atau kemarin, jika hari ini belum ada transaksi) yang punya minimal satu transaksi. Badge 3, 7, dan 30 hari tersimpan permanen setelah didapat.
+- **Tagihan**: daftar lengkap tagihan belum dibayar (`next_due_date ≤ akhir bulan ini`) beserta aksi Bayar ditampilkan di **Beranda** lewat switcher `Aset | Tagihan` (selalu terbuka, menampilkan `"Tidak ada tagihan dalam waktu dekat"` jika kosong). Akibatnya di Fase 4 `HomeViewModel` bergantung pada `SubscriptionRepository` dan `BalanceLedger` untuk aksi Bayar tagihan, sedangkan `ActivityViewModel` tidak lagi memuat tagihan.
+- **ReportCalculator**: total per kategori, persentase, kategori terbesar, dan selisih dengan periode sebelumnya (minggu Senin–Minggu atau bulan kalender), mengikuti `selectedPeriod: YearMonth` yang dipilih di dropdown Tahun/Bulan pada Aktivitas.
+- **StreakCalculator**: hari berturut-turut sampai hari ini (atau kemarin, jika hari ini belum ada transaksi) yang punya minimal satu transaksi. Badge 3, 7, dan 30 hari tersimpan permanen setelah didapat; pada UI Laporan, streak ditampilkan ringkas (ikon 3D + angka hari) di kanan atas header.
 
 ## 6. UI
 
@@ -130,7 +133,8 @@ Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badg
 
 - Radius: 8 (segmented item, checkbox), 12 (tombol, field, sel kategori), 16 (baris pilihan, catatan), 24 (kartu, dialog, navigasi), 32 (lembar putih dan bottom sheet, sudut atas), pill, lingkaran.
 - Spasi: 4, 8, 12, 16, 20 (margin layar), 24, 32.
-- Ukuran: kontrol 52; tombol ikon 44 (header) / 36 (tutup sheet); ikon daftar 40 / 48; avatar 48; toggle 48×28; checkbox 24; progress 8; navigasi bawah 72 melayang 16 dari sisi dan 24 dari bawah, FAB 56.
+- Ukuran: kontrol 52; tombol ikon 44 (header, tanpa latar putih untuk back & aksi atas) / 36 (tutup sheet); ikon daftar 40 / 48; avatar 48; toggle 48×28; checkbox 24; progress 8; navigasi bawah 64 melayang 16 dari sisi dan 8 dari bawah, FAB 54.
+- Interaksi UI: ripple effect dinonaktifkan global di `RupiKuTheme`; `SegmentedControl` memakai indikator geser spring; daftar data memakai efek scroll `FadeUp`; deck kartu aset di Beranda memakai gestur Snap siklik (tinggi seragam `172dp`, maks 2 kantong tampil di kartu); hide/un-hide total saldo memakai efek Morph kontinu.
 - Tipografi Plus Jakarta Sans: 36/28/24/20/18 Bold, 16 SemiBold, 15, 14, 13, 12.
 - Warna: #181818 (latar, tombol, teks), #FFFFFF (lembar), #66665F (sekunder), #ECECE8 (garis), #F4F4F2 (catatan), #EFEFEC (segmented), #F9C23C, #0177E6, #19183B, status #1B6B40 / #9A5B00 / #B3261E.
 - Latar: `Background.svg` diubah menjadi vector drawable dengan blur (`Modifier.blur`, API 31+; di bawahnya memakai gradient radial tanpa blur).
@@ -142,11 +146,11 @@ Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badg
 | `CategoryTileGrid(categories, selected, marked, onSelect)` | `LazyVerticalGrid` 4 kolom, ikon 28, label 12, jarak 10 |
 | `AmountKeypadSheet(expression, onExpressionChange, functionKey, onDone)` | Keypad 0–9, 000, +, −, hapus, satu tombol fungsi (tanggal atau C). Ekspresi dievaluasi oleh `KeypadExpression` (murni, teruji), hasil harus > 0 |
 | `FundSourcePicker(assets, selected, minAmount, onSelect)` | Kantong dikelompokkan per aset, termasuk Tak dialokasikan; kantong dengan saldo < minAmount dinonaktifkan |
-| `StepBottomSheet(title, onClose, primaryLabel, primaryEnabled, onPrimary, content)` | `ModalBottomSheet` dengan tombol tutup dan satu tombol utama |
+| `StepBottomSheet(title, onClose, titleLeading, titleActions, primaryLabel, primaryEnabled, onPrimary, secondary, content)` | `ModalBottomSheet` maks 80% tinggi layar dengan header & footer sticky serta isi scrollable |
 
 ### 6.3 Route
 
-Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `asset/{assetId}`, `transaction_form?transactionId=`, `activity?tab=`, `budget`, `budget_form?budgetId=`, `budget/{budgetId}`, `subscription`, `assistant`, `more`, `category`. Navigasi bawah: Beranda, Aktivitas, FAB tambah (membuka `transaction_form`), Budget, Lainnya. Jika pengguna sudah login dan sudah setuju, `login` langsung berpindah ke `home` dengan `popUpTo`. Langkah 2 dan 3 setiap alur adalah bottom sheet di dalam route yang sama, bukan route baru.
+Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `asset/{assetId}`, `transaction_form?transactionId=`, `activity?tab=`, `budget`, `budget_form?budgetId=`, `budget/{budgetId}`, `subscription`, `assistant`, `more`, `category`. Navigasi bawah: Beranda, Aktivitas, FAB tambah (membuka `transaction_form`), Budget, Lainnya. Kembali ke tab `home` memakai `popBackStack(Routes.HOME, inclusive = false, saveState = true)` agar tidak bentrok dengan `launchSingleTop`/`restoreState`. Route `transaction_form` dan `budget_form` didaftarkan sebagai `dialog(...)` transparan berisi `StepBottomSheet` sehingga tampil sebagai modal sheet menimpa layar sebelumnya. Jika pengguna sudah login dan sudah setuju, `login` langsung berpindah ke `home` dengan `popUpTo`. Langkah 2 dan 3 setiap alur adalah bottom sheet di dalam route yang sama, bukan route baru.
 
 ### 6.4 Layar ↔ papan canvas
 
@@ -154,7 +158,7 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 | ----- | ----- |
 | Login | LoginF (persetujuan lewat pemberitahuan "Dengan melanjutkan…" dan dialog Ketentuan Layanan/Kebijakan Privasi; LoginF2 dan LoginF2Tolak tidak dipakai lagi) |
 | Beranda | BerandaFigma, BerandaKosongF |
-| Tambah aset | TambahAsetF, AsetInputF, AsetKantongF |
+| Tambah aset | TambahAsetF, AsetInputF (`AsetKantongF` tidak dipakai; tambah kantong dilakukan di DetailAsetF) |
 | Detail aset | DetailAsetF, AturKantongF |
 | Catat transaksi | FormTransaksiF, NominalF, SumberDanaF, SaldoKurangF, FormPemasukanF, KantongTujuanF, FormPindahDanaF, UbahTransaksiF |
 | Aktivitas | RiwayatF, FilterRiwayatF, LaporanF, BayarTagihanF |
@@ -184,7 +188,7 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 
 1. Cek kuota hari ini (< 20). Jika habis, pesan ditolak.
 2. `PurchaseParser` mengambil harga ("800rb", "1,2jt", "Rp800.000") dan kategori lewat kata kunci (sepatu → Belanja). Tanpa harga, chatbot menanyakan harga dan tidak memakai kuota.
-3. `PurchaseSimulator` menghitung: total saldo, sisa bajet kategori dan jatah harian sebelum/sesudah, tagihan belum dibayar bulan ini, serta saldo setelah membeli dan setelah tagihan.
+3. `PurchaseSimulator` menghitung: total saldo, sisa semua bajet aktif pada kategori terkait dan jatah hariannya sebelum/sesudah, tagihan belum dibayar bulan ini, serta saldo setelah membeli dan setelah tagihan.
 4. `GeminiFinanceAssistant` mengirim pertanyaan + angka simulasi saja (tanpa nama aset, catatan, email) dengan `responseSchema` `{decision, reasons[], alternatives[]}`. Nama model menjadi satu konstanta: model Flash terbaru di paket gratis saat implementasi.
 5. Jika tidak ada internet atau Gemini gagal, `OfflineFinanceAssistant` menyusun jawaban dari aturan simulasi, dan UI menampilkan bahwa AI sedang tidak tersedia.
 6. Pesan dan jawaban disimpan di `chat_messages`; kuota bertambah satu.
@@ -192,7 +196,7 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 ## 8. Notifikasi dan pekerjaan latar
 
 - Izin `POST_NOTIFICATIONS` diminta saat pengguna menyalakan notifikasi pertama kali (Android 13+).
-- `BudgetAlertWorker`: `OneTimeWorkRequest` setelah pengeluaran tersimpan, berisi kunci kategori. Worker menghitung pemakaian, membandingkannya dengan level terakhir yang sudah dikirim di DataStore, lalu mengirim notifikasi 80% atau 100% hanya sekali per periode (FR-032).
+- `BudgetAlertWorker`: `OneTimeWorkRequest` setelah pengeluaran tersimpan, berisi kunci kategori. Worker menghitung pemakaian untuk **setiap bajet aktif** pada kategori tersebut, membandingkannya dengan level terakhir yang sudah dikirim di DataStore (berkunci `budget.id + start_date`), lalu mengirim notifikasi 80% atau 100% menyebut `budget.name` hanya sekali per periode (FR-032).
 - `DailyReminderWorker`: `PeriodicWorkRequest` 24 jam dengan jeda awal sampai pukul 20.00; mengirim pengingat jika hari itu belum ada transaksi (FR-033).
 - Kedua worker hanya mengirim jika toggle-nya di Lainnya aktif (FR-020).
 

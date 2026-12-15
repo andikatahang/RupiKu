@@ -10,7 +10,7 @@ Daftar route PAB tidak diubah. Layar yang belum punya route ditempatkan sebagai 
 
 | Fitur | Ditempatkan di |
 | ----- | ----- |
-| Laporan mingguan/bulanan dan badge (FR-019, FR-023) | Tab di `activity?tab={tab}` |
+| Laporan mingguan/bulanan dan streak (FR-019, FR-023) | Tampilan Laporan di `activity?tab={tab}`, dibuka dari ikon Laporan di panel putih Aktivitas; streak tampil ringkas (ikon + angka) di kanan atas header Laporan |
 | Persetujuan Ketentuan Layanan (usia 18+) dan Kebijakan Privasi (FR-002) | Pemberitahuan "Dengan melanjutkan…" di `login` dengan dua tautan dialog; tanpa checkbox dan tanpa langkah kedua (diputuskan 15 Des 2026) |
 | Pindah dana (FR-005) | Jenis ketiga di `transaction_form`, setelah Pengeluaran dan Pemasukan |
 | Pengaturan notifikasi (FR-020) | `more` |
@@ -23,7 +23,7 @@ Daftar route PAB tidak diubah. Layar yang belum punya route ditempatkan sebagai 
 - Jika kategori tersebut memiliki bajet aktif dengan sumber dana, form pengeluaran kategori itu otomatis mengisi kantong dari bajet tersebut (dan pengguna tetap bisa menggantinya di form, misalnya saat saldonya tidak cukup).
 - Jika tidak ada bajet bersumber dana di kategori itu, atau kategorinya belum punya bajet, pengguna memilih kantong setiap kali mencatat.
 - Pemasukan selalu meminta kantong tujuan.
-- Pemakaian bajet menghitung **semua** pengeluaran kategori itu dalam periodenya, dari kantong mana pun.
+- Pemakaian bajet menghitung **semua** pengeluaran kategori itu dalam periodenya, dari kantong mana pun. Jika ada beberapa bajet aktif pada kategori yang sama, masing-masing bajet tetap menghitung pengeluaran kategori itu pada rentang periodenya sendiri, dan notifikasi bajet (80%/100%) dilacak per **`budget.id` + `start_date`** dengan menyebut nama bajetnya.
 
 ## 3. Ubah atau hapus transaksi
 
@@ -46,9 +46,9 @@ Menggantikan aturan `paidMonth` sebelumnya.
 
 - Input langganan: nama, total tagihan, periode tagihan (Bulanan atau Tahunan), jatuh tempo, kategori, dan sumber dana pembayaran (kantong). Nama dipakai sebagai headline tagihan.
 - Status disimpan sebagai `nextDueDate` (format `yyyy-MM-dd`). Membayar tagihan mencatat pengeluaran dengan kategori langganan itu dari sumber dananya, lalu memajukan `nextDueDate` satu bulan atau satu tahun. Jatuh tempo tanggal 29–31 bergeser ke tanggal terakhir pada bulan yang lebih pendek.
-- Beranda menampilkan satu kartu tagihan hanya jika ada tagihan yang jatuh tempo dalam 3 hari (H-3) atau sudah lewat. Isinya hanya nama tagihan dan totalnya.
-- Detail tagihan yang belum dibayar (jatuh tempo bulan ini atau sudah lewat) ada di kartu paling atas layar Aktivitas, lengkap dengan jatuh tempo, sumber dana, dan tombol Bayar.
-- Daftar semua langganan dan form tambah langganan tetap di `subscription`, yang dibuka dari Aktivitas atau Lainnya.
+- Daftar tagihan belum dibayar (jatuh tempo bulan ini atau sudah lewat) beserta jatuh tempo, sumber dana, dan aksi Bayar berada di **Beranda** (di dalam panel putih melalui switcher `Aset | Tagihan`), selalu terbuka (tidak bisa disembunyikan), dan menampilkan `"Tidak ada tagihan dalam waktu dekat"` jika kosong. Aktivitas tidak lagi menampilkan kartu tagihan.
+- Implikasi ViewModel: `HomeViewModel` memuat tagihan dari `SubscriptionRepository` dan menjalankan pembayaran tagihan lewat `BalanceLedger`; `ActivityViewModel` tidak lagi bergantung pada `SubscriptionRepository`.
+- Daftar semua langganan dan form tambah langganan tetap di `subscription`, yang dibuka dari Beranda (`Kelola langganan`) atau Lainnya.
 - Status dihitung saat layar dibuka, jadi tidak perlu worker. WorkManager hanya dipakai untuk notifikasi bajet (FR-032) dan pengingat mencatat (FR-033).
 
 ## 6. Penyimpanan per repository
@@ -80,9 +80,10 @@ Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa
 - Pop-up sumber dana memilih otomatis sumber dana bajet kategori itu jika ada (FR-006). Kantong yang saldonya tidak cukup tidak bisa dipilih, dan tersedia tombol Pindah dana dulu (FR-008).
 - Pemasukan tidak punya kategori (FR-007), jadi langsung ke keypad nominal lalu pop-up kantong tujuan.
 - Pindah dana tetap memakai form satu layar.
-- Menambah aset juga bertahap: (1) pilih sumber dari parent card Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai (kartu tunggal tanpa child card); tinggi parent card mengikuti jumlah baris child card; (2) pop-up nama aset dan saldo dengan keypad kalkulator, dan aset langsung tersimpan saat Simpan aset ditekan; (3) pop-up bagi ke kantong yang bisa dilewati, sisa saldo berstatus Tak dialokasikan.
+- Menambah aset memakai 2 langkah: (1) pilih sumber dari parent card Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai (kartu tunggal tanpa child card); tinggi parent card mengikuti jumlah baris child card; (2) pop-up nama aset dan saldo dengan keypad kalkulator. Saat Simpan aset ditekan, aset langsung tersimpan (seluruh saldo berstatus Tak dialokasikan) dan aplikasi langsung membuka halaman Detail aset baru (`asset/{newAssetId}`) untuk opsi **Tambah kantong** (bukan pop-up yang bisa dilewati).
 - Menambah bajet memakai pola yang sama: (1) pilih kategori dari daftar semua kategori (satu kategori boleh memiliki beberapa bajet aktif), lalu (2) pop-up isian berisi **nama bajet** (wajib diisi agar setiap bajet punya nama tersendiri), sumber dana (opsional, dipilih dari kantong per aset), batas Rupiah atau Value, periode, Ulangi, dan Mode harian.
 - Menambah langganan juga bertahap: (1) pilih kategori, (2) pop-up nama tagihan, total tagihan dengan keypad kalkulator, periode, dan jatuh tempo, (3) pop-up sumber dana pembayaran, lalu Simpan langganan.
+- Semua langkah pilih kategori awal (`transaction_form`, `budget_form`, dan `Langganan baru`) disajikan sebagai modal bottom sheet (`StepBottomSheet`, maks 80% layar) menimpa layar sebelumnya.
 
 ## 10. Komponen bersama untuk implementasi
 
@@ -93,4 +94,4 @@ Alur tambah transaksi, pemasukan, aset, bajet, dan langganan memakai komponen ya
 | `CategoryTileGrid`: kartu persegi 4 kolom (ikon 28, label 12, jarak 10), dengan status terpilih dan tanda centang opsional | Pilih kategori transaksi, bajet, langganan; filter riwayat (jenis, kategori, kantong) |
 | `AmountKeypadSheet`: kotak nominal + keypad kalkulator (angka, 000, +, −, hapus, satu tombol fungsi: tanggal atau C) | Nominal pengeluaran dan pemasukan, saldo aset, total tagihan langganan |
 | `FundSourcePicker`: kantong dikelompokkan per aset, pilihan per kantong termasuk Tak dialokasikan, kantong yang saldonya kurang dinonaktifkan | Sumber dana pengeluaran, kantong tujuan pemasukan, sumber dana bajet, sumber dana langganan |
-| `StepBottomSheet`: lembar bawah dengan judul, tombol tutup, dan satu tombol utama | Semua langkah 2 dan 3 di atas |
+| `StepBottomSheet`: modal sheet maks 80% layar dengan header & footer aksi tetap terlihat, isi scrollable | Semua modal pilih kategori (`transaction_form`, `budget_form`, `Langganan baru`), filter riwayat, bayar tagihan, serta langkah 2 dan 3 di atas |

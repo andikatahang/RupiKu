@@ -96,7 +96,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | :---: | :---: | ----- | ----- | :---: | :---: |
 | **FR-001** | Pengguna | Masuk dengan akun Google dan menyimpan nama serta email sebagai identitas pengguna | Pengguna mengetuk Masuk dengan Google di layar pertama | High | **M** |
 | **FR-002** | Pengguna | Menampilkan pemberitahuan di layar login bahwa dengan melanjutkan pengguna menyetujui Ketentuan Layanan (usia minimal 18 tahun) dan Kebijakan Privasi, beserta tautan untuk membaca isi keduanya | Layar login ditampilkan | High | **M** |
-| **FR-003** | Pengguna | Menyimpan aset dengan sumber (Bank, Tunai, atau Dompet digital), penyedia (misalnya BCA atau GoPay), nama, dan saldo. Aset langsung tersimpan sebelum langkah pembagian kantong. Kantong bersifat opsional; saldo yang belum dibagi ke kantong berstatus Tak dialokasikan | Pengguna menekan Simpan aset di pop-up nama dan saldo | High | **M** |
+| **FR-003** | Pengguna | Menyimpan aset dengan sumber (Bank, Tunai, atau Dompet digital), penyedia (misalnya BCA atau GoPay), nama, dan saldo, lalu langsung membuka halaman Detail aset baru tersebut. Kantong bersifat opsional dan ditambahkan dari halaman Detail aset; saldo yang belum dibagi ke kantong berstatus Tak dialokasikan | Pengguna menekan Simpan aset di pop-up nama dan saldo | High | **M** |
 | **FR-004** | Pengguna | Menyimpan kantong beserta saldonya di dalam sebuah aset, dan menolak penyimpanan jika jumlah saldo kantong melebihi saldo aset | Pengguna menambah atau mengubah kantong pada sebuah aset | High | **M** |
 | **FR-005** | Pengguna | Memindahkan dana antar kantong, termasuk antar aset (misalnya BCA Utama ke GoPay Utama), dan mencatatnya di riwayat sebagai pindah dana, bukan sebagai pengeluaran atau pemasukan | Pengguna memilih jenis Pindah dana di form transaksi lalu menekan Simpan | High | **M** |
 | **FR-006** | Pengguna | Menyimpan pengeluaran (nominal, kategori, kantong, tanggal, catatan) dan mengurangi saldo kantong atau bagian Tak dialokasikan yang dipilih. Jika bajet kategori itu punya sumber dana, kantong terisi otomatis dengan sumber dana tersebut dan tetap bisa diganti; jika tidak, pengguna memilih kantong sendiri | Pengguna menekan Simpan di form pengeluaran | High | **M** |
@@ -104,7 +104,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-008** | Pengguna | Menolak penyimpanan dan menawarkan dua pilihan: memakai kantong lain atau memindahkan dana dulu | Nominal pengeluaran melebihi saldo kantong yang dipilih | High | **M** |
 | **FR-009** | Pengguna | Melampirkan foto struk ke transaksi, diambil dari kamera atau dipilih dari galeri | Pengguna mengetuk Foto struk di form transaksi | Med | **M** |
 | **FR-010** | Pengguna | Memperbarui saldo kantong, pemakaian bajet, dan laporan sesuai perubahan, atau menolak perubahan dan menampilkan pesan penjelasan jika perubahan itu membuat saldo kantong mana pun minus | Pengguna mengubah atau menghapus transaksi atau pindah dana | High | **M** |
-| **FR-011** | Pengguna | Menampilkan riwayat semua transaksi dan pindah dana per tanggal, dengan filter jenis, kategori, dan kantong | Pengguna membuka tab Riwayat di Aktivitas | High | **M** |
+| **FR-011** | Pengguna | Menampilkan riwayat semua transaksi dan pindah dana per tanggal dengan pilihan bulan dan tahun (dropdown) serta filter jenis, kategori, dan kantong | Pengguna membuka layar Aktivitas | High | **M** |
 | **FR-012** | Pengguna | Menyediakan 16 kategori pengeluaran tetap (Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa & Internet, Sewa, Kebutuhan Pribadi, Langganan, Pendidikan, Keluarga, Hadiah, Lainnya) yang tidak bisa ditambah, diubah, atau dihapus | Pengguna memilih kategori saat mencatat pengeluaran, membuat bajet, atau menambah langganan | Med | **M** |
 | **FR-013** | Pengguna | Menyimpan bajet dengan nama tersendiri (mis. "Makan harian", "Makan enak"), kategori, sumber dana (kantong, opsional), batas (Rupiah, atau value jika sumber dana dipilih), periode (mingguan, bulanan, atau tahunan), status ulangi, dan status mode harian. Satu kategori boleh memiliki beberapa bajet aktif | Pengguna menekan Simpan di form Tambah bajet | High | **M** |
 | **FR-014** | Pengguna | Menghitung batas bajet dari value dikali saldo kantong sumber dana, lalu menampilkan hasilnya dalam Rupiah sebelum disimpan. Pilihan value hanya aktif jika sumber dana dipilih | Pengguna mengisi batas dalam bentuk value | High | **M** |
@@ -112,11 +112,11 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-016** | Pengguna | Mencatat pengeluaran dengan kategori langganan itu dari sumber dana pembayarannya, lalu memajukan jatuh tempo berikutnya satu bulan atau satu tahun sesuai periodenya | Pengguna menekan Bayar pada sebuah tagihan | Med | **M** |
 | **FR-017** | Pengguna | Menjawab pertanyaan pembelian dengan format keputusan, alasan dengan angka, dan alternatif, berdasarkan simulasi yang dihitung aplikasi dari saldo kantong, sisa bajet kategori, jatah harian, dan langganan yang belum dibayar | Pengguna menanyakan rencana pembelian ke chatbot | High | **M** |
 | **FR-018** | Pengguna | Menolak pesan baru dan memberi tahu bahwa kuota chat hari itu sudah habis | Jumlah chat pengguna hari itu sudah mencapai 20 | Med | **M** |
-| **FR-019** | Pengguna | Menampilkan laporan mingguan atau bulanan: total pengeluaran per kategori, persentasenya, kategori terbesar, dan perbandingan dengan periode sebelumnya | Pengguna membuka tab Laporan di Aktivitas dan memilih mingguan atau bulanan | High | **M** |
+| **FR-019** | Pengguna | Menampilkan laporan mingguan atau bulanan: total pengeluaran per kategori, persentasenya, kategori terbesar, dan perbandingan dengan periode sebelumnya | Pengguna mengetuk ikon Laporan di panel putih Aktivitas dan memilih mingguan atau bulanan | High | **M** |
 | **FR-020** | Pengguna | Menyimpan pilihan notifikasi yang ingin diterima pengguna | Pengguna mengubah pengaturan notifikasi di menu Lainnya | Low | **M** |
 | **FR-021** | Pengguna | Mengekspor atau menghapus semua data milik pengguna, termasuk riwayat chat | Pengguna memilih Ekspor data atau Hapus semua data | Med | **M** |
 | **FR-022** | Pengguna | Keluar dari akun Google dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya | Low | **M** |
-| **FR-023** | Pengguna | Menampilkan streak mencatat saat ini dan koleksi badge yang sudah didapat | Pengguna membuka tab Laporan di Aktivitas | Low | **C** |
+| **FR-023** | Pengguna | Menampilkan streak mencatat saat ini secara ringkas (ikon streak dan angka hari) di kanan atas header Laporan, sambil tetap mencatat koleksi badge milestone di penyimpanan lokal | Pengguna membuka tampilan Laporan di Aktivitas | Low | **C** |
 | **FR-024** | Pengguna | Mencadangkan dan menyinkronkan data ke akun Google | Ditunda sampai V1 selesai | Low | **W** |
 
 ### **5.2  FR Table: Sistem (proses otomatis dan Asisten AI)**
@@ -129,7 +129,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-028** | Sistem | Menentukan status bajet: Aman jika pemakaian di bawah 80%, Hampir habis mulai 80%, dan Melebihi batas jika di atas 100% | Pemakaian bajet berubah | High | **M** |
 | **FR-029** | Sistem | Memulai periode baru dengan pemakaian Rp0, dan menghitung ulang batas dari saldo kantong sumber dana jika bajet memakai value | Periode bajet berakhir dan toggle ulangi aktif | High | **M** |
 | **FR-030** | Sistem | Menandai bajet sebagai selesai dan memindahkannya ke daftar bajet selesai | Periode bajet berakhir dan toggle ulangi nonaktif | Med | **M** |
-| **FR-031** | Sistem | Menampilkan kartu tagihan di Beranda (hanya nama dan total tagihan yang jatuh tempo dalam 3 hari atau sudah lewat) dan daftar lengkap tagihan yang belum dibayar bulan ini di bagian paling atas Aktivitas, tanpa proses latar belakang | Beranda atau Aktivitas dibuka | Med | **M** |
+| **FR-031** | Sistem | Menampilkan daftar lengkap tagihan belum dibayar bulan ini (atau sudah lewat) beserta aksi Bayar di Beranda (melalui switcher Aset / Tagihan, selalu terbuka dan menampilkan "Tidak ada tagihan dalam waktu dekat" jika kosong), tanpa proses latar belakang | Beranda dibuka | Med | **M** |
 | **FR-032** | Sistem | Mengirim notifikasi bajet hampir habis dan bajet terlampaui | Pemakaian bajet mencapai 80% dan melewati 100% | High | **M** |
 | **FR-033** | Sistem | Mengirim pengingat mencatat | Pukul 20.00 jika hari itu belum ada transaksi tercatat | Med | **M** |
 | **FR-034** | Sistem | Mengirim hanya ringkasan angka ke layanan AI, tanpa nama aset, catatan pribadi, atau email pengguna | Setiap kali chatbot memanggil Gemini | High | **M** |
@@ -161,9 +161,9 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **2** | Sebelum mengetuk, pengguna dapat membuka Ketentuan Layanan dan Kebijakan Privasi dari tautan di bawah tombol; teks di layar menjelaskan bahwa dengan melanjutkan pengguna menyetujui keduanya. |
 | **3** | Pengguna memilih akun; sistem membuka Beranda yang masih kosong dengan tombol Tambah aset. |
 | **4** | Pengguna mengetuk Tambah aset dan memilih BCA di kartu Bank. Pilihan yang tersedia: Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai. |
-| **5** | Sistem membuka pop-up nama dan saldo. Pengguna mengisi nama BCA dan saldo Rp5.000.000 dengan keypad kalkulator, lalu menekan Simpan aset; sistem langsung menyimpan aset dengan seluruh saldo berstatus Tak dialokasikan. |
-| **5a** | Sistem membuka pop-up bagi ke kantong yang bisa dilewati. Pengguna menambah kantong Utama Rp500.000; sistem memeriksa bahwa jumlah kantong tidak melebihi saldo aset dan menampilkan sisa Rp4.500.000 sebagai Tak dialokasikan. |
-| **6** | Sistem kembali ke Beranda dan menampilkan total aset serta saldo setiap kantong. |
+| **5** | Sistem membuka pop-up nama dan saldo. Pengguna mengisi nama BCA dan saldo Rp5.000.000 dengan keypad kalkulator, lalu menekan Simpan aset; sistem langsung menyimpan aset dengan seluruh saldo berstatus Tak dialokasikan dan membuka halaman Detail aset BCA. |
+| **5a** | Di halaman Detail aset BCA, pengguna dapat mengetuk **Tambah kantong** (opsional) untuk menambah kantong Utama Rp500.000; sistem memeriksa bahwa jumlah kantong tidak melebihi saldo aset dan menampilkan sisa Rp4.500.000 sebagai Tak dialokasikan. |
+| **6** | Saat kembali ke Beranda, total aset serta kartu aset baru (dengan maksimal 2 kantong terlihat di kartu depan dan bisa diputar dengan gestur Snap) langsung tampil. |
 
 ### **Decision Points**
 
@@ -295,13 +295,13 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 | Route | Layar | Isi |
 | ----- | ----- | ----- |
 | `login` (start) | Login | Masuk dengan Google dengan pemberitahuan persetujuan Ketentuan Layanan dan Kebijakan Privasi (dialog). Jika sudah login, langsung ke `home` |
-| `home` | Beranda | Total aset, kartu jatah hari ini, kartu aset bertumpuk, kartu tagihan H-3, tombol Tanya RupiKu |
-| `add_asset` | Tambah aset | 3 langkah: pilih sumber, nama dan saldo, bagi ke kantong (bisa dilewati) |
-| `asset/{assetId}` | Detail aset | Kantong, Tak dialokasikan, transaksi aset, Pindah dana, Atur kantong |
-| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Tab Pengeluaran, Pemasukan, Pindah dana |
-| `activity?tab={tab}` | Aktivitas | Kartu tagihan belum dibayar di paling atas, tab Riwayat (dengan filter) dan Laporan (dengan streak dan badge) |
-| `budget` | Budget | Half ring total bajet, kartu bajet aktif, daftar bajet selesai |
-| `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | 2 langkah: pilih kategori, pop-up isian |
+| `home` | Beranda | Total aset (dengan efek Morph hide/un-hide), kartu jatah hari ini, tombol Tanya RupiKu, dan panel putih dengan switcher `Aset | Tagihan` (deck kartu aset interaktif Snap + daftar tagihan belum dibayar & aksi Bayar) |
+| `add_asset` | Tambah aset | 2 langkah: pilih sumber, pop-up nama & saldo, lalu langsung membuka `asset/{newAssetId}` |
+| `asset/{assetId}` | Detail aset | Kantong, Tak dialokasikan, transaksi aset, Pindah dana, Tambah/Atur kantong |
+| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Modal sheet menimpa layar sebelumnya: tab Pengeluaran, Pemasukan, Pindah dana |
+| `activity?tab={tab}` | Aktivitas | Riwayat dengan dropdown Tahun/Bulan, quick filter ikon, ikon Laporan & Filter di panel putih; tampilan Laporan dengan badge streak (ikon + angka) di kanan atas |
+| `budget` | Budget | Half ring total bajet, kartu bajet aktif (bernama), daftar bajet selesai |
+| `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | Modal sheet 2 langkah: pilih kategori (multi-bajet per kategori), pop-up nama bajet & isian |
 | `budget/{budgetId}` | Detail bajet | Pemakaian, periode, transaksi kategori itu |
 | `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah |
 | `assistant` | Tanya RupiKu | Chat, kartu simulasi, sisa kuota |
@@ -319,7 +319,7 @@ Semua alur tambah memakai pola yang sama supaya komponennya cukup dibuat sekali:
 | Pengeluaran | Pilih kategori | Pop-up nominal (keypad kalkulator), tanggal, catatan, foto struk | Pop-up sumber dana, lalu Simpan |
 | Pemasukan | Pop-up nominal | Pop-up kantong tujuan | \- |
 | Pindah dana | Form satu layar | \- | \- |
-| Aset | Pilih sumber (kartu Bank, Dompet digital, Tunai) | Pop-up nama dan saldo; aset tersimpan di sini | Pop-up bagi ke kantong, bisa dilewati |
+| Aset | Pilih sumber (kartu Bank, Dompet digital, Tunai) | Pop-up nama dan saldo; aset tersimpan lalu langsung membuka Detail aset (`Tambah kantong` di halaman itu) | \- |
 | Bajet | Pilih kategori (satu kategori boleh memiliki beberapa bajet aktif) | Pop-up nama bajet, sumber dana (opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
 | Langganan | Pilih kategori | Pop-up nama, total (keypad kalkulator), periode, jatuh tempo | Pop-up sumber dana, lalu Simpan langganan |
 
@@ -419,5 +419,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.6 | 15 Des 2026 | Team | Menambah bajet bertahap: pilih kategori, lalu pop-up isian sumber dana, batas, periode, Ulangi, dan Mode harian |
 | v2.7 | 15 Des 2026 | Team | Tambah aset dan langganan bertahap (FR-003, FR-015, alur 6.1). Bagian baru Part 3: route dan alur bertahap, desain UI final, keputusan teknis, daftar dokumen, status, dan urutan fase untuk anggota tim |
 | v2.8 | 15 Des 2026 | Team | Login satu langkah: dua checkbox persetujuan diganti pemberitahuan "Dengan melanjutkan…" dengan tautan Ketentuan Layanan dan Kebijakan Privasi (FR-002, alur 6.1, route login) |
-| v2.9 | 16 Des 2026 | Team | Satu kategori boleh memiliki beberapa bajet aktif; setiap bajet memiliki nama tersendiri (mis. "Makan harian", "Makan enak" di kategori Makanan) (FR-013, alur 6.2) |
+| v2.9 | 16 Des 2026 | Team | Multi-bajet bernama per kategori (FR-013, alur 6.2); tagihan belum dibayar & aksi Bayar dipindah ke Beranda lewat switcher `Aset | Tagihan` (FR-031); tambah aset 2 langkah langsung ke Detail aset baru untuk Tambah kantong (FR-003, alur 6.1); Aktivitas dilengkapi dropdown Tahun/Bulan, ikon Laporan & Filter di panel putih, serta badge streak ringkas di kanan atas Laporan (FR-011, FR-019, FR-023); modal sheet 80% untuk semua panel pilih kategori |
 
