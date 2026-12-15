@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -111,7 +113,8 @@ private fun RowScope.KeyCell(onClick: () -> Unit, label: String, content: @Compo
             .height(RupiKuTokens.Size.Control)
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
             .background(RupiKuColors.Note)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -123,7 +126,7 @@ private fun RowScope.TextKey(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun RowScope.IconKey(icon: ImageVector, description: String, onClick: () -> Unit) {
-    KeyCell(onClick, description) { Icon(icon, contentDescription = description, tint = RupiKuColors.Ink, modifier = Modifier.size(24.dp)) }
+    KeyCell(onClick, description) { Icon(icon, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(24.dp)) }
 }
 
 /** Bottom sheet nominal: isian di atas nominal ([above]), kotak nominal, isian di bawah ([below]), lalu keypad. */

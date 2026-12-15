@@ -1,6 +1,10 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,48 +44,75 @@ fun FundSourcePicker(
 ) {
     Column(modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
         if (noneLabel != null) {
-            OptionRow(noneLabel, note = null, balance = null, selected = selected == null, enabled = true, onClick = onSelectNone)
+            Column(Modifier.fillMaxWidth().clip(CardShape).border(1.dp, RupiKuColors.Line, CardShape)) {
+                OptionRow(noneLabel, note = null, balance = null, selected = selected == null, enabled = true, onClick = onSelectNone)
+            }
         }
         assets.forEach { asset ->
-            ListRow(
-                title = asset.name,
-                subtitle = "${asset.pockets.size} kantong · ${asset.balance.toRupiah()}",
-                leading = { IconCircle(asset.source.icon) },
-            )
-            asset.fundSourceOptions().forEach { option ->
-                OptionRow(
-                    name = option.name,
-                    note = noteFor(option.source),
-                    balance = option.balance,
-                    selected = option.source == selected,
-                    enabled = option.balance >= minAmount,
-                    onClick = { onSelect(option.source) },
-                )
+            Column(Modifier.fillMaxWidth().clip(CardShape).border(1.dp, RupiKuColors.Line, CardShape)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(RupiKuColors.Note)
+                        .heightIn(min = RupiKuTokens.Size.RowDouble)
+                        .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                ) {
+                    IconCircle(asset.source.icon)
+                    Column(Modifier.weight(1f)) {
+                        Text(asset.name, style = RupiKuText.Body15.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
+                        Text("${asset.pockets.size} kantong · ${asset.balance.toRupiah()}", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
+                    }
+                }
+                asset.fundSourceOptions().forEach { option ->
+                    OptionRow(
+                        name = option.name,
+                        note = noteFor(option.source),
+                        balance = option.balance,
+                        selected = option.source == selected,
+                        enabled = option.balance >= minAmount,
+                        onClick = { onSelect(option.source) },
+                    )
+                }
             }
         }
     }
 }
 
+private val CardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+
 @Composable
 private fun OptionRow(name: String, note: String?, balance: Long?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = RupiKuTokens.Size.RowSingle)
-            .clip(shape)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) RupiKuColors.Ink else RupiKuColors.Line, shape)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.4f)
-            .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-    ) {
-        RupiKuRadio(selected = selected, enabled = enabled)
-        Column(Modifier.weight(1f)) {
-            Text(name, style = RupiKuText.Body15, color = RupiKuColors.Ink)
-            if (note != null) Text(note, style = RupiKuText.Small12, color = RupiKuColors.Secondary)
+    Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = RupiKuTokens.Size.RowSingle)
+                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+        ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
+                Text(
+                    name,
+                    style = RupiKuText.Body15.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                    color = RupiKuColors.Ink,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (note != null) {
+                    Text(
+                        note,
+                        style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
+                        color = RupiKuColors.Ink,
+                        modifier = Modifier.clip(CircleShape).background(RupiKuColors.Note).padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            if (balance != null) Text(balance.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
+            RupiKuRadio(selected = selected, enabled = enabled)
         }
-        if (balance != null) Text(balance.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
     }
 }

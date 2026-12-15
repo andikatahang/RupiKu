@@ -117,12 +117,13 @@ fun RupiKuCheck(checked: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 fun RupiKuRadio(selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val ring = if (enabled) RupiKuColors.Ink else RupiKuColors.Disabled
-    Box(
-        modifier.size(RupiKuTokens.Size.Checkbox).clip(CircleShape).border(1.5.dp, ring, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(ring))
+    val base = modifier.size(RupiKuTokens.Size.Checkbox).clip(CircleShape)
+    if (selected) {
+        Box(base.background(if (enabled) RupiKuColors.Ink else RupiKuColors.Disabled), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(RupiKuColors.White))
+        }
+    } else {
+        Box(base.border(1.5.dp, RupiKuColors.RadioRing, CircleShape))
     }
 }
 

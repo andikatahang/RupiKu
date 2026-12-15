@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -23,9 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.Category
@@ -63,12 +64,17 @@ fun CategoryTileGrid(
 @Composable
 private fun CategoryTile(category: Category, selected: Boolean, marked: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Md)
+    val fill = when {
+        selected -> RupiKuColors.Ink
+        marked -> RupiKuColors.Note
+        else -> Color.Transparent
+    }
     Box(
         Modifier
             .aspectRatio(1f)
             .clip(shape)
-            .background(RupiKuColors.Note)
-            .then(if (selected) Modifier.border(1.5.dp, RupiKuColors.Ink, shape) else Modifier)
+            .background(fill)
+            .border(1.5.dp, if (selected) RupiKuColors.Ink else RupiKuColors.TileBorder, shape)
             .selectable(selected = selected, role = Role.Button, onClick = onClick)
             .semantics { if (marked) stateDescription = "Sudah ada bajet" },
     ) {
@@ -78,15 +84,21 @@ private fun CategoryTile(category: Category, selected: Boolean, marked: Boolean,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             CategoryIcon(category, size = 28.dp)
-            Text(category.label, style = RupiKuText.Small12, color = RupiKuColors.Ink, textAlign = TextAlign.Center, maxLines = 2)
+            Text(
+                category.label,
+                style = RupiKuText.Small12.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+                color = if (selected) RupiKuColors.White else RupiKuColors.Ink,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
         }
-        if (marked || selected) {
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp).clip(CircleShape).background(RupiKuColors.Ink),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = RupiKuColors.White, modifier = Modifier.size(12.dp))
-            }
+        if (marked && !selected) {
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = null,
+                tint = RupiKuColors.Safe,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(16.dp),
+            )
         }
     }
 }
