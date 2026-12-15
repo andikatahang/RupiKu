@@ -9,6 +9,7 @@ import com.nucleus.rupiku.ui.model.ReportUi
 import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.TransactionUi
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Set kosong berarti "semua". */
 data class HistoryFilter(
@@ -41,9 +42,17 @@ data class ActivityUiState(
     val filter: HistoryFilter = HistoryFilter(),
     val filterDraft: HistoryFilter? = null,
     val reportRange: ReportRange = ReportRange.MONTHLY,
+    val selectedPeriod: YearMonth = YearMonth.from(today),
 ) {
+    val availableYears: List<Int>
+        get() = ((today.year - 3)..today.year).toList()
+            .plus(transactions.map { it.date.year })
+            .distinct()
+            .sortedDescending()
+
     val history: List<DayGroup>
-        get() = transactions.filter(filter::matches)
+        get() = transactions
+            .filter { YearMonth.from(it.date) == selectedPeriod && filter.matches(it) }
             .groupBy { it.date }
             .toSortedMap(compareByDescending { it })
             .map { (date, items) -> DayGroup(date, items) }
@@ -66,6 +75,7 @@ sealed interface ActivityEvent {
     data object FilterClosed : ActivityEvent
     data class TransactionClicked(val id: Long) : ActivityEvent
     data class ReportRangeSelected(val range: ReportRange) : ActivityEvent
+    data class PeriodSelected(val period: YearMonth) : ActivityEvent
 }
 
 private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
@@ -83,5 +93,6 @@ fun ActivityUiState.reduce(event: ActivityEvent): ActivityUiState = when (event)
     ActivityEvent.FilterApplied -> copy(filter = filterDraft ?: filter, filterDraft = null)
     ActivityEvent.FilterClosed -> copy(filterDraft = null)
     is ActivityEvent.ReportRangeSelected -> copy(reportRange = event.range)
+    is ActivityEvent.PeriodSelected -> copy(selectedPeriod = event.period)
     is ActivityEvent.TransactionClicked -> this
 }

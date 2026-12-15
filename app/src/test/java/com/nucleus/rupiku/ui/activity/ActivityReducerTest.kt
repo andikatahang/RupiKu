@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class ActivityReducerTest {
     private val state = ActivityUiState(
@@ -43,5 +44,12 @@ class ActivityReducerTest {
             .reduce(ActivityEvent.FilterSourceToggled(SampleData.gopayUtama))
             .reduce(ActivityEvent.FilterApplied)
         assertEquals(listOf(2L, 4L, 5L), s.ids())
+    }
+
+    @Test fun `selecting another year filters history to that period`() {
+        val otherYear = state.reduce(ActivityEvent.PeriodSelected(YearMonth.of(2025, 12)))
+        assertEquals(YearMonth.of(2025, 12), otherYear.selectedPeriod)
+        assertEquals(emptyList<Long>(), otherYear.ids())
+        assertEquals(listOf(2026, 2025, 2024, 2023), state.availableYears)
     }
 }

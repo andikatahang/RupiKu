@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -32,9 +33,14 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +71,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+import java.time.YearMonth
 
 /** Layar Aktivitas dengan tab Riwayat, Laporan, Filter, dan Bayar tagihan (papan RiwayatF, FilterRiwayatF, LaporanF, BayarTagihanF). */
 @Composable
@@ -90,8 +97,10 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
             if (state.tab == ActivityTab.HISTORY) {
                 item(key = "history_actions") {
                     HistoryPanelActions(
-                        today = state.today,
+                        period = state.selectedPeriod,
+                        availableYears = state.availableYears,
                         filterActive = state.filter != HistoryFilter(),
+                        onPeriodSelected = { onEvent(ActivityEvent.PeriodSelected(it)) },
                         onReport = { onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT)) },
                         onFilter = { onEvent(ActivityEvent.FilterClicked) },
                     )
@@ -100,7 +109,11 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
             } else {
                 item(key = "report_month") {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        MonthYearChip(state.today)
+                        MonthYearDropdownChip(
+                            period = state.selectedPeriod,
+                            availableYears = state.availableYears,
+                            onPeriodSelected = { onEvent(ActivityEvent.PeriodSelected(it)) },
+                        )
                     }
                 }
                 reportTabItems(state, onEvent)
@@ -141,8 +154,10 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
 
 @Composable
 private fun HistoryPanelActions(
-    today: java.time.LocalDate,
+    period: YearMonth,
+    availableYears: List<Int>,
     filterActive: Boolean,
+    onPeriodSelected: (YearMonth) -> Unit,
     onReport: () -> Unit,
     onFilter: () -> Unit,
 ) {
@@ -151,7 +166,7 @@ private fun HistoryPanelActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
     ) {
-        MonthYearChip(today)
+        MonthYearDropdownChip(period, availableYears, onPeriodSelected)
         Spacer(Modifier.weight(1f))
         PanelIconButton(
             icon = Icons.Rounded.BarChart,
@@ -168,18 +183,91 @@ private fun HistoryPanelActions(
 }
 
 @Composable
-private fun MonthYearChip(today: java.time.LocalDate) {
-    Row(
-        Modifier
-            .height(RupiKuTokens.Size.IconButton)
-            .clip(CircleShape)
-            .background(RupiKuColors.IconBg)
-            .padding(horizontal = RupiKuTokens.Space.Lg),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
-    ) {
-        Text(IndoDate.monthYear(today), style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
-        Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(18.dp))
+private fun MonthYearDropdownChip(
+    period: YearMonth,
+    availableYears: List<Int>,
+    onPeriodSelected: (YearMonth) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .height(RupiKuTokens.Size.IconButton)
+                .clip(CircleShape)
+                .background(RupiKuColors.IconBg)
+                .clickable(role = Role.Button, onClickLabel = "Pilih bulan dan tahun") { expanded = true }
+                .padding(horizontal = RupiKuTokens.Space.Lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
+        ) {
+            Text(IndoDate.monthYear(period), style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
+            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(18.dp))
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = RupiKuColors.White,
+            shape = RoundedCornerShape(RupiKuTokens.Radius.Lg),
+        ) {
+            Column(
+                Modifier
+                    .width(248.dp)
+                    .padding(RupiKuTokens.Space.Md),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+            ) {
+                Text("Tahun", style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Secondary)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
+                    availableYears.forEach { year ->
+                        val selected = year == period.year
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                                .background(if (selected) RupiKuColors.Ink else RupiKuColors.IconBg)
+                                .clickable(role = Role.Button) {
+                                    onPeriodSelected(period.withYear(year))
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                year.toString(),
+                                style = if (selected) RupiKuText.LabelStrong14 else RupiKuText.Label14,
+                                color = if (selected) RupiKuColors.White else RupiKuColors.Ink,
+                            )
+                        }
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
+                Text("Bulan", style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Secondary)
+                (1..12).chunked(4).forEach { rowMonths ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
+                        rowMonths.forEach { month ->
+                            val selected = month == period.monthValue
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                                    .background(if (selected) RupiKuColors.Ink else RupiKuColors.Note)
+                                    .clickable(role = Role.Button) {
+                                        onPeriodSelected(period.withMonth(month))
+                                        expanded = false
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    IndoDate.shortMonth(month),
+                                    style = if (selected) RupiKuText.LabelStrong14 else RupiKuText.Label14,
+                                    color = if (selected) RupiKuColors.White else RupiKuColors.Ink,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
