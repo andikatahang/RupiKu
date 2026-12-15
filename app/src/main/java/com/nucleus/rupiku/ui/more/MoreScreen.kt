@@ -1,0 +1,306 @@
+package com.nucleus.rupiku.ui.more
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.IconCircle
+import com.nucleus.rupiku.ui.components.ListRow
+import com.nucleus.rupiku.ui.components.OutlineButton
+import com.nucleus.rupiku.ui.components.PrimaryButton
+import com.nucleus.rupiku.ui.components.ToggleRow
+import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.ui.theme.RupiKuColors
+import com.nucleus.rupiku.ui.theme.RupiKuText
+import com.nucleus.rupiku.ui.theme.RupiKuTheme
+import com.nucleus.rupiku.ui.theme.RupiKuTokens
+
+private val MoreCardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+
+/** Layar Lainnya: profil akun, navigasi fitur, pengaturan notifikasi, ekspor/hapus data, dan keluar (papan LainnyaF, HapusDataF). */
+@Composable
+fun MoreScreen(
+    state: MoreUiState,
+    onEvent: (MoreEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HeaderSheetLayout(
+        modifier = modifier,
+        header = { MoreHeader(state) },
+        sheetPadding = PaddingValues(),
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = RupiKuTokens.Space.Screen,
+                    end = RupiKuTokens.Space.Screen,
+                    top = RupiKuTokens.Space.Xxl,
+                ),
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+        ) {
+            MoreCardGroup {
+                ListRow(
+                    title = "Tanya RupiKu",
+                    leading = { IconCircle(Icons.Rounded.Forum) },
+                    trailing = { Chevron() },
+                    onClick = { onEvent(MoreEvent.AssistantClicked) },
+                )
+                RowDivider()
+                ListRow(
+                    title = "Langganan",
+                    leading = { IconCircle(Icons.Rounded.Autorenew) },
+                    trailing = { Chevron() },
+                    onClick = { onEvent(MoreEvent.SubscriptionClicked) },
+                )
+                RowDivider()
+                ListRow(
+                    title = "Kategori",
+                    leading = { IconCircle(Icons.Rounded.Category) },
+                    trailing = { Chevron() },
+                    onClick = { onEvent(MoreEvent.CategoryClicked) },
+                )
+            }
+
+            Text(
+                "NOTIFIKASI",
+                style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
+                color = RupiKuColors.Secondary,
+                modifier = Modifier.padding(start = RupiKuTokens.Space.Xs).semantics { heading() },
+            )
+
+            MoreCardGroup {
+                ToggleRow(
+                    title = "Bajet hampir habis (80%)",
+                    checked = state.budgetNearAlert,
+                    onCheckedChange = { onEvent(MoreEvent.BudgetNearToggled(it)) },
+                )
+                RowDivider()
+                ToggleRow(
+                    title = "Bajet terlampaui",
+                    checked = state.budgetOverAlert,
+                    onCheckedChange = { onEvent(MoreEvent.BudgetOverToggled(it)) },
+                )
+                RowDivider()
+                ToggleRow(
+                    title = "Pengingat mencatat, 20.00",
+                    checked = state.dailyReminder,
+                    onCheckedChange = { onEvent(MoreEvent.ReminderToggled(it)) },
+                )
+            }
+
+            MoreCardGroup {
+                ListRow(
+                    title = "Ekspor data",
+                    leading = { IconCircle(Icons.Rounded.Download) },
+                    trailing = { Chevron() },
+                    onClick = { onEvent(MoreEvent.ExportClicked) },
+                )
+                RowDivider()
+                DangerListRow(
+                    title = "Hapus semua data",
+                    onClick = { onEvent(MoreEvent.DeleteAllClicked) },
+                )
+            }
+
+            OutlineButton(
+                text = "Keluar",
+                onClick = { onEvent(MoreEvent.LogoutClicked) },
+                leading = {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Logout,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+            )
+
+            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+        }
+    }
+
+    if (state.confirmDelete) {
+        DeleteAllDialog(onEvent = onEvent)
+    }
+}
+
+@Composable
+private fun MoreHeader(state: MoreUiState) {
+    Text(
+        "Lainnya",
+        style = RupiKuText.Title24,
+        color = RupiKuColors.White,
+        modifier = Modifier.semantics { heading() },
+    )
+    Spacer(Modifier.height(RupiKuTokens.Space.Xxxl))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+    ) {
+        Box(
+            Modifier
+                .size(RupiKuTokens.Size.Avatar)
+                .clip(CircleShape)
+                .background(RupiKuColors.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(state.user.initial, style = RupiKuText.Title20, color = RupiKuColors.Ink)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
+            Text(state.user.name, style = RupiKuText.Title16, color = RupiKuColors.White)
+            Text(
+                "${state.user.email} · akun Google",
+                style = RupiKuText.Caption13,
+                color = RupiKuColors.GlassText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoreCardGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MoreCardShape)
+            .border(1.dp, RupiKuColors.Line, MoreCardShape)
+            .padding(horizontal = RupiKuTokens.Space.Lg),
+        content = content,
+    )
+}
+
+@Composable
+private fun DangerListRow(title: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = RupiKuTokens.Size.RowSingle)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+    ) {
+        IconCircle(Icons.Rounded.Delete, contentColor = RupiKuColors.Error)
+        Text(
+            title,
+            style = RupiKuText.Body15,
+            color = RupiKuColors.Error,
+            modifier = Modifier.weight(1f),
+        )
+        Chevron()
+    }
+}
+
+@Composable
+private fun Chevron() {
+    Icon(
+        Icons.Rounded.ChevronRight,
+        contentDescription = null,
+        tint = RupiKuColors.Secondary,
+    )
+}
+
+@Composable
+private fun RowDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
+}
+
+@Composable
+private fun DeleteAllDialog(onEvent: (MoreEvent) -> Unit) {
+    Dialog(onDismissRequest = { onEvent(MoreEvent.DeleteDismissed) }) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(MoreCardShape)
+                .background(RupiKuColors.White)
+                .padding(RupiKuTokens.Space.Xxl),
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+        ) {
+            IconCircle(
+                icon = Icons.Rounded.Delete,
+                size = RupiKuTokens.Size.ListIconLarge,
+                containerColor = RupiKuColors.Error.copy(alpha = 0.1f),
+                contentColor = RupiKuColors.Error,
+            )
+            Text(
+                "Hapus semua data?",
+                style = RupiKuText.Title20,
+                color = RupiKuColors.Ink,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                "Semua data di HP ini akan dihapus permanen.",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+            )
+            PrimaryButton(
+                text = "Hapus semua data",
+                onClick = { onEvent(MoreEvent.DeleteConfirmed) },
+                containerColor = RupiKuColors.Error,
+            )
+            OutlineButton(
+                text = "Ekspor data dulu",
+                onClick = { onEvent(MoreEvent.ExportFirstClicked) },
+            )
+            TextButton(
+                onClick = { onEvent(MoreEvent.DeleteDismissed) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.MinTouch),
+            ) {
+                Text("Batal", style = RupiKuText.Button16, color = RupiKuColors.Ink)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 917)
+@Composable
+private fun MoreScreenPreview() = RupiKuTheme {
+    MoreScreen(MoreUiState(user = SampleData.user), onEvent = {})
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 917)
+@Composable
+private fun MoreDeleteDialogPreview() = RupiKuTheme {
+    MoreScreen(MoreUiState(user = SampleData.user, confirmDelete = true), onEvent = {})
+}
