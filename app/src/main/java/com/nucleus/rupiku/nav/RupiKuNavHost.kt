@@ -26,7 +26,6 @@ import com.nucleus.rupiku.ui.assistant.assistantDestination
 import com.nucleus.rupiku.ui.budget.budgetDestination
 import com.nucleus.rupiku.ui.budget.budgetDetailDestination
 import com.nucleus.rupiku.ui.budget.budgetFormDestination
-import com.nucleus.rupiku.ui.components.CardStackHost
 import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
@@ -43,42 +42,40 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     val entry by navController.currentBackStackEntryAsState()
     val currentTab = BottomTab.entries.firstOrNull { it.pattern == entry?.destination?.route }
 
-    CardStackHost(Modifier.fillMaxSize()) {
-        RupiKuBackground(Modifier.fillMaxSize()) {
-            SharedTransitionLayout(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = Routes.LOGIN,
-                        enterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
-                        exitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
-                        popEnterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
-                        popExitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
-                    ) {
-                        loginDestination(navController)
-                        homeDestination(navController)
-                        addAssetDestination(navController)
-                        assetDetailDestination(navController)
-                        transactionFormDestination(navController)
-                        activityDestination(navController)
-                        budgetDestination(navController)
-                        budgetFormDestination(navController)
-                        budgetDetailDestination(navController)
-                        subscriptionDestination(navController)
-                        assistantDestination(navController)
-                        moreDestination(navController)
-                        categoryDestination(navController)
-                    }
+    RupiKuBackground(Modifier.fillMaxSize()) {
+        SharedTransitionLayout(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.LOGIN,
+                    enterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
+                    exitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
+                    popEnterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
+                    popExitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
+                ) {
+                    loginDestination(navController)
+                    homeDestination(navController)
+                    addAssetDestination(navController)
+                    assetDetailDestination(navController)
+                    transactionFormDestination(navController)
+                    activityDestination(navController)
+                    budgetDestination(navController)
+                    budgetFormDestination(navController)
+                    budgetDetailDestination(navController)
+                    subscriptionDestination(navController)
+                    assistantDestination(navController)
+                    moreDestination(navController)
+                    categoryDestination(navController)
                 }
             }
-            if (currentTab != null) {
-                RupiKuBottomBar(
-                    current = currentTab,
-                    onSelect = navController::navigateToTab,
-                    onAdd = { navController.navigate(Routes.transactionForm()) },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+        }
+        if (currentTab != null) {
+            RupiKuBottomBar(
+                current = currentTab,
+                onSelect = navController::navigateToTab,
+                onAdd = { navController.navigate(Routes.transactionForm()) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 
