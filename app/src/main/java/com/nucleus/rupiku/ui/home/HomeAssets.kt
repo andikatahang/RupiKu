@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +68,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private val DeckPeekStep = 64.dp
+private val AssetCardHeight = 172.dp
 private val SnapDpSpec = spring<Dp>(dampingRatio = 0.76f, stiffness = Spring.StiffnessMedium)
 private val SnapFloatSpec = spring<Float>(dampingRatio = 0.76f, stiffness = Spring.StiffnessMedium)
 
@@ -86,7 +86,6 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
     val density = LocalDensity.current
     val dragX = remember { Animatable(0f) }
     val snapThresholdPx = with(density) { 64.dp.toPx() }
-    var frontHeightPx by remember { mutableIntStateOf(0) }
 
     fun rotateDeck(delta: Int) {
         if (count <= 1) return
@@ -94,12 +93,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
         frontId = ordered[next].id.toInt()
     }
 
-    val frontHeightDp = with(density) { frontHeightPx.toDp() }.coerceAtLeast(168.dp)
-    val deckHeight by animateDpAsState(
-        targetValue = DeckPeekStep * lastSlot + frontHeightDp,
-        animationSpec = SnapDpSpec,
-        label = "asset_deck_height",
-    )
+    val deckHeight = DeckPeekStep * lastSlot + AssetCardHeight
 
     Column(
         Modifier.fillMaxWidth().fadeUpReveal(0),
@@ -170,14 +164,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                                     translationX = dragX.value
                                     rotationZ = dragX.value / 42f
                                 }
-                            }
-                            .then(
-                                if (isFront) {
-                                    Modifier.onSizeChanged { frontHeightPx = it.height }
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                            },
                         onClick = {
                             if (isFront) {
                                 onEvent(HomeEvent.AssetClicked(asset.id))
@@ -248,16 +235,20 @@ private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, modifier
     val content = if (isCash) RupiKuColors.Ink else RupiKuColors.White
     val subAlpha = if (front) RupiKuTokens.Home.SubtitleAlphaFront else RupiKuTokens.Home.SubtitleAlphaBack
     val chipBg = if (isCash) Color.Black.copy(alpha = 0.08f) else RupiKuColors.PocketChip
+    val visiblePockets = asset.pockets.take(2)
     Column(
         modifier
             .fillMaxWidth()
+            .height(AssetCardHeight)
             .then(if (stacked) Modifier.shadow(RupiKuTokens.Home.CardShadow, cardShape) else Modifier)
             .clip(cardShape)
             .background(asset.source.cardColor())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
-                start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Lg,
-                bottom = if (front) RupiKuTokens.Space.Lg else RupiKuTokens.Home.CardOverlap + RupiKuTokens.Space.Xs,
+                start = RupiKuTokens.Space.Screen,
+                end = RupiKuTokens.Space.Screen,
+                top = RupiKuTokens.Space.Lg,
+                bottom = RupiKuTokens.Space.Lg,
             ),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -271,20 +262,27 @@ private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, modifier
             }
             Text(asset.balance.toRupiah(), style = RupiKuText.Title16, color = content)
         }
+        Spacer(Modifier.weight(1f))
         AnimatedVisibility(
             visible = front,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
-            Column(Modifier.fillMaxWidth()) {
-                asset.pockets.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Md), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-                        pair.forEach { PocketChip(it.name, it.balance, content, chipBg, Modifier.weight(1f)) }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
+                if (visiblePockets.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
+                        visiblePockets.forEach { PocketChip(it.name, it.balance, content, chipBg, Modifier.weight(1f)) }
+                        if (visiblePockets.size == 1) Spacer(Modifier.weight(1f))
                     }
+                } else if (asset.unallocated == 0L) {
+                    Text(
+                        "Belum ada kantong",
+                        style = RupiKuText.Caption13,
+                        color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack),
+                    )
                 }
                 if (asset.unallocated > 0) {
-                    Row(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xs), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Tak dialokasikan", style = RupiKuText.Caption13, color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
                         Text(asset.unallocated.toRupiah(), style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold), color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
                     }
