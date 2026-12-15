@@ -25,7 +25,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BarChart
@@ -53,8 +52,8 @@ import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
-import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
+import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
@@ -126,10 +125,9 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
     ) {
         if (isReport) {
-            CircleIconButton(
-                Icons.AutoMirrored.Rounded.ArrowBack,
-                "Kembali ke riwayat",
+            HeaderBackButton(
                 onClick = { onEvent(ActivityEvent.TabSelected(ActivityTab.HISTORY)) },
+                contentDescription = "Kembali ke riwayat",
             )
         }
         Text(
