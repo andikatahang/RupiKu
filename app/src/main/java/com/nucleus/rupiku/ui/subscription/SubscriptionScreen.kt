@@ -53,6 +53,7 @@ import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.SummaryCard
 import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.labelOf
@@ -144,8 +145,13 @@ private fun SubscriptionListView(
                         .padding(vertical = RupiKuTokens.Space.Xxl),
                 )
             } else {
-                state.sortedBills.forEach { bill ->
-                    SubscriptionBillRow(bill = bill, today = state.today, assets = state.assets)
+                state.sortedBills.forEachIndexed { index, bill ->
+                    SubscriptionBillRow(
+                        bill = bill,
+                        today = state.today,
+                        assets = state.assets,
+                        modifier = Modifier.fadeUpReveal(index),
+                    )
                 }
             }
             Box(
@@ -167,7 +173,7 @@ private fun SubscriptionListView(
 }
 
 @Composable
-private fun SubscriptionBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>) {
+private fun SubscriptionBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>, modifier: Modifier = Modifier) {
     val dueLabel = if (bill.period == BillingPeriod.MONTHLY) "tgl ${bill.dueDay}" else IndoDate.short(bill.nextDueDate)
     val sourceLabel = assets.labelOf(bill.source).replace(" · ", " ")
     val unpaid = bill.isUnpaid(today)
@@ -185,6 +191,7 @@ private fun SubscriptionBillRow(bill: BillUi, today: LocalDate, assets: List<Ass
     ListRow(
         title = bill.name,
         subtitle = "${bill.period.label} · $dueLabel · $sourceLabel",
+        modifier = modifier,
         leading = { CategoryIcon(bill.category) },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {

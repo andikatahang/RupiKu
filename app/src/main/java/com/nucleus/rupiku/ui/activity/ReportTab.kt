@@ -43,6 +43,7 @@ import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.SegmentedControl
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.ReportItemUi
 import com.nucleus.rupiku.ui.model.ReportUi
 import com.nucleus.rupiku.ui.model.StreakUi
@@ -75,10 +76,10 @@ fun LazyListScope.reportTabItems(state: ActivityUiState, onEvent: (ActivityEvent
         ReportDonutChart(report, state.reportRange)
     }
     itemsIndexed(report.items, key = { _, item -> "report_cat_${item.category.key}" }) { index, item ->
-        ReportCategoryRow(item, isTop = index == 0)
+        ReportCategoryRow(item, isTop = index == 0, modifier = Modifier.fadeUpReveal(index))
     }
     item(key = "streak_card") {
-        StreakCard(state.streak)
+        StreakCard(state.streak, modifier = Modifier.fadeUpReveal(report.items.size))
     }
 }
 
@@ -159,9 +160,9 @@ private fun ReportDonutChart(report: ReportUi, range: ReportRange) {
 }
 
 @Composable
-private fun ReportCategoryRow(item: ReportItemUi, isTop: Boolean) {
+private fun ReportCategoryRow(item: ReportItemUi, isTop: Boolean, modifier: Modifier = Modifier) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Xs),
+        modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
@@ -189,10 +190,10 @@ private fun ReportCategoryRow(item: ReportItemUi, isTop: Boolean) {
 }
 
 @Composable
-private fun StreakCard(streak: StreakUi) {
+private fun StreakCard(streak: StreakUi, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(shape)
             .border(1.dp, RupiKuColors.Line, shape)

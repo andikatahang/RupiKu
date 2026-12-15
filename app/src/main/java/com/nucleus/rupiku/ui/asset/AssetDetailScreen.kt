@@ -36,6 +36,7 @@ import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.TransactionRow
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.home.dashedBorder
 import com.nucleus.rupiku.ui.model.PocketUi
 import com.nucleus.rupiku.ui.model.UNALLOCATED
@@ -86,12 +87,15 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
             Text("Kantong", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-            asset.pockets.forEach { PocketCard(it, state.pocketNotes[it.id]) }
-            if (asset.unallocated > 0) UnallocatedCard(asset.unallocated)
+            asset.pockets.forEachIndexed { index, pocket ->
+                PocketCard(pocket, state.pocketNotes[pocket.id], modifier = Modifier.fadeUpReveal(index))
+            }
+            if (asset.unallocated > 0) UnallocatedCard(asset.unallocated, modifier = Modifier.fadeUpReveal(asset.pockets.size))
             OutlineButton(
                 text = if (asset.pockets.isEmpty()) "Tambah kantong" else "Atur kantong",
                 onClick = { onEvent(AssetDetailEvent.EditPocketsClicked) },
                 leading = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                modifier = Modifier.fadeUpReveal(asset.pockets.size + 1),
             )
             Text("Terakhir di aset ini", style = RupiKuText.Title16, color = RupiKuColors.Ink)
             if (state.recent.isEmpty()) {
@@ -101,8 +105,14 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
                     color = RupiKuColors.Secondary,
                 )
             } else {
-                state.recent.forEach { tx ->
-                    TransactionRow(tx, state.allAssets, { onEvent(AssetDetailEvent.TransactionClicked(tx.id)) }, showDate = true)
+                state.recent.forEachIndexed { index, tx ->
+                    TransactionRow(
+                        tx,
+                        state.allAssets,
+                        { onEvent(AssetDetailEvent.TransactionClicked(tx.id)) },
+                        modifier = Modifier.fadeUpReveal(asset.pockets.size + 2 + index),
+                        showDate = true,
+                    )
                 }
             }
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
@@ -135,11 +145,11 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
 
 /** Kantong yang menjadi sumber dana bajet ([note] terisi) tampil gelap dengan label kecil. */
 @Composable
-private fun PocketCard(pocket: PocketUi, note: String?) {
+private fun PocketCard(pocket: PocketUi, note: String?, modifier: Modifier = Modifier) {
     val highlighted = note != null
     val content = if (highlighted) RupiKuColors.White else RupiKuColors.Ink
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(cardShape)
             .background(if (highlighted) RupiKuColors.BlueDark else RupiKuColors.Note)
@@ -163,9 +173,9 @@ private fun PocketCard(pocket: PocketUi, note: String?) {
 }
 
 @Composable
-private fun UnallocatedCard(amount: Long) {
+private fun UnallocatedCard(amount: Long, modifier: Modifier = Modifier) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .dashedBorder(RupiKuTokens.Radius.Xl, 1.5.dp)
             .padding(RupiKuTokens.Space.Lg),

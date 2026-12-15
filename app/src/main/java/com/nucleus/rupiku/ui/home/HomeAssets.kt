@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -51,7 +52,12 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
     val ordered = state.assets.sortedBy { it.balance }
     Column(verticalArrangement = Arrangement.spacedBy(-RupiKuTokens.Home.CardOverlap)) {
         ordered.forEachIndexed { index, asset ->
-            AssetCard(asset, front = index == ordered.lastIndex, stacked = index > 0) { onEvent(HomeEvent.AssetClicked(asset.id)) }
+            AssetCard(
+                asset,
+                front = index == ordered.lastIndex,
+                stacked = index > 0,
+                modifier = Modifier.fadeUpReveal(index),
+            ) { onEvent(HomeEvent.AssetClicked(asset.id)) }
         }
     }
 }
@@ -80,11 +86,11 @@ internal fun AssetSource.cardColor(): Color = when (this) {
 }
 
 @Composable
-private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, onClick: () -> Unit) {
+private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val content = if (asset.source == AssetSource.CASH) RupiKuColors.Ink else RupiKuColors.White
     val subAlpha = if (front) RupiKuTokens.Home.SubtitleAlphaFront else RupiKuTokens.Home.SubtitleAlphaBack
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .then(if (stacked) Modifier.shadow(RupiKuTokens.Home.CardShadow, cardShape) else Modifier)
             .clip(cardShape)

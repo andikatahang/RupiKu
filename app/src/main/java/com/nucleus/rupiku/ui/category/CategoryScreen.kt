@@ -35,6 +35,7 @@ import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -95,6 +96,7 @@ fun CategoryScreen(
                         ListRow(
                             title = item.category.label,
                             subtitle = "${item.count} transaksi",
+                            modifier = Modifier.fadeUpReveal(index),
                             leading = { CategoryIcon(item.category) },
                             trailing = {
                                 Text(
@@ -123,7 +125,7 @@ fun CategoryScreen(
                 )
             } else {
                 FlowRow(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().fadeUpReveal(state.used.size),
                     horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
                     verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
                 ) {

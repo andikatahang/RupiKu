@@ -37,12 +37,12 @@ object RupiKuTokens {
         val Progress = 8.dp
         val RowSingle = 52.dp
         val RowDouble = 60.dp
-        val NavBar = 72.dp
-        val Fab = 56.dp
+        val NavBar = 64.dp
+        val Fab = 54.dp
         val MinTouch = 44.dp
 
         /** Ruang kosong di bawah konten layar tab supaya tidak tertutup navigasi bawah. */
-        val BottomBarClearance = 120.dp
+        val BottomBarClearance = 96.dp
     }
 
     /** Ukuran khusus layar login (papan LoginF). */

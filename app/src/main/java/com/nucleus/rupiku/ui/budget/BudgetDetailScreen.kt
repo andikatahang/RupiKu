@@ -40,6 +40,7 @@ import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.TransactionRow
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -134,10 +135,12 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                 val grouped = state.transactions
                     .sortedByDescending { it.date }
                     .groupBy { it.date }
+                var revealIdx = 0
                 grouped.forEach { (date, items) ->
+                    val groupIdx = revealIdx++
                     Column(Modifier.fillMaxWidth()) {
                         Row(
-                            Modifier.fillMaxWidth().padding(bottom = RupiKuTokens.Space.Xs),
+                            Modifier.fillMaxWidth().padding(bottom = RupiKuTokens.Space.Xs).fadeUpReveal(groupIdx),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -145,10 +148,12 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                             Text((-items.sumOf { it.amount }).toRupiah(), style = RupiKuText.Label14, color = RupiKuColors.Secondary)
                         }
                         items.forEach { tx ->
+                            val itemIdx = revealIdx++
                             TransactionRow(
                                 transaction = tx,
                                 assets = state.assets,
                                 onClick = { onEvent(BudgetDetailEvent.TransactionClicked(tx.id)) },
+                                modifier = Modifier.fadeUpReveal(itemIdx),
                             )
                         }
                     }

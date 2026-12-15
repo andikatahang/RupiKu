@@ -40,6 +40,7 @@ import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.StepBottomSheet
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.labelOf
@@ -70,13 +71,14 @@ fun HomeBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Mo
             )
         } else {
             BillsHeader(state.unpaidTotal)
-            unpaid.forEach { bill ->
+            unpaid.forEachIndexed { index, bill ->
                 CardDivider()
                 UnpaidBillRow(
                     bill = bill,
                     today = state.today,
                     assets = state.assets,
                     onPay = { onEvent(HomeEvent.PayBillClicked(bill.id)) },
+                    modifier = Modifier.fadeUpReveal(index),
                 )
             }
             CardDivider()
@@ -121,7 +123,7 @@ private fun BillsHeader(total: Long) {
 }
 
 @Composable
-private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>, onPay: () -> Unit) {
+private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>, onPay: () -> Unit, modifier: Modifier = Modifier) {
     val isMonthly = bill.period == BillingPeriod.MONTHLY
     val badgeText = if (isMonthly) IndoDate.relativeDue(today, bill.nextDueDate) else bill.period.label
     val badgeTextColor = if (isMonthly) RupiKuColors.Warning else RupiKuColors.Secondary
@@ -129,7 +131,7 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
     val sourceLabel = assets.labelOf(bill.source).replace(" · ", " ")
 
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
         verticalAlignment = Alignment.CenterVertically,

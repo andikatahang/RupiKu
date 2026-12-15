@@ -51,6 +51,7 @@ import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.ToggleRow
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -83,7 +84,7 @@ fun MoreScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
-            MoreCardGroup {
+            MoreCardGroup(Modifier.fadeUpReveal(0)) {
                 ListRow(
                     title = "Tanya RupiKu",
                     leading = { IconCircle(Icons.Rounded.Forum) },
@@ -113,7 +114,7 @@ fun MoreScreen(
                 modifier = Modifier.padding(start = RupiKuTokens.Space.Xs).semantics { heading() },
             )
 
-            MoreCardGroup {
+            MoreCardGroup(Modifier.fadeUpReveal(1)) {
                 ToggleRow(
                     title = "Bajet hampir habis (80%)",
                     checked = state.budgetNearAlert,
@@ -133,7 +134,7 @@ fun MoreScreen(
                 )
             }
 
-            MoreCardGroup {
+            MoreCardGroup(Modifier.fadeUpReveal(2)) {
                 ListRow(
                     title = "Ekspor data",
                     leading = { IconCircle(Icons.Rounded.Download) },
@@ -203,9 +204,9 @@ private fun MoreHeader(state: MoreUiState) {
 }
 
 @Composable
-private fun MoreCardGroup(content: @Composable ColumnScope.() -> Unit) {
+private fun MoreCardGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(MoreCardShape)
             .border(1.dp, RupiKuColors.Line, MoreCardShape)

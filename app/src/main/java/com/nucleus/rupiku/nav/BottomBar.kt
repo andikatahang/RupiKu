@@ -70,7 +70,7 @@ fun RupiKuBottomBar(
     Box(
         modifier
             .navigationBarsPadding()
-            .padding(start = RupiKuTokens.Space.Lg, end = RupiKuTokens.Space.Lg, bottom = RupiKuTokens.Space.Xxl)
+            .padding(start = RupiKuTokens.Space.Lg, end = RupiKuTokens.Space.Lg, bottom = RupiKuTokens.Space.Sm)
             .fillMaxWidth()
             .height(RupiKuTokens.Size.NavBar),
         contentAlignment = Alignment.Center,
@@ -95,7 +95,7 @@ fun RupiKuBottomBar(
         }
         Box(
             Modifier
-                .offset(y = (-14).dp)
+                .offset(y = (-10).dp)
                 .size(RupiKuTokens.Size.Fab)
                 .shadow(16.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
                 .clip(CircleShape)

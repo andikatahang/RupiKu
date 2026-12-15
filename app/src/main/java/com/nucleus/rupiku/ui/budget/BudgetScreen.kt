@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -33,6 +33,7 @@ import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -73,11 +74,12 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
                     )
                 }
             } else {
-                items(state.budgets, key = { it.id }) { budget ->
+                itemsIndexed(state.budgets, key = { _, it -> it.id }) { index, budget ->
                     BudgetCard(
                         budget = budget,
                         assets = state.assets,
                         onClick = { onEvent(BudgetEvent.BudgetClicked(budget.id)) },
+                        modifier = Modifier.fadeUpReveal(index),
                     )
                 }
             }
@@ -92,6 +94,7 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
                         )
                     },
                     onClick = { onEvent(BudgetEvent.FinishedClicked) },
+                    modifier = Modifier.fadeUpReveal(state.budgets.size),
                 )
             }
             item(key = "bottom_clearance") {

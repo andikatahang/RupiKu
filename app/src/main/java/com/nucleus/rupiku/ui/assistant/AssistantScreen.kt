@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +45,7 @@ import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.ChatMessageUi
 import com.nucleus.rupiku.ui.model.ChatRole
 import com.nucleus.rupiku.ui.model.SimulationLine
@@ -96,14 +97,16 @@ fun AssistantScreen(
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
             contentPadding = PaddingValues(bottom = RupiKuTokens.Space.Sm),
         ) {
-            items(state.messages, key = { it.id }) { message ->
-                when (message.role) {
-                    ChatRole.USER -> UserMessageBubble(message.text)
-                    ChatRole.ASSISTANT -> AssistantMessageContent(
-                        message = message,
-                        isOffline = state.isOffline,
-                        onEvent = onEvent,
-                    )
+            itemsIndexed(state.messages, key = { _, it -> it.id }) { index, message ->
+                Box(Modifier.fillMaxWidth().fadeUpReveal(index)) {
+                    when (message.role) {
+                        ChatRole.USER -> UserMessageBubble(message.text)
+                        ChatRole.ASSISTANT -> AssistantMessageContent(
+                            message = message,
+                            isOffline = state.isOffline,
+                            onEvent = onEvent,
+                        )
+                    }
                 }
             }
         }

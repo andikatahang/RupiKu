@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
@@ -20,6 +20,7 @@ import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.TransactionRow
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -56,10 +57,12 @@ fun LazyListScope.historyTabItems(state: ActivityUiState, onEvent: (ActivityEven
             )
         }
     } else {
+        var revealIdx = 0
         state.history.forEach { group ->
+            val headerIdx = revealIdx++
             item(key = "day_${group.date}") {
                 Row(
-                    Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xs),
+                    Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xs).fadeUpReveal(headerIdx),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -69,11 +72,14 @@ fun LazyListScope.historyTabItems(state: ActivityUiState, onEvent: (ActivityEven
                     }
                 }
             }
-            items(group.items, key = { "tx_${it.id}" }) { tx ->
+            val startIdx = revealIdx
+            revealIdx += group.items.size
+            itemsIndexed(group.items, key = { _, it -> "tx_${it.id}" }) { index, tx ->
                 TransactionRow(
                     transaction = tx,
                     assets = state.assets,
                     onClick = { onEvent(ActivityEvent.TransactionClicked(tx.id)) },
+                    modifier = Modifier.fadeUpReveal(startIdx + index),
                 )
             }
         }
