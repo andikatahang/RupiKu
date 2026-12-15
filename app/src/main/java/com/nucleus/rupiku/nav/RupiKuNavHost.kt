@@ -22,6 +22,7 @@ import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.login.loginDestination
 import com.nucleus.rupiku.ui.theme.RupiKuText
+import com.nucleus.rupiku.ui.transaction.transactionFormDestination
 
 @Composable
 fun RupiKuNavHost(debugRoute: String? = null) {
@@ -35,7 +36,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
             homeDestination(navController)
             addAssetDestination(navController)
             assetDetailDestination(navController)
-            placeholder(Routes.TRANSACTION_FORM, "Catat transaksi", listOf(transactionIdArg()))
+            transactionFormDestination(navController)
             placeholder(Routes.ACTIVITY, "Aktivitas", listOf(tabArg()))
             placeholder(Routes.BUDGET, "Budget")
             placeholder(Routes.BUDGET_FORM, "Bajet baru", listOf(budgetIdArg(optional = true)))

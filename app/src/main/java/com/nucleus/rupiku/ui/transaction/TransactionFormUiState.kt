@@ -1,0 +1,102 @@
+package com.nucleus.rupiku.ui.transaction
+
+import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.KeypadExpression
+import com.nucleus.rupiku.domain.KeypadKey
+import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.ui.model.AssetUi
+import com.nucleus.rupiku.ui.model.FundSource
+import com.nucleus.rupiku.ui.model.available
+import java.time.LocalDate
+
+/** Lembar bawah yang sedang terbuka. CATEGORY hanya dipakai mode ubah. */
+enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY }
+
+data class TransactionFormUiState(
+    val date: LocalDate,
+    val assets: List<AssetUi>,
+    /** Sumber dana bajet per kategori untuk mengisi otomatis (FR-006). */
+    val budgetSources: Map<Category, FundSource> = emptyMap(),
+    val editingId: Long? = null,
+    val type: TransactionType = TransactionType.EXPENSE,
+    val sheet: TxSheet? = null,
+    val category: Category? = null,
+    val amount: KeypadExpression = KeypadExpression(),
+    val note: String = "",
+    val receiptUri: String? = null,
+    val source: FundSource? = null,
+    val target: FundSource? = null,
+    val datePickerOpen: Boolean = false,
+) {
+    val isEditing: Boolean get() = editingId != null
+    val amountValue: Long get() = amount.value ?: 0L
+
+    /** Pemasukan menambah saldo, jadi selalu cukup. */
+    val isSourceSufficient: Boolean
+        get() = type == TransactionType.INCOME || source?.let { assets.available(it) >= amountValue } ?: false
+
+    val canSave: Boolean
+        get() = amountValue > 0 && source != null && isSourceSufficient && when (type) {
+            TransactionType.EXPENSE -> category != null
+            TransactionType.INCOME -> true
+            TransactionType.TRANSFER -> target != null && target != source
+        }
+}
+
+sealed interface TransactionFormEvent {
+    data object Back : TransactionFormEvent
+    data class TypeSelected(val type: TransactionType) : TransactionFormEvent
+    data class CategorySelected(val category: Category) : TransactionFormEvent
+    data class KeypadPressed(val key: KeypadKey) : TransactionFormEvent
+    data class NoteChanged(val note: String) : TransactionFormEvent
+    data object DateClicked : TransactionFormEvent
+    data class DatePicked(val date: LocalDate) : TransactionFormEvent
+    data object DateDismissed : TransactionFormEvent
+    data object ReceiptClicked : TransactionFormEvent
+    data object AmountClicked : TransactionFormEvent
+    data object AmountDone : TransactionFormEvent
+    data object SourceClicked : TransactionFormEvent
+    data object TargetClicked : TransactionFormEvent
+    data object CategoryFieldClicked : TransactionFormEvent
+    data class SourceSelected(val source: FundSource) : TransactionFormEvent
+    data class TargetSelected(val target: FundSource) : TransactionFormEvent
+    data object TransferFirstClicked : TransactionFormEvent
+    data object CloseSheet : TransactionFormEvent
+    data object SaveClicked : TransactionFormEvent
+    data object DeleteClicked : TransactionFormEvent
+}
+
+fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
+    is TransactionFormEvent.TypeSelected -> copy(type = event.type, sheet = null)
+    is TransactionFormEvent.CategorySelected -> copy(
+        category = event.category,
+        // Mode ubah tidak mengganti kantong pilihan pengguna.
+        source = if (isEditing) source else budgetSources[event.category],
+        sheet = if (isEditing) null else TxSheet.AMOUNT,
+    )
+    is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key))
+    is TransactionFormEvent.NoteChanged -> copy(note = event.note)
+    TransactionFormEvent.DateClicked -> copy(datePickerOpen = true)
+    is TransactionFormEvent.DatePicked -> copy(date = event.date, datePickerOpen = false)
+    TransactionFormEvent.DateDismissed -> copy(datePickerOpen = false)
+    TransactionFormEvent.AmountClicked -> copy(sheet = TxSheet.AMOUNT)
+    TransactionFormEvent.AmountDone -> when {
+        amountValue <= 0 -> this
+        type == TransactionType.TRANSFER || isEditing -> copy(sheet = null)
+        else -> copy(sheet = TxSheet.SOURCE)
+    }
+    TransactionFormEvent.SourceClicked -> copy(sheet = TxSheet.SOURCE)
+    TransactionFormEvent.TargetClicked -> copy(sheet = TxSheet.TARGET)
+    TransactionFormEvent.CategoryFieldClicked -> copy(sheet = TxSheet.CATEGORY)
+    is TransactionFormEvent.SourceSelected -> copy(
+        source = event.source,
+        sheet = if (type == TransactionType.TRANSFER || isEditing) null else sheet,
+    )
+    is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
+    TransactionFormEvent.TransferFirstClicked -> copy(type = TransactionType.TRANSFER, target = source, source = null, sheet = null)
+    TransactionFormEvent.CloseSheet -> copy(
+        sheet = if (sheet == TxSheet.SOURCE && !isEditing && type == TransactionType.EXPENSE) TxSheet.AMOUNT else null,
+    )
+    TransactionFormEvent.Back, TransactionFormEvent.ReceiptClicked,
+    TransactionFormEvent.SaveClicked, TransactionFormEvent.DeleteClicked -> this
+}
