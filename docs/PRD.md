@@ -1,0 +1,421 @@
+
+
+**PRODUCT REQUIREMENTS DOCUMENT**
+
+# **RupiKu**
+
+Aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kantong, bajet per kategori yang bisa dibagi per hari, dan chatbot AI untuk konsultasi pembelian.
+
+| Version | v2.7 \- Draft |
+| :---- | :---- |
+| **Date** | 15 Desember 2026 |
+| **Team** | Nucleus |
+| **Product Owner** | \- |
+| **Client / Stakeholder** | Mahasiswa berusia 18 tahun ke atas sebagai pengguna; dosen pengampu tugas besar sebagai penilai |
+| **Status** | Draft |
+
+**PART 1: PROBLEM, OBJECTIVES & SCOPE**
+
+# **1\.  Problem Statement**
+
+### **1.1  Background & Context**
+
+Mahasiswa umumnya menyimpan uang di beberapa tempat sekaligus, misalnya rekening bank, dompet digital, dan uang tunai. Survei Nasional Literasi dan Inklusi Keuangan (SNLIK) 2025 dari OJK dan BPS mencatat indeks inklusi keuangan kelompok usia 18 sampai 25 tahun sebesar 89,96%, lebih tinggi daripada indeks literasinya yang 73,22%. Artinya, banyak anak muda sudah memakai layanan keuangan, tetapi belum semuanya paham cara mengelolanya. Karena uang tersebar dan pengeluaran tidak dikelompokkan, mahasiswa sulit mengetahui batas aman belanja dan bagian mana yang paling boros.
+
+### **1.2  Problem Statement**
+
+Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai tidak dapat mengetahui batas aman pengeluaran per kategori dan kategori mana yang paling boros karena pengeluarannya tidak tercatat per kategori dan tidak memiliki batas, sehingga uang sering habis sebelum kiriman berikutnya masuk dan pengeluaran besar baru disadari saat melihat mutasi rekening.
+
+### **1.3  Who is Affected**
+
+* **Pengguna utama:** mahasiswa berusia 18 tahun ke atas yang mengelola uang sendiri di beberapa tempat, seperti rekening bank, dompet digital, dan tunai. Mereka sering kehabisan uang sebelum kiriman berikutnya dan tidak tahu kategori mana yang paling banyak menghabiskan uang.
+
+* **Pihak tidak langsung:** orang tua atau pemberi uang bulanan, yang bisa dimintai uang tambahan sebelum jadwal kiriman karena uang habis lebih cepat.
+
+# **2\.  Objectives**
+
+### **2.1  Business Objectives**
+
+| \# | Objective | Why it matters | Success indicator |
+| :---: | ----- | ----- | ----- |
+| **1** | Menyelesaikan semua fitur V1 yang bisa didemokan saat Expo tugas besar | Menjadi syarat penilaian sekaligus dasar sebelum aplikasi dirilis | Semua FR berprioritas Must lulus uji fungsional sebelum Expo |
+| **2** | Membuktikan pembeda RupiKu, yaitu chatbot yang memberi saran pembelian sesuai kondisi keuangan pengguna | Tanpa pembeda, RupiKu hanya menjadi satu dari banyak aplikasi pencatat keuangan | Minimal 40% pengguna uji memakai chatbot setidaknya sekali seminggu |
+| **3** | Menjalankan aplikasi tanpa biaya server selama masa uji coba | Tim belum punya anggaran; data disimpan di HP, sedangkan Firebase dan Gemini memakai paket gratis | Tagihan layanan Rp0 dan kuota harian Gemini tidak terlampaui selama uji coba |
+
+### **2.2  User Objectives**
+
+| Actor | What they need to accomplish | What stops them today |
+| ----- | ----- | ----- |
+| **Mahasiswa** | Tahu berapa uang yang aman dipakai untuk setiap kategori, termasuk per hari | Uang tersebar di beberapa tempat dan tidak ada batas untuk setiap kategori |
+| **Mahasiswa yang ingin membeli sesuatu** | Tahu apakah sebuah pembelian aman bagi saldo dan bajetnya | Tidak ada gambaran dampak pembelian terhadap saldo kantong dan sisa bajet |
+| **Mahasiswa yang ingin berhemat** | Tahu kategori mana yang paling boros pada minggu atau bulan sebelumnya | Pengeluaran tidak dikelompokkan per kategori sehingga sulit dibandingkan |
+
+# **3\.  Success Metrics**
+
+| Metric | Baseline (now) | Target (3 months) | How it is measured |
+| ----- | :---: | :---: | ----- |
+| Persentase pengguna aktif yang mencatat transaksi minimal 5 hari dalam seminggu | 0 (survei awal) | 50% | Ekspor data peserta uji coba, dengan persetujuan peserta |
+| Persentase bajet yang tidak terlampaui di akhir periodenya | 0 (survei awal) | 70% | Status bajet di akhir periode pada ekspor data peserta |
+| Persentase pengguna aktif yang memakai chatbot minimal sekali seminggu | 0% (fitur baru) | 40% | Riwayat chat pada ekspor data peserta |
+| Pengguna yang masih aktif 30 hari setelah login pertama | 0% (aplikasi baru) | 30% | Tanggal transaksi terakhir pada ekspor data peserta |
+
+# **4\.  Scope**
+
+### **4.1  In Scope & Out of Scope (MVP)**
+
+| IN Scope (MVP) | OUT of Scope (v1) |
+| ----- | ----- |
+| **Login dan persetujuan.** Login dengan akun Google sebagai identitas, serta persetujuan usia 18 tahun ke atas dan penggunaan data. | Backup dan sinkronisasi data ke akun Google (setelah V1 selesai) |
+| **Aset dan kantong.** Aset dari Bank, Tunai, atau Dompet digital beserta saldonya, kantong opsional untuk membagi saldo (misalnya Utama dan Tabungan) dengan sisa berstatus Tak dialokasikan, dan pindah dana. | Target tabungan |
+| **Pencatatan transaksi.** Pengeluaran dan pemasukan dengan nominal, kategori, kantong, tanggal, catatan, dan foto struk dari kamera atau galeri, serta riwayat semua transaksi. | Integrasi API bank atau dompet digital untuk membaca saldo otomatis |
+| **Bajet per kategori.** Sumber dana (kantong) opsional, batas dalam Rupiah atau value dari saldo sumber dana, periode mingguan, bulanan, atau tahunan, toggle ulangi, mode harian, dan indikator half ring budget berjalan. | Scan struk otomatis (membaca nominal dari foto) |
+| **Langganan, laporan, dan notifikasi.** Tagihan langganan bulanan atau tahunan dengan jatuh tempo, kartu tagihan di Beranda menjelang jatuh tempo, laporan mingguan dan bulanan per kategori, notifikasi bajet, dan pengingat mencatat. | Rekomendasi bajet otomatis dari AI |
+| **Asisten AI dan badge.** Chatbot untuk konsultasi pembelian beserta simulasi dampaknya pada keuangan, serta badge streak mencatat (opsional). | Widget di layar utama HP |
+
+### **4.2  Assumptions & Constraints**
+
+| Type | Description |
+| ----- | ----- |
+| **Assumption** | Pengguna mengetahui saldo setiap aset saat menambahkannya dan mau mencatat transaksi secara rutin. |
+| **Assumption** | Saldo di aplikasi hanya berubah lewat transaksi yang dicatat, sehingga selisih dengan saldo asli menjadi tanggung jawab pengguna untuk dicatat. Saldo kantong tidak pernah boleh minus. |
+| **Assumption** | Pengguna memakai HP Android dan punya koneksi internet saat login dan saat memakai chatbot; fitur lain tetap berjalan tanpa internet. |
+| **Assumption** | Satu pengguna memakai satu HP. Data belum ikut pindah saat pengguna ganti HP karena fitur backup belum dibuat. |
+| **Constraint** | Aplikasi hanya untuk Android (Kotlin, Jetpack Compose) dengan data lokal di Room, tanpa server sendiri dan tanpa integrasi API bank atau dompet digital. |
+| **Constraint** | Login memakai Firebase Authentication dengan akun Google hanya untuk identitas. Data keuangan tidak dikirim ke server. |
+| **Constraint** | Chatbot memakai Gemini API versi gratis lewat Firebase AI Logic. Kuotanya terbatas dan dipakai bersama oleh semua pengguna dalam satu project, data di versi gratis dapat dipakai Google untuk mengembangkan produknya, dan ketentuannya tidak mengizinkan pemakaian untuk pengguna di bawah 18 tahun. |
+| **Constraint** | Pengolahan data keuangan pribadi mengikuti UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi: ada persetujuan pengguna, data yang dikirim ke AI seminimal mungkin, dan pengguna dapat mengekspor serta menghapus datanya. |
+| **Constraint** | Waktu pengerjaan mengikuti tenggat tugas besar, yaitu 30 Desember 2026\. |
+
+**PART 2: FUNCTIONAL REQUIREMENTS & WORKFLOWS**
+
+# **5\.  Functional Requirements**
+
+### **5.1  FR Table: Pengguna (mahasiswa)**
+
+| FR ID | Actor | The system shall… | Condition / Trigger | Priority | MoSCoW |
+| :---: | :---: | ----- | ----- | :---: | :---: |
+| **FR-001** | Pengguna | Masuk dengan akun Google dan menyimpan nama serta email sebagai identitas pengguna | Pengguna mengetuk Masuk dengan Google di layar pertama | High | **M** |
+| **FR-002** | Pengguna | Menampilkan persetujuan usia 18 tahun ke atas dan penggunaan data, lalu membuka Beranda setelah keduanya disetujui | Pengguna login untuk pertama kali | High | **M** |
+| **FR-003** | Pengguna | Menyimpan aset dengan sumber (Bank, Tunai, atau Dompet digital), penyedia (misalnya BCA atau GoPay), nama, dan saldo. Aset langsung tersimpan sebelum langkah pembagian kantong. Kantong bersifat opsional; saldo yang belum dibagi ke kantong berstatus Tak dialokasikan | Pengguna menekan Simpan aset di pop-up nama dan saldo | High | **M** |
+| **FR-004** | Pengguna | Menyimpan kantong beserta saldonya di dalam sebuah aset, dan menolak penyimpanan jika jumlah saldo kantong melebihi saldo aset | Pengguna menambah atau mengubah kantong pada sebuah aset | High | **M** |
+| **FR-005** | Pengguna | Memindahkan dana antar kantong, termasuk antar aset (misalnya BCA Utama ke GoPay Utama), dan mencatatnya di riwayat sebagai pindah dana, bukan sebagai pengeluaran atau pemasukan | Pengguna memilih jenis Pindah dana di form transaksi lalu menekan Simpan | High | **M** |
+| **FR-006** | Pengguna | Menyimpan pengeluaran (nominal, kategori, kantong, tanggal, catatan) dan mengurangi saldo kantong atau bagian Tak dialokasikan yang dipilih. Jika bajet kategori itu punya sumber dana, kantong terisi otomatis dengan sumber dana tersebut dan tetap bisa diganti; jika tidak, pengguna memilih kantong sendiri | Pengguna menekan Simpan di form pengeluaran | High | **M** |
+| **FR-007** | Pengguna | Menyimpan pemasukan (nominal, kantong tujuan, tanggal, catatan) dan menambah saldo kantong atau bagian Tak dialokasikan yang selalu dipilih pengguna | Pengguna menekan Simpan di form pemasukan | High | **M** |
+| **FR-008** | Pengguna | Menolak penyimpanan dan menawarkan dua pilihan: memakai kantong lain atau memindahkan dana dulu | Nominal pengeluaran melebihi saldo kantong yang dipilih | High | **M** |
+| **FR-009** | Pengguna | Melampirkan foto struk ke transaksi, diambil dari kamera atau dipilih dari galeri | Pengguna mengetuk Foto struk di form transaksi | Med | **M** |
+| **FR-010** | Pengguna | Memperbarui saldo kantong, pemakaian bajet, dan laporan sesuai perubahan, atau menolak perubahan dan menampilkan pesan penjelasan jika perubahan itu membuat saldo kantong mana pun minus | Pengguna mengubah atau menghapus transaksi atau pindah dana | High | **M** |
+| **FR-011** | Pengguna | Menampilkan riwayat semua transaksi dan pindah dana per tanggal, dengan filter jenis, kategori, dan kantong | Pengguna membuka tab Riwayat di Aktivitas | High | **M** |
+| **FR-012** | Pengguna | Menyediakan 16 kategori pengeluaran tetap (Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa & Internet, Sewa, Kebutuhan Pribadi, Langganan, Pendidikan, Keluarga, Hadiah, Lainnya) yang tidak bisa ditambah, diubah, atau dihapus | Pengguna memilih kategori saat mencatat pengeluaran, membuat bajet, atau menambah langganan | Med | **M** |
+| **FR-013** | Pengguna | Menyimpan bajet kategori dengan sumber dana (kantong, opsional), batas (Rupiah, atau value jika sumber dana dipilih), periode (mingguan, bulanan, atau tahunan), status ulangi, dan status mode harian | Pengguna menekan Simpan di form Tambah bajet | High | **M** |
+| **FR-014** | Pengguna | Menghitung batas bajet dari value dikali saldo kantong sumber dana, lalu menampilkan hasilnya dalam Rupiah sebelum disimpan. Pilihan value hanya aktif jika sumber dana dipilih | Pengguna mengisi batas dalam bentuk value | High | **M** |
+| **FR-015** | Pengguna | Menyimpan langganan beserta nama, total tagihan, periode tagihan (bulanan atau tahunan), jatuh tempo, kategori, dan sumber dana pembayarannya. Diisi bertahap: pilih kategori, pop-up nama, total (keypad kalkulator), periode, dan jatuh tempo, lalu pop-up sumber dana | Pengguna menekan Simpan langganan | Med | **M** |
+| **FR-016** | Pengguna | Mencatat pengeluaran dengan kategori langganan itu dari sumber dana pembayarannya, lalu memajukan jatuh tempo berikutnya satu bulan atau satu tahun sesuai periodenya | Pengguna menekan Bayar pada sebuah tagihan | Med | **M** |
+| **FR-017** | Pengguna | Menjawab pertanyaan pembelian dengan format keputusan, alasan dengan angka, dan alternatif, berdasarkan simulasi yang dihitung aplikasi dari saldo kantong, sisa bajet kategori, jatah harian, dan langganan yang belum dibayar | Pengguna menanyakan rencana pembelian ke chatbot | High | **M** |
+| **FR-018** | Pengguna | Menolak pesan baru dan memberi tahu bahwa kuota chat hari itu sudah habis | Jumlah chat pengguna hari itu sudah mencapai 20 | Med | **M** |
+| **FR-019** | Pengguna | Menampilkan laporan mingguan atau bulanan: total pengeluaran per kategori, persentasenya, kategori terbesar, dan perbandingan dengan periode sebelumnya | Pengguna membuka tab Laporan di Aktivitas dan memilih mingguan atau bulanan | High | **M** |
+| **FR-020** | Pengguna | Menyimpan pilihan notifikasi yang ingin diterima pengguna | Pengguna mengubah pengaturan notifikasi di menu Lainnya | Low | **M** |
+| **FR-021** | Pengguna | Mengekspor atau menghapus semua data milik pengguna, termasuk riwayat chat | Pengguna memilih Ekspor data atau Hapus semua data | Med | **M** |
+| **FR-022** | Pengguna | Keluar dari akun Google dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya | Low | **M** |
+| **FR-023** | Pengguna | Menampilkan streak mencatat saat ini dan koleksi badge yang sudah didapat | Pengguna membuka tab Laporan di Aktivitas | Low | **C** |
+| **FR-024** | Pengguna | Mencadangkan dan menyinkronkan data ke akun Google | Ditunda sampai V1 selesai | Low | **W** |
+
+### **5.2  FR Table: Sistem (proses otomatis dan Asisten AI)**
+
+| FR ID | Actor | The system shall… | Condition / Trigger | Priority | MoSCoW |
+| :---: | :---: | ----- | ----- | :---: | :---: |
+| **FR-025** | Sistem | Menghitung jatah harian bajet yang mode hariannya aktif, yaitu sisa bajet dibagi sisa hari periode termasuk hari ini | Setiap pergantian hari dan setiap kali transaksi kategori itu tersimpan | High | **M** |
+| **FR-026** | Sistem | Menghitung pemakaian bajet: total pengeluaran kategori dalam periode, persentase terhadap batas, dan sisa | Transaksi tersimpan, diubah, atau dihapus | High | **M** |
+| **FR-027** | Sistem | Menghitung total budget berjalan (terpakai, sisa, dan total) dari semua bajet aktif untuk indikator half ring | Layar Budget dibuka atau pemakaian bajet berubah | High | **M** |
+| **FR-028** | Sistem | Menentukan status bajet: Aman jika pemakaian di bawah 80%, Hampir habis mulai 80%, dan Melebihi batas jika di atas 100% | Pemakaian bajet berubah | High | **M** |
+| **FR-029** | Sistem | Memulai periode baru dengan pemakaian Rp0, dan menghitung ulang batas dari saldo kantong sumber dana jika bajet memakai value | Periode bajet berakhir dan toggle ulangi aktif | High | **M** |
+| **FR-030** | Sistem | Menandai bajet sebagai selesai dan memindahkannya ke daftar bajet selesai | Periode bajet berakhir dan toggle ulangi nonaktif | Med | **M** |
+| **FR-031** | Sistem | Menampilkan kartu tagihan di Beranda (hanya nama dan total tagihan yang jatuh tempo dalam 3 hari atau sudah lewat) dan daftar lengkap tagihan yang belum dibayar bulan ini di bagian paling atas Aktivitas, tanpa proses latar belakang | Beranda atau Aktivitas dibuka | Med | **M** |
+| **FR-032** | Sistem | Mengirim notifikasi bajet hampir habis dan bajet terlampaui | Pemakaian bajet mencapai 80% dan melewati 100% | High | **M** |
+| **FR-033** | Sistem | Mengirim pengingat mencatat | Pukul 20.00 jika hari itu belum ada transaksi tercatat | Med | **M** |
+| **FR-034** | Sistem | Mengirim hanya ringkasan angka ke layanan AI, tanpa nama aset, catatan pribadi, atau email pengguna | Setiap kali chatbot memanggil Gemini | High | **M** |
+| **FR-035** | Sistem | Memberi jawaban berbasis aturan dari hasil simulasi dan memberi tahu bahwa AI sedang tidak tersedia | Tidak ada internet atau panggilan Gemini gagal | Med | **S** |
+| **FR-036** | Sistem | Menghitung streak mencatat, yaitu jumlah hari berturut-turut yang memiliki minimal satu transaksi, dan mengembalikannya ke 0 jika ada hari tanpa transaksi | Setiap pergantian hari | Low | **C** |
+| **FR-037** | Sistem | Memberikan badge konsistensi mencatat | Streak mencapai 3, 7, dan 30 hari | Low | **C** |
+
+| MoSCoW reference |
+| :---- |
+| **M** Must Have: the product does not ship without this. |
+| **S** Should Have: significant value, expected in the next sprint or release. |
+| **C** Could Have: nice to have; only included when higher-priority items are done. |
+| **W** Won't Have (this time): deferred. Write it here so it cannot silently re-enter scope. |
+
+# **6\.  User Workflows**
+
+## **6.1  Workflow: Login dan menambah aset pertama**
+
+| Actor | Pengguna baru (mahasiswa) |
+| :---- | :---- |
+| **Goal** | Masuk ke aplikasi dan mencatat aset pertamanya beserta pembagian kantong |
+| **FRs covered** | FR-001, FR-002, FR-003, FR-004 |
+
+### **Ideal Path**
+
+| \# | Step description |
+| :---: | ----- |
+| **1** | Pengguna membuka RupiKu untuk pertama kali dan mengetuk Masuk dengan Google; sistem menampilkan pilihan akun Google. |
+| **2** | Pengguna memilih akun; sistem menampilkan layar persetujuan usia 18 tahun ke atas dan penggunaan data. |
+| **3** | Pengguna mencentang kedua persetujuan; sistem membuka Beranda yang masih kosong dengan tombol Tambah aset. |
+| **4** | Pengguna mengetuk Tambah aset dan memilih BCA di kartu Bank. Pilihan yang tersedia: Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai. |
+| **5** | Sistem membuka pop-up nama dan saldo. Pengguna mengisi nama BCA dan saldo Rp5.000.000 dengan keypad kalkulator, lalu menekan Simpan aset; sistem langsung menyimpan aset dengan seluruh saldo berstatus Tak dialokasikan. |
+| **5a** | Sistem membuka pop-up bagi ke kantong yang bisa dilewati. Pengguna menambah kantong Utama Rp500.000; sistem memeriksa bahwa jumlah kantong tidak melebihi saldo aset dan menampilkan sisa Rp4.500.000 sebagai Tak dialokasikan. |
+| **6** | Sistem kembali ke Beranda dan menampilkan total aset serta saldo setiap kantong. |
+
+### **Decision Points**
+
+| Decision Point | YES / Success path | NO / Error path |
+| ----- | ----- | ----- |
+| **Login Google berhasil?** | Sistem menampilkan layar persetujuan | Sistem menampilkan pesan gagal login dan tombol Coba lagi |
+| **Jumlah kantong tidak melebihi saldo aset?** | Kantong tersimpan dan sisanya menjadi Tak dialokasikan | Tombol Simpan nonaktif dengan pesan bahwa saldo kantong tidak bisa melebihi saldo total |
+
+### **Edge Cases**
+
+| Edge Case | What the system must do |
+| ----- | ----- |
+| **Tidak ada internet saat login pertama** | Sistem meminta pengguna menyambungkan internet, karena login Google membutuhkan koneksi. |
+| **Pengguna menolak salah satu persetujuan** | Beranda tidak dibuka; sistem menjelaskan bahwa persetujuan wajib untuk memakai aplikasi. |
+| **Pengguna menambah aset kedua, misalnya GoPay Rp300.000** | Total aset di Beranda menjadi jumlah semua aset, yaitu Rp5.300.000. |
+
+## **6.2  Workflow: Membuat bajet kategori**
+
+| Actor | Pengguna (mahasiswa) |
+| :---- | :---- |
+| **Goal** | Menetapkan batas pengeluaran untuk satu kategori dan mengetahui jatah hariannya |
+| **FRs covered** | FR-013, FR-014, FR-025, FR-026, FR-027, FR-028 |
+
+### **Ideal Path**
+
+| \# | Step description |
+| :---: | ----- |
+| **1** | Pengguna membuka tab Budget dan mengetuk tombol tambah; sistem menampilkan daftar semua kategori, dan kategori yang sudah punya bajet aktif ditandai. |
+| **2** | Pengguna memilih kategori Makanan; sistem membuka pop-up isian bajet. Pengguna memilih sumber dana BCA Utama (opsional) dari daftar kantong per aset; sistem menampilkan saldo kantong Rp2.000.000. |
+| **3** | Pengguna mengisi batas dalam bentuk value 0,25; sistem menampilkan hasilnya, yaitu Rp500.000. |
+| **4** | Pengguna memilih periode Bulanan, mengaktifkan Ulangi dan Mode harian, lalu menekan Simpan. |
+| **5** | Sistem menampilkan kartu Makanan dengan pemakaian Rp0 dari Rp500.000, periode 01/12 sampai 31/12, dan jatah Rp27.777 per hari (dibuat 14 Desember, sisa 18 hari). |
+| **6** | Sistem memperbarui half ring budget berjalan dengan total bajet yang baru. |
+
+### **Decision Points**
+
+| Decision Point | YES / Success path | NO / Error path |
+| ----- | ----- | ----- |
+| **Sumber dana dipilih?** | Batas bisa diisi dalam Rupiah atau value | Batas hanya bisa diisi dalam Rupiah dan pilihan value nonaktif |
+| **Batas bajet terisi dan lebih dari Rp0?** | Tombol Simpan aktif | Tombol Simpan tetap nonaktif dan kolom batas ditandai |
+| **Kategori ini belum punya bajet aktif?** | Bajet baru tersimpan | Sistem memberi tahu bahwa bajet kategori ini sudah ada dan menawarkan untuk mengubahnya |
+
+### **Edge Cases**
+
+| Edge Case | What the system must do |
+| ----- | ----- |
+| **Bajet dibuat di tengah periode** | Periode tetap mengikuti kalender (misalnya 1 sampai 31 Desember), dan jatah harian dihitung dari sisa hari. |
+| **Mode harian nonaktif** | Kartu hanya menampilkan pemakaian dan sisa bajet tanpa jatah per hari. |
+| **Saldo kantong sumber dana berubah setelah bajet dibuat** | Batas bajet periode berjalan tidak berubah. Value dihitung ulang saat periode berikutnya dimulai. |
+| **Pengeluaran kategori ini dibayar dari kantong lain** | Pengeluaran tetap dihitung ke pemakaian bajet, karena bajet menghitung semua pengeluaran kategori itu dari kantong mana pun. |
+
+## **6.3  Workflow: Mencatat pengeluaran**
+
+| Actor | Pengguna (mahasiswa) |
+| :---- | :---- |
+| **Goal** | Mencatat pengeluaran dengan cepat dan langsung melihat dampaknya pada saldo dan bajet |
+| **FRs covered** | FR-006, FR-008, FR-009, FR-005, FR-026, FR-025, FR-032 |
+
+### **Ideal Path**
+
+| \# | Step description |
+| :---: | ----- |
+| **1** | Pengguna mengetuk tombol tambah di tengah bottom navigation dan memilih Pengeluaran. |
+| **2** | Pengguna memilih kategori Makanan dari daftar semua kategori; sistem membuka pop-up nominal. |
+| **3** | Pengguna mengisi nominal Rp25.000 dengan keypad kalkulator (bisa + dan −), memilih tanggal, menulis catatan dengan keyboard bawaan, dan bila perlu melampirkan foto struk, lalu menekan Selesai. |
+| **4** | Sistem membuka pop-up sumber dana dengan BCA Utama terpilih otomatis karena itu sumber dana bajet Makanan; pengguna menekan Simpan dan sistem mengurangi saldo BCA Utama sebesar Rp25.000. |
+| **5** | Sistem memperbarui pemakaian bajet Makanan dan menghitung ulang jatah hariannya. |
+| **6** | Jika pemakaian bajet mencapai 80% atau melewati 100%, sistem mengirim notifikasi. |
+
+### **Decision Points**
+
+| Decision Point | YES / Success path | NO / Error path |
+| ----- | ----- | ----- |
+| **Saldo kantong cukup?** | Pengeluaran tersimpan | Sistem menawarkan kantong lain atau pindah dana, misalnya dari kantong Tabungan ke Utama |
+| **Pemakaian bajet masih di bawah 80%?** | Status bajet tetap Aman | Status berubah menjadi Hampir habis atau Melebihi batas, dan notifikasi dikirim |
+
+### **Edge Cases**
+
+| Edge Case | What the system must do |
+| ----- | ----- |
+| **Kategori belum punya bajet atau bajetnya tanpa sumber dana** | Pengguna memilih kantong sendiri. Jika belum punya bajet, pengeluaran tetap tersimpan dan masuk laporan tanpa memengaruhi half ring. |
+| **Pengguna mengganti kantong yang terisi otomatis** | Pengeluaran memakai kantong pilihan pengguna dan tetap dihitung ke bajet kategori itu. |
+| **Transaksi diubah atau dihapus** | Saldo kantong, pemakaian bajet, dan laporan dihitung ulang. Jika perubahan membuat saldo kantong minus, sistem menolaknya dan menjelaskan alasannya. |
+| **Pengguna membatalkan pengambilan foto** | Pop-up nominal tetap terbuka dan transaksi bisa disimpan tanpa foto. |
+
+## **6.4  Workflow: Konsultasi pembelian dengan Asisten AI**
+
+| Actor | Pengguna (mahasiswa) |
+| :---- | :---- |
+| **Goal** | Mengetahui apakah sebuah pembelian aman berdasarkan kondisi keuangan saat ini |
+| **FRs covered** | FR-017, FR-018, FR-034, FR-035 |
+
+### **Ideal Path**
+
+| \# | Step description |
+| :---: | ----- |
+| **1** | Pengguna membuka Asisten dan mengetik "Aku pengen beli sepatu 800rb, oke ga?". |
+| **2** | Sistem memeriksa kuota chat hari itu dan ketersediaan internet. |
+| **3** | Sistem menghitung simulasi pembelian dari saldo kantong, sisa bajet kategori terkait, jatah harian, dan langganan yang belum dibayar. |
+| **4** | Sistem mengirim pertanyaan beserta ringkasan angka, tanpa nama aset atau catatan pribadi, ke Gemini. |
+| **5** | Sistem menampilkan jawaban berisi keputusan, alasan dengan angka, dan alternatif. |
+| **6** | Sistem menambah hitungan chat hari itu dan menampilkan sisa kuota. |
+
+### **Decision Points**
+
+| Decision Point | YES / Success path | NO / Error path |
+| ----- | ----- | ----- |
+| **Kuota chat hari ini masih ada?** | Pertanyaan diproses | Sistem menolak pesan dan memberi tahu bahwa kuota habis sampai besok |
+| **Internet tersedia dan Gemini merespons?** | Jawaban dari Gemini ditampilkan | Sistem memberi jawaban berbasis aturan dari hasil simulasi dan memberi tahu bahwa AI sedang tidak tersedia |
+
+### **Edge Cases**
+
+| Edge Case | What the system must do |
+| ----- | ----- |
+| **Harga barang tidak disebutkan** | Chatbot menanyakan perkiraan harga sebelum menghitung simulasi. |
+| **Kategori barang belum punya bajet** | Simulasi hanya memakai saldo kantong dan langganan yang belum dibayar. |
+| **Pengguna tetap ingin membeli** | Sistem tidak melarang; pengguna bisa langsung mencatat pembelian, lalu saldo dan bajet dihitung ulang seperti biasa. |
+
+**PART 3: DESAIN, TEKNIS & PANDUAN TIM**
+
+Bagian ini untuk anggota tim yang melanjutkan pekerjaan. Isinya ringkasan; detail ada di dokumen yang dirujuk di 10.1.
+
+# **7\.  Layar dan Navigasi**
+
+### **7.1  Daftar route**
+
+Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 dan 3 setiap alur bertahap adalah bottom sheet di dalam route yang sama, bukan route baru.
+
+| Route | Layar | Isi |
+| ----- | ----- | ----- |
+| `login` (start) | Login dan persetujuan | Masuk dengan Google, lalu persetujuan usia 18+ dan penggunaan data. Jika sudah login dan setuju, langsung ke `home` |
+| `home` | Beranda | Total aset, kartu jatah hari ini, kartu aset bertumpuk, kartu tagihan H-3, tombol Tanya RupiKu |
+| `add_asset` | Tambah aset | 3 langkah: pilih sumber, nama dan saldo, bagi ke kantong (bisa dilewati) |
+| `asset/{assetId}` | Detail aset | Kantong, Tak dialokasikan, transaksi aset, Pindah dana, Atur kantong |
+| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Tab Pengeluaran, Pemasukan, Pindah dana |
+| `activity?tab={tab}` | Aktivitas | Kartu tagihan belum dibayar di paling atas, tab Riwayat (dengan filter) dan Laporan (dengan streak dan badge) |
+| `budget` | Budget | Half ring total bajet, kartu bajet aktif, daftar bajet selesai |
+| `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | 2 langkah: pilih kategori, pop-up isian |
+| `budget/{budgetId}` | Detail bajet | Pemakaian, periode, transaksi kategori itu |
+| `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah |
+| `assistant` | Tanya RupiKu | Chat, kartu simulasi, sisa kuota |
+| `more` | Lainnya | Langganan, Kategori, pengaturan notifikasi, Ekspor data, Hapus semua data, Keluar |
+| `category` | Kategori | 16 kategori tetap dan pengeluaran bulan ini, tanpa tambah, ubah, atau hapus |
+
+Navigasi bawah: Beranda, Aktivitas, tombol tambah di tengah (membuka `transaction_form`), Budget, Lainnya.
+
+### **7.2  Alur bertahap**
+
+Semua alur tambah memakai pola yang sama supaya komponennya cukup dibuat sekali:
+
+| Alur | Langkah 1 | Langkah 2 | Langkah 3 |
+| ----- | ----- | ----- | ----- |
+| Pengeluaran | Pilih kategori | Pop-up nominal (keypad kalkulator), tanggal, catatan, foto struk | Pop-up sumber dana, lalu Simpan |
+| Pemasukan | Pop-up nominal | Pop-up kantong tujuan | \- |
+| Pindah dana | Form satu layar | \- | \- |
+| Aset | Pilih sumber (kartu Bank, Dompet digital, Tunai) | Pop-up nama dan saldo; aset tersimpan di sini | Pop-up bagi ke kantong, bisa dilewati |
+| Bajet | Pilih kategori (yang sudah punya bajet aktif ditandai dan membuka detailnya) | Pop-up sumber dana (opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
+| Langganan | Pilih kategori | Pop-up nama, total (keypad kalkulator), periode, jatuh tempo | Pop-up sumber dana, lalu Simpan langganan |
+
+# **8\.  Desain UI**
+
+UI dinyatakan final pada 15 Desember 2026.
+
+* **Sumber desain:** canvas desain RupiKu di claude.ai (privat, minta pemiliknya untuk membagikan). Salinan papannya ada di `docs/design/boards/`. Papan yang dipakai adalah papan berakhiran F; pemetaan layar ke papan ada di spec implementasi bagian 6.4.
+* **Latar:** `Background.svg` (hitam #181818 dengan cahaya biru di bagian atas). Judul di area atas yang terang memakai teks gelap.
+* **Warna utama:** #FFFFFF, kuning #F9C23C, biru muda #0177E6, biru tua #19183B, hitam #181818 (lihat `Color Palette.png`).
+* **Token:** spasi kelipatan 4, radius 8/12/16/24/32 + pill, tinggi kontrol 52, ikon 16/20/24, skala teks 12–36. Daftar lengkap di papan Spesifikasi dan spec bagian 6.1.
+* **Ikon kategori:** PNG 3D di folder `icon/` (satu per kategori, plus maskot login dan chatbot). `laundry.png` tidak dipakai karena kategori Laundry sudah dihapus.
+* **Komponen bersama:**
+
+| Komponen | Dipakai di |
+| ----- | ----- |
+| `CategoryTileGrid` (kartu persegi 4 kolom) | Pilih kategori transaksi, bajet, langganan; filter riwayat |
+| `AmountKeypadSheet` (nominal + keypad kalkulator) | Pengeluaran, pemasukan, saldo aset, total langganan |
+| `FundSourcePicker` (kantong dikelompokkan per aset, termasuk Tak dialokasikan) | Sumber dana pengeluaran, bajet, langganan; kantong tujuan pemasukan |
+| `StepBottomSheet` (judul, tombol tutup, satu tombol utama) | Semua langkah 2 dan 3 |
+
+# **9\.  Teknis**
+
+| Hal | Keputusan |
+| ----- | ----- |
+| Platform | Android, Kotlin, Jetpack Compose, Material 3, minSdk 26 |
+| Package | `com.nucleus.rupiku` |
+| Arsitektur | MVVM, UiState + StateFlow, Repository pattern, alur data satu arah, DI manual (`AppContainer`) |
+| Data | Room untuk aset, kantong, transaksi, bajet, langganan, dan riwayat chat; DataStore (`UserPreferencesRepository`) untuk kuota chat, streak, pengaturan notifikasi, dan persetujuan |
+| Kategori | Enum di kode (16 kategori tetap), bukan tabel |
+| Uang dan tanggal | `Long` Rupiah tanpa desimal; `LocalDate` disimpan sebagai teks `yyyy-MM-dd` |
+| Login | Firebase Authentication dengan Google lewat Credential Manager |
+| AI | Gemini lewat Firebase AI Logic dengan `responseSchema` JSON. Tidak memakai Retrofit karena tidak ada server sendiri |
+| Latar belakang | WorkManager hanya untuk notifikasi bajet dan pengingat pukul 20.00. Status tagihan dihitung saat layar dibuka |
+| Permission | INTERNET, CAMERA, POST_NOTIFICATIONS. Pilih dari galeri memakai Photo Picker tanpa izin tambahan |
+
+Syarat OOP dari lembar kerja PAB yang harus ada di kode:
+
+* Interface `FinanceAssistant` dengan implementasi `GeminiFinanceAssistant` dan `OfflineFinanceAssistant`.
+* Abstract class `BudgetPeriod` dengan subclass `WeeklyPeriod`, `MonthlyPeriod`, dan `YearlyPeriod`.
+* Repository interface (`AssetRepository`, `TransactionRepository`, `BudgetRepository`, `SubscriptionRepository`, `AuthRepository`) dengan implementasi `Room*Repository` dan `FirebaseAuthRepository`.
+* Unit test minimal `BudgetCalculatorTest`.
+
+# **10\.  Panduan Tim**
+
+### **10.1  Dokumen proyek**
+
+Semua path relatif terhadap root repo `RupiKu/`. Instruksi untuk AI agent dan anggota baru ada di `AGENTS.md`. Jika ada yang bertentangan, urutan yang berlaku: `DECISIONS.md` > PRD ini > lembar kerja PAB > spec implementasi.
+
+| Dokumen | Lokasi | Isi |
+| ----- | ----- | ----- |
+| Keputusan tim | `docs/DECISIONS.md` | Keputusan yang menggantikan aturan lama di PRD, beserta alasannya |
+| PRD | `docs/PRD.md` | Dokumen ini |
+| Lembar kerja PAB | `docs/PAB Final Project - Nucleus.docx` | Lembar kerja yang sudah terisi: OOP, daftar periksa, use case, wireframe, flowchart, class diagram, ERD, route, permission |
+| Spec implementasi | `docs/superpowers/specs/2026-12-15-rupiku-android-design.md` | Struktur kode, tabel Room, aturan saldo, token, langkah setup Firebase, fase, dan pengujian |
+| Rencana Fase 1 | `docs/superpowers/plans/2026-12-15-fase-1-ui.md` | Task demi task untuk membangun semua layar dengan data contoh |
+| Papan desain | `docs/design/boards/` | Salinan papan canvas (HTML) |
+| Aset gambar | `../Background.svg`, `../Color Palette.png`, `../icon/` (di luar repo) | Latar, palet warna, ikon kategori, dan maskot |
+
+### **10.2  Status per 15 Desember 2026**
+
+| Bagian | Status |
+| ----- | ----- |
+| PRD dan keputusan tim | Selesai (v2.7) |
+| Desain UI | Final |
+| Lembar kerja PAB | Terisi. Nama, NIM, peran anggota, dan tautan repository masih perlu diisi |
+| Kode aplikasi | Belum dimulai. `RupiKu/` masih template Compose dengan package `com.example.rupiku`; package diganti ke `com.nucleus.rupiku` di Task 1 rencana Fase 1 |
+| Firebase | Belum disiapkan. Wajib siap sebelum Fase 3 (langkahnya di spec bagian 7.1) |
+
+### **10.3  Urutan pengerjaan**
+
+Kode dibangun per lapisan, dimulai dari UI. Setiap fase selesai jika build debug dan test fase itu lulus.
+
+| Fase | Isi |
+| :---: | ----- |
+| 1 | UI: tema, token, 4 komponen bersama, NavHost 13 route, semua layar dengan data contoh, domain dasar (`Category`, `BudgetPeriod`, `BudgetCalculator`) |
+| 2 | Database: entity, DAO, `RupiKuDatabase`, `UserPreferencesRepository` |
+| 3 | Logika dan repository: aturan saldo, semua repository, login Firebase, Tanya RupiKu |
+| 4 | ViewModel: layar disambungkan ke data asli, kamera, ekspor dan hapus data |
+| 5 | Sistem: notifikasi, worker, streak dan badge, animasi |
+
+Tenggat pengumpulan: 30 Desember 2026.
+
+# **Revision History**
+
+| Version | Date | Author | Changes |
+| :---: | ----- | ----- | ----- |
+| v0.1 | 13 Des 2026 | Team | Draf awal PRD hasil brainstorming (format bebas) |
+| v1.0 | 14 Des 2026 | Team | Disusun ulang mengikuti template PRD |
+| v1.1 | 14 Des 2026 | Team | Fitur patungan dan utang-piutang dihapus; In Scope mengikuti worksheet PAB |
+| v2.0 | 14 Des 2026 | Team | Konsep diubah: login Google, aset dan kantong, bajet per kategori dengan mode harian, langganan, serta laporan mingguan dan bulanan. Uang bulanan, Cadangan, tipe kategori, dan target tabungan dihapus |
+| v2.1 | 14 Des 2026 | Team | Sumber dana bajet opsional dan mengisi kantong otomatis; value hanya dengan sumber dana; nominal aset dihitung dari kantong; pindah dana boleh antar aset; ubah atau hapus yang membuat saldo minus ditolak; status langganan memakai bulan pembayaran terakhir; Laporan menjadi tab di Aktivitas; kategori bawaan Langganan dan Lainnya |
+| v2.2 | 14 Des 2026 | Team | Langganan menjadi tagihan: total, periode bulanan atau tahunan, jatuh tempo, kategori, dan sumber dana; kartu tagihan di Beranda pada H-3; detail tagihan di bagian atas Aktivitas |
+| v2.3 | 14 Des 2026 | Team | Kantong opsional: aset menyimpan saldonya sendiri, jumlah kantong tidak boleh melebihi saldo aset, dan sisanya berstatus Tak dialokasikan |
+| v2.4 | 15 Des 2026 | Team | Kategori pengeluaran menjadi 16 kategori tetap yang tidak bisa ditambah, diubah, atau dihapus |
+| v2.5 | 15 Des 2026 | Team | Mencatat transaksi bertahap: pilih kategori, pop-up nominal dengan keypad kalkulator, lalu pop-up sumber dana |
+| v2.6 | 15 Des 2026 | Team | Menambah bajet bertahap: pilih kategori, lalu pop-up isian sumber dana, batas, periode, Ulangi, dan Mode harian |
+| v2.7 | 15 Des 2026 | Team | Tambah aset dan langganan bertahap (FR-003, FR-015, alur 6.1). Bagian baru Part 3: route dan alur bertahap, desain UI final, keputusan teknis, daftar dokumen, status, dan urutan fase untuk anggota tim |
+

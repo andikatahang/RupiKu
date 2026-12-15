@@ -1,0 +1,95 @@
+# Keputusan Desain RupiKu
+
+Keputusan tim Nucleus. Poin 2–5, 8, dan 9 sudah masuk ke PRD v2.7. Poin 1 (penempatan layar), 6 (penyimpanan), 7 (package), dan 10 (komponen bersama) dirangkum di Part 3 PRD v2.7; rinciannya tetap di sini. Jika bertentangan dengan PRD, dokumen ini yang berlaku.
+
+Tanggal: 14 Desember 2026
+
+## 1. Route dan layar
+
+Daftar route PAB tidak diubah. Layar yang belum punya route ditempatkan sebagai berikut:
+
+| Fitur | Ditempatkan di |
+| ----- | ----- |
+| Laporan mingguan/bulanan dan badge (FR-019, FR-023) | Tab di `activity?tab={tab}` |
+| Persetujuan usia 18+ dan penggunaan data (FR-002) | Bagian dari `login` |
+| Pindah dana (FR-005) | Jenis ketiga di `transaction_form`, setelah Pengeluaran dan Pemasukan |
+| Pengaturan notifikasi (FR-020) | `more` |
+
+## 2. Bajet dan sumber dana
+
+- Sumber dana (kantong) pada bajet bersifat **opsional**.
+- Batas bajet dalam Rupiah selalu bisa dipakai. Batas dalam bentuk **value hanya bisa dipakai jika sumber dana dipilih**, karena value dihitung dari saldo kantong tersebut.
+- Jika bajet punya sumber dana, form pengeluaran kategori itu otomatis memakai kantong tersebut tanpa bertanya. Pengguna tetap bisa menggantinya di form, misalnya saat saldonya tidak cukup.
+- Jika bajet tidak punya sumber dana, atau kategorinya belum punya bajet, pengguna memilih kantong setiap kali mencatat.
+- Pemasukan selalu meminta kantong tujuan.
+- Pemakaian bajet menghitung **semua** pengeluaran kategori itu dalam periodenya, dari kantong mana pun.
+
+## 3. Ubah atau hapus transaksi
+
+Ubah atau hapus transaksi (termasuk pindah dana) yang membuat saldo kantong mana pun menjadi minus akan ditolak, dan sistem menampilkan pesan yang menjelaskan alasannya.
+
+## 4. Aset, kantong opsional, dan pindah dana
+
+Menggantikan aturan sebelumnya bahwa nominal aset dihitung dari kantong.
+
+- Aset menyimpan saldonya sendiri. Kantong bersifat **opsional**, jadi aset boleh tidak punya kantong sama sekali.
+- Jumlah saldo semua kantong tidak boleh melebihi saldo aset. Sisanya berstatus **Tak dialokasikan**. Contoh: BCA Rp5.000.000 dengan kantong Utama Rp500.000, maka Rp4.500.000 Tak dialokasikan.
+- Pengeluaran, pemasukan, dan pindah dana memakai sebuah kantong atau bagian Tak dialokasikan dari sebuah aset. Keduanya tidak boleh minus.
+- Atur kantong mengubah pembagian di dalam satu aset tanpa mencatat transaksi. Menghapus kantong mengembalikan saldonya ke Tak dialokasikan.
+- Sumber dana bajet boleh berupa kantong atau bagian Tak dialokasikan sebuah aset.
+- Pindah dana boleh antar aset, misalnya dari BCA Utama ke GoPay Utama. Pindah dana tetap tidak dihitung sebagai pengeluaran atau pemasukan.
+
+## 5. Langganan sebagai tagihan
+
+Menggantikan aturan `paidMonth` sebelumnya.
+
+- Input langganan: nama, total tagihan, periode tagihan (Bulanan atau Tahunan), jatuh tempo, kategori, dan sumber dana pembayaran (kantong). Nama dipakai sebagai headline tagihan.
+- Status disimpan sebagai `nextDueDate` (format `yyyy-MM-dd`). Membayar tagihan mencatat pengeluaran dengan kategori langganan itu dari sumber dananya, lalu memajukan `nextDueDate` satu bulan atau satu tahun. Jatuh tempo tanggal 29–31 bergeser ke tanggal terakhir pada bulan yang lebih pendek.
+- Beranda menampilkan satu kartu tagihan hanya jika ada tagihan yang jatuh tempo dalam 3 hari (H-3) atau sudah lewat. Isinya hanya nama tagihan dan totalnya.
+- Detail tagihan yang belum dibayar (jatuh tempo bulan ini atau sudah lewat) ada di kartu paling atas layar Aktivitas, lengkap dengan jatuh tempo, sumber dana, dan tombol Bayar.
+- Daftar semua langganan dan form tambah langganan tetap di `subscription`, yang dibuka dari Aktivitas atau Lainnya.
+- Status dihitung saat layar dibuka, jadi tidak perlu worker. WorkManager hanya dipakai untuk notifikasi bajet (FR-032) dan pengingat mencatat (FR-033).
+
+## 6. Penyimpanan per repository
+
+| Data | Tempat |
+| ----- | ----- |
+| Kategori (FR-012) | Daftar tetap di kode (enum), bukan data pengguna; transaksi dan bajet menyimpan kunci kategorinya |
+| Kuota chat harian (FR-018) | `UserPreferencesRepository` (DataStore) |
+| Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) |
+| Riwayat chat | Room, tabel `CHAT_MESSAGES` di ERD, lewat repository chat, supaya ikut diekspor (FR-021) |
+
+## 7. Package
+
+Nama package: `com.nucleus.rupiku`.
+
+## 8. Kategori tetap
+
+Kategori pengeluaran **tetap** dan tidak bisa ditambah, diubah, atau dihapus pengguna. Daftarnya (16):
+
+Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa & Internet, Sewa, Kebutuhan Pribadi, Langganan, Pendidikan, Keluarga, Hadiah, Lainnya.
+
+- Route `category` tetap ada karena termasuk daftar route PAB, tetapi isinya hanya daftar kategori beserta pengeluaran bulan ini, tanpa tombol tambah, ubah, atau hapus.
+- Pilihan kategori ditampilkan sebagai kartu persegi dalam grid 4 kolom, dengan Lainnya di posisi terakhir.
+
+## 9. Alur catat pengeluaran dan pemasukan
+
+- Pengeluaran dicatat bertahap: (1) pilih kategori dari daftar semua 16 kategori, (2) pop-up nominal, tanggal, dan catatan, (3) pop-up pilih sumber dana, lalu Simpan.
+- Nominal diisi dengan keypad kalkulator di dalam aplikasi (angka, 000, +, −, hapus). Catatan memakai keyboard Android bawaan. Tombol kamera di pop-up nominal untuk foto struk (FR-009).
+- Pop-up sumber dana memilih otomatis sumber dana bajet kategori itu jika ada (FR-006). Kantong yang saldonya tidak cukup tidak bisa dipilih, dan tersedia tombol Pindah dana dulu (FR-008).
+- Pemasukan tidak punya kategori (FR-007), jadi langsung ke keypad nominal lalu pop-up kantong tujuan.
+- Pindah dana tetap memakai form satu layar.
+- Menambah aset juga bertahap: (1) pilih sumber dari parent card Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai (kartu tunggal tanpa child card); tinggi parent card mengikuti jumlah baris child card; (2) pop-up nama aset dan saldo dengan keypad kalkulator, dan aset langsung tersimpan saat Simpan aset ditekan; (3) pop-up bagi ke kantong yang bisa dilewati, sisa saldo berstatus Tak dialokasikan.
+- Menambah bajet memakai pola yang sama: (1) pilih kategori dari daftar semua kategori, dengan kategori yang sudah punya bajet aktif ditandai dan membuka detail bajetnya, lalu (2) pop-up isian berisi sumber dana (opsional, dipilih dari kantong per aset), batas Rupiah atau Value, periode, Ulangi, dan Mode harian.
+- Menambah langganan juga bertahap: (1) pilih kategori, (2) pop-up nama tagihan, total tagihan dengan keypad kalkulator, periode, dan jatuh tempo, (3) pop-up sumber dana pembayaran, lalu Simpan langganan.
+
+## 10. Komponen bersama untuk implementasi
+
+Alur tambah transaksi, pemasukan, aset, bajet, dan langganan memakai komponen yang sama supaya bisa dibuat sekali di Compose lalu dipakai ulang:
+
+| Komponen | Dipakai di |
+| ----- | ----- |
+| `CategoryTileGrid`: kartu persegi 4 kolom (ikon 28, label 12, jarak 10), dengan status terpilih dan tanda centang opsional | Pilih kategori transaksi, bajet, langganan; filter riwayat (jenis, kategori, kantong) |
+| `AmountKeypadSheet`: kotak nominal + keypad kalkulator (angka, 000, +, −, hapus, satu tombol fungsi: tanggal atau C) | Nominal pengeluaran dan pemasukan, saldo aset, total tagihan langganan |
+| `FundSourcePicker`: kantong dikelompokkan per aset, pilihan per kantong termasuk Tak dialokasikan, kantong yang saldonya kurang dinonaktifkan | Sumber dana pengeluaran, kantong tujuan pemasukan, sumber dana bajet, sumber dana langganan |
+| `StepBottomSheet`: lembar bawah dengan judul, tombol tutup, dan satu tombol utama | Semua langkah 2 dan 3 di atas |

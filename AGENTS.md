@@ -1,0 +1,51 @@
+# AGENTS.md — RupiKu
+
+Instruksi untuk AI coding agent (Claude, Codex, Gemini, Cursor, dll.) dan anggota tim NUCLEUS yang melanjutkan proyek ini.
+
+## Proyek
+
+RupiKu adalah aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kantong, bajet per kategori dengan jatah harian, tagihan langganan, dan chatbot Tanya RupiKu (Gemini). Tugas besar mata kuliah PAB, tenggat **30 Desember 2026**.
+
+## Baca dulu, sesuai urutan
+
+| # | Dokumen | Lokasi |
+| - | ----- | ----- |
+| 1 | Keputusan tim | `docs/DECISIONS.md` |
+| 2 | PRD v2.7 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
+| 3 | Lembar kerja PAB yang sudah terisi | `docs/PAB Final Project - Nucleus.docx` |
+| 4 | Spec implementasi | `docs/superpowers/specs/2026-12-15-rupiku-android-design.md` |
+| 5 | Rencana fase yang sedang dikerjakan | `docs/superpowers/plans/` |
+| 6 | Papan desain (HTML) | `docs/design/boards/` (papan berakhiran `F`) |
+
+Jika ada yang bertentangan, yang berlaku: **DECISIONS.md > PRD > lembar kerja > spec > rencana**. Jangan memutuskan sendiri; tanyakan ke tim jika semuanya tidak membahasnya.
+
+Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folder induk `PABFinalProject/`, di luar repo. Di Fase 1 Task 1 ikon disalin ke `res/`.
+
+## Aturan wajib
+
+- **Package** `com.nucleus.rupiku`, minSdk 26, Kotlin + Jetpack Compose + Material 3.
+- **Nama class harus sama persis dengan lembar kerja**, karena dinilai: `FinanceAssistant`, `GeminiFinanceAssistant`, `OfflineFinanceAssistant`, `BudgetPeriod` (+ `WeeklyPeriod`, `MonthlyPeriod`, `YearlyPeriod`), `BudgetCalculator`, `RupiKuNavHost`, `RupiKuDatabase`, `UserPreferencesRepository`, repository `Asset/Transaction/Budget/Subscription/Chat/AuthRepository` dengan implementasi `Room*Repository` dan `FirebaseAuthRepository`, test `BudgetCalculatorTest`. Jika perlu mengganti nama, perbarui lembar kerja juga.
+- **13 route** persis seperti tabel route di spec bagian 6.3. Langkah 2 dan 3 setiap alur adalah bottom sheet di route yang sama, bukan route baru.
+- **Kategori** adalah enum 16 kategori tetap (DECISIONS §8). Laundry sudah dihapus; `laundry.png` di folder ikon tidak dipakai.
+- **Komponen bersama** (`CategoryTileGrid`, `AmountKeypadSheet`, `FundSourcePicker`, `StepBottomSheet`) dibuat sekali dan dipakai ulang; jangan membuat versi kedua per layar.
+- **Saldo** tidak boleh minus di mana pun. Pindah dana bukan pengeluaran maupun pemasukan. Uang disimpan sebagai `Long` Rupiah.
+- **Privasi:** ke Gemini hanya dikirim ringkasan angka, tanpa nama aset, catatan, atau email (FR-034).
+- **Desain:** ikuti papan canvas. Canvas desain di claude.ai hanya dibaca; jangan dipublikasikan ulang atau diubah.
+- **Di luar cakupan:** backup/sinkronisasi (FR-024), multi-akun, integrasi API bank. Jangan ditambahkan.
+
+## Cara kerja
+
+- Kerjakan **per fase** sesuai spec bagian 11. Satu fase selesai jika build debug lulus, test fase itu lulus, dan hasilnya di-commit. **Berhenti dan minta pemilik proyek mengecek** sebelum mulai fase berikutnya.
+- Sebelum memulai fase yang belum punya rencana di `docs/superpowers/plans/`, tulis rencananya dulu di folder itu (format sama dengan rencana Fase 1) dan minta persetujuan.
+- Logika domain ditulis dengan TDD (JUnit). Target cakupan 80% untuk paket `domain`, `ai` (selain Gemini), dan `data`.
+- **Firebase** (`google-services.json`, login Google, AI Logic) disiapkan pemilik proyek sendiri sebelum Fase 3 (spec bagian 7.1). Jangan membuat project Firebase atau memasukkan kunci apa pun. `google-services.json` tidak boleh di-commit.
+- Commit memakai format `<type>: <deskripsi>` (feat, fix, refactor, docs, test, chore).
+- Teks di UI berbahasa Indonesia, sama seperti papan desain.
+
+## Status (15 Desember 2026)
+
+- Selesai: PRD, keputusan tim, desain UI final, lembar kerja terisi, spec, rencana Fase 1.
+- Belum: kode aplikasi (masih template Compose, package `com.example.rupiku`), rencana Fase 2–5, setup Firebase.
+- Langkah berikutnya: jalankan `docs/superpowers/plans/2026-12-15-fase-1-ui.md` mulai Task 1.
+
+Perbarui bagian Status ini setiap kali sebuah fase selesai.
