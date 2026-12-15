@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -295,15 +296,20 @@ private fun PayBillSheet(state: ActivityUiState, paying: BillUi, onEvent: (Activ
                         style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
                         color = RupiKuColors.Ink,
                     )
-                    Text(
-                        "Ganti",
-                        style = RupiKuText.LabelStrong14,
-                        color = RupiKuColors.BlueLight,
-                        modifier = Modifier
+                    Box(
+                        Modifier
+                            .defaultMinSize(minWidth = RupiKuTokens.Size.MinTouch, minHeight = RupiKuTokens.Size.MinTouch)
                             .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-                            .clickable(role = Role.Button) { onEvent(ActivityEvent.PaySourceClicked) }
-                            .padding(horizontal = RupiKuTokens.Space.Xs, vertical = RupiKuTokens.Space.Xs),
-                    )
+                            .clickable(role = Role.Button) { onEvent(ActivityEvent.PaySourceClicked) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "Ganti",
+                            style = RupiKuText.LabelStrong14,
+                            color = RupiKuColors.BlueLight,
+                            modifier = Modifier.padding(horizontal = RupiKuTokens.Space.Xs),
+                        )
+                    }
                 }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
