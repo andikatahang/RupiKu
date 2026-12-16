@@ -35,16 +35,25 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
 object SharedTransitionKeys {
     const val WHITE_PANEL = "rupiku_white_panel"
+    const val INTRO_CARD_YELLOW = "rupiku_intro_card_yellow"
+    const val INTRO_CARD_BLUE = "rupiku_intro_card_blue"
+    const val INTRO_CARD_NAVY = "rupiku_intro_card_navy"
 }
 
 const val SHARED_PANEL_DURATION_MS = 380
+const val INTRO_SHARED_DURATION_MS = 640
 
 val SharedPanelBoundsTransform = BoundsTransform { _, _ ->
     tween(durationMillis = SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing)
 }
 
+val IntroCardBoundsTransform = BoundsTransform { _, _ ->
+    tween(durationMillis = INTRO_SHARED_DURATION_MS, easing = FastOutSlowInEasing)
+}
+
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 val LocalAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
+val LocalIntroVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
 @Composable
 fun ProvideAnimatedVisibilityScope(

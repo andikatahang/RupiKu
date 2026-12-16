@@ -1,5 +1,8 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
+
 package com.nucleus.rupiku.ui.login
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,6 +59,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.nucleus.rupiku.R
 import com.nucleus.rupiku.ui.components.IconCircle
+import com.nucleus.rupiku.ui.components.IntroCardBoundsTransform
+import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
+import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
@@ -182,24 +188,52 @@ private fun FeatureGlassChip(icon: ImageVector, label: String) {
     }
 }
 
-/** Dua kartu miring (kuning, biru) di belakang kartu total aset. */
+/** Dua kartu miring (kuning, biru) di belakang kartu total aset, terhubung Shared Element dari Intro. */
 @Composable
 private fun AssetCardStack() {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+    val sharedScope = LocalSharedTransitionScope.current
+    val introScope = LocalIntroVisibilityScope.current
+
+    @Composable
+    fun Modifier.introShared(key: String): Modifier =
+        if (sharedScope != null && introScope != null) {
+            with(sharedScope) {
+                sharedElement(
+                    sharedContentState = rememberSharedContentState(key = key),
+                    animatedVisibilityScope = introScope,
+                    boundsTransform = IntroCardBoundsTransform,
+                )
+            }
+        } else {
+            this
+        }
+
     Box(Modifier.size(RupiKuTokens.Login.CardStackWidth, RupiKuTokens.Login.CardStackHeight)) {
         Box(
-            Modifier.offset(x = RupiKuTokens.Login.BackCardInset).size(RupiKuTokens.Login.CardStackWidth - RupiKuTokens.Login.BackCardInset * 2, RupiKuTokens.Login.CardHeight)
-                .rotate(-7f).clip(shape).background(RupiKuColors.Yellow),
+            Modifier
+                .offset(x = RupiKuTokens.Login.BackCardInset)
+                .size(RupiKuTokens.Login.CardStackWidth - RupiKuTokens.Login.BackCardInset * 2, RupiKuTokens.Login.CardHeight)
+                .introShared(SharedTransitionKeys.INTRO_CARD_YELLOW)
+                .rotate(-7f)
+                .clip(shape)
+                .background(RupiKuColors.Yellow),
         )
         Box(
-            Modifier.offset(x = RupiKuTokens.Space.Lg, y = RupiKuTokens.Space.Xxxl).size(RupiKuTokens.Login.CardStackWidth - RupiKuTokens.Space.Lg * 2, RupiKuTokens.Login.CardHeight)
-                .rotate(4f).clip(shape).background(RupiKuColors.BlueLight),
+            Modifier
+                .offset(x = RupiKuTokens.Space.Lg, y = RupiKuTokens.Space.Xxxl)
+                .size(RupiKuTokens.Login.CardStackWidth - RupiKuTokens.Space.Lg * 2, RupiKuTokens.Login.CardHeight)
+                .introShared(SharedTransitionKeys.INTRO_CARD_BLUE)
+                .rotate(4f)
+                .clip(shape)
+                .background(RupiKuColors.BlueLight),
         )
         Column(
             Modifier
                 .offset(y = RupiKuTokens.Login.FrontCardOffsetY)
                 .fillMaxWidth()
                 .height(RupiKuTokens.Login.FrontCardHeight)
+                .introShared(SharedTransitionKeys.INTRO_CARD_NAVY)
                 .clip(shape)
                 .background(RupiKuColors.BlueDark)
                 .border(1.dp, RupiKuColors.White.copy(alpha = 0.16f), shape)

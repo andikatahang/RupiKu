@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.more
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -9,9 +10,11 @@ import com.nucleus.rupiku.ui.category.CategoryScreen
 import com.nucleus.rupiku.ui.category.CategoryUiState
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.ui.sample.SampleSessionStore
 
 fun NavGraphBuilder.moreDestination(navController: NavController) {
     composable(Routes.MORE) {
+        val context = LocalContext.current
         val (state, dispatch) = rememberSampleState({ MoreUiState(user = SampleData.user) }, MoreUiState::reduce)
         ProvideAnimatedVisibilityScope(this) {
             MoreScreen(state, onEvent = { event ->
@@ -20,8 +23,11 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
                     MoreEvent.SubscriptionClicked -> navController.navigate(Routes.SUBSCRIPTION)
                     MoreEvent.CategoryClicked -> navController.navigate(Routes.CATEGORY)
                     // Fase 1: keluar dan hapus data kembali ke login; data sungguhan di Fase 4.
-                    MoreEvent.LogoutClicked, MoreEvent.DeleteConfirmed -> navController.navigate(Routes.LOGIN) {
-                        popUpTo(0) { inclusive = true }
+                    MoreEvent.LogoutClicked, MoreEvent.DeleteConfirmed -> {
+                        SampleSessionStore.setLoggedIn(context, false)
+                        navController.navigate(Routes.LOGIN) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                     else -> dispatch(event)
                 }
