@@ -70,28 +70,30 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
             },
             BudgetFormUiState::reduce,
         )
-        BudgetFormScreen(state, onEvent = { event ->
-            when {
-                event == BudgetFormEvent.Back -> navController.popBackStack()
-                event == BudgetFormEvent.SaveClicked && state.canSave -> {
-                    val category = state.category ?: return@BudgetFormScreen
-                    val limit = state.limitAmount ?: return@BudgetFormScreen
-                    SampleBudgetStore.save(
-                        editingId = state.editingId,
-                        name = state.name,
-                        category = category,
-                        limit = limit,
-                        period = state.period,
-                        repeat = state.repeat,
-                        source = state.source,
-                        dailyMode = state.dailyMode,
-                        today = state.today,
-                    )
-                    navController.popBackStack()
+        ProvideAnimatedVisibilityScope(this) {
+            BudgetFormScreen(state, onEvent = { event ->
+                when {
+                    event == BudgetFormEvent.Back -> navController.popBackStack()
+                    event == BudgetFormEvent.SaveClicked && state.canSave -> {
+                        val category = state.category ?: return@BudgetFormScreen
+                        val limit = state.limitAmount ?: return@BudgetFormScreen
+                        SampleBudgetStore.save(
+                            editingId = state.editingId,
+                            name = state.name,
+                            category = category,
+                            limit = limit,
+                            period = state.period,
+                            repeat = state.repeat,
+                            source = state.source,
+                            dailyMode = state.dailyMode,
+                            today = state.today,
+                        )
+                        navController.popBackStack()
+                    }
+                    else -> dispatch(event)
                 }
-                else -> dispatch(event)
-            }
-        })
+            })
+        }
     }
 }
 

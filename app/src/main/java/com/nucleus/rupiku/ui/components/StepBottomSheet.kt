@@ -1,5 +1,8 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,8 +87,8 @@ fun StepBottomSheet(
 
     val maxBodyHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp - 16.dp
     val hasFooter = primaryLabel != null || secondary != null
-    val headerVertical = if (compact) 6.dp else RupiKuTokens.Space.Md
-    val handleTop = if (compact) RupiKuTokens.Space.Sm else RupiKuTokens.Space.Md
+    val headerVertical = 8.dp
+    val handleTop = 10.dp
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -107,7 +110,13 @@ fun StepBottomSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = maxBodyHeight),
+                .heightIn(max = maxBodyHeight)
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                ),
         ) {
             Row(
                 Modifier

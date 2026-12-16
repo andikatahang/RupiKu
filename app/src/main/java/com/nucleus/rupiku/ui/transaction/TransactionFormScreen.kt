@@ -1,5 +1,16 @@
 package com.nucleus.rupiku.ui.transaction
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,7 +93,6 @@ fun TransactionFormScreen(
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
 
     val isIncomeInput = !state.isEditing && state.type == TransactionType.INCOME
-    val isTransferInput = !state.isEditing && state.type == TransactionType.TRANSFER
     val primaryLabel = when {
         isIncomeInput -> "Selesai"
         state.type == TransactionType.TRANSFER -> if (state.isEditing) "Simpan perubahan" else "Pindahkan"
@@ -95,35 +105,57 @@ fun TransactionFormScreen(
     } else {
         { onEvent(TransactionFormEvent.SaveClicked) }
     }
-    val bodySpacing = if (isIncomeInput || isTransferInput) 10.dp else RupiKuTokens.Space.Lg
 
     HeaderSheetLayout(
         modifier = modifier,
         header = { TransactionFormHeader(state, onEvent) },
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Column(
-                Modifier
+        Column(
+            Modifier
+                .fillMaxSize()
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                ),
+        ) {
+            AnimatedContent(
+                targetState = state.type,
+                modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = RupiKuTokens.Space.Screen,
-                        end = RupiKuTokens.Space.Screen,
-                        top = RupiKuTokens.Space.Xxl,
-                        bottom = RupiKuTokens.Space.Md,
-                    )
-                    .then(if (primaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
-                verticalArrangement = Arrangement.spacedBy(bodySpacing),
-            ) {
-                when {
-                    isTransferInput -> TransferKeypadBody(state, dateLabel, onEvent)
-                    state.type == TransactionType.TRANSFER -> EditTransferBody(state, onEvent)
-                    state.isEditing -> EditTransactionBody(state, onEvent)
-                    state.type == TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
-                    state.type == TransactionType.INCOME -> IncomeBody(state, dateLabel, onEvent)
+                    .weight(1f),
+                transitionSpec = {
+                    val forward = targetState.ordinal > initialState.ordinal
+                    val slide = tween<androidx.compose.ui.unit.IntOffset>(240, easing = FastOutSlowInEasing)
+                    val fade = tween<Float>(200)
+                    (slideInHorizontally(slide) { if (forward) it / 4 else -it / 4 } + fadeIn(fade)) togetherWith
+                        (slideOutHorizontally(slide) { if (forward) -it / 4 else it / 4 } + fadeOut(fade))
+                },
+                label = "transaction_type_body",
+            ) { type ->
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = RupiKuTokens.Space.Screen,
+                            end = RupiKuTokens.Space.Screen,
+                            top = RupiKuTokens.Space.Xxl,
+                            bottom = RupiKuTokens.Space.Md,
+                        )
+                        .then(if (primaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
+                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                ) {
+                    when {
+                        !state.isEditing && type == TransactionType.TRANSFER -> TransferKeypadBody(state, dateLabel, onEvent)
+                        type == TransactionType.TRANSFER -> EditTransferBody(state, onEvent)
+                        state.isEditing -> EditTransactionBody(state, onEvent)
+                        type == TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
+                        type == TransactionType.INCOME -> IncomeBody(state, dateLabel, onEvent)
+                    }
+                    if (primaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
                 }
-                if (primaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
             }
             if (primaryLabel != null) {
                 Box(
@@ -315,7 +347,7 @@ private fun TransferKeypadBody(
         onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
         placeholder = "Catatan (opsional)",
         trailingIcon = Icons.Rounded.Edit,
-        height = 42.dp,
+        height = 44.dp,
     )
     AmountKeypad(
         onKey = { onEvent(TransactionFormEvent.KeypadPressed(it)) },

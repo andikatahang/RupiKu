@@ -7,6 +7,7 @@ import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.transactionIdArg
+import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -35,18 +36,20 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
             },
             TransactionFormUiState::reduce,
         )
-        TransactionFormScreen(
-            state = state,
-            today = SampleData.today,
-            onEvent = { event ->
-                when {
-                    event == TransactionFormEvent.Back -> navController.popBackStack()
-                    // Fase 1: simpan dan hapus hanya kembali; penyimpanan di Fase 4.
-                    event == TransactionFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
-                    event == TransactionFormEvent.DeleteClicked -> navController.popBackStack()
-                    else -> dispatch(event)
-                }
-            },
-        )
+        ProvideAnimatedVisibilityScope(this) {
+            TransactionFormScreen(
+                state = state,
+                today = SampleData.today,
+                onEvent = { event ->
+                    when {
+                        event == TransactionFormEvent.Back -> navController.popBackStack()
+                        // Fase 1: simpan dan hapus hanya kembali; penyimpanan di Fase 4.
+                        event == TransactionFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
+                        event == TransactionFormEvent.DeleteClicked -> navController.popBackStack()
+                        else -> dispatch(event)
+                    }
+                },
+            )
+        }
     }
 }
