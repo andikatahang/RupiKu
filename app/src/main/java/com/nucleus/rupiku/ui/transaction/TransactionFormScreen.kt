@@ -1,15 +1,12 @@
 package com.nucleus.rupiku.ui.transaction
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,52 +89,45 @@ fun TransactionFormScreen(
     modifier: Modifier = Modifier,
 ) {
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
-
-    val isIncomeInput = !state.isEditing && state.type == TransactionType.INCOME
-    val primaryLabel = when {
-        isIncomeInput -> "Selesai"
-        state.type == TransactionType.TRANSFER -> if (state.isEditing) "Simpan perubahan" else "Pindahkan"
-        state.isEditing -> "Simpan perubahan"
-        else -> null
-    }
-    val primaryEnabled = if (isIncomeInput) state.amountValue > 0 else state.canSave
-    val onPrimary: () -> Unit = if (isIncomeInput) {
-        { onEvent(TransactionFormEvent.AmountDone) }
-    } else {
-        { onEvent(TransactionFormEvent.SaveClicked) }
-    }
+    val slideOffsetPx = with(LocalDensity.current) { 18.dp.roundToPx() }
 
     HeaderSheetLayout(
         modifier = modifier,
         header = { TransactionFormHeader(state, onEvent) },
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .animateContentSize(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ),
-        ) {
-            AnimatedContent(
-                targetState = state.type,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val slide = tween<androidx.compose.ui.unit.IntOffset>(240, easing = FastOutSlowInEasing)
-                    val fade = tween<Float>(200)
-                    (slideInHorizontally(slide) { if (forward) it / 4 else -it / 4 } + fadeIn(fade)) togetherWith
-                        (slideOutHorizontally(slide) { if (forward) -it / 4 else it / 4 } + fadeOut(fade))
-                },
-                label = "transaction_type_body",
-            ) { type ->
+        AnimatedContent(
+            targetState = state.type,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                val forward = targetState.ordinal > initialState.ordinal
+                val enter = fadeIn(tween(durationMillis = 190, delayMillis = 55, easing = FastOutSlowInEasing)) +
+                    slideInHorizontally(tween(durationMillis = 220, delayMillis = 55, easing = FastOutSlowInEasing)) {
+                        if (forward) slideOffsetPx else -slideOffsetPx
+                    }
+                val exit = fadeOut(tween(durationMillis = 110))
+                (enter togetherWith exit).using(SizeTransform(clip = false))
+            },
+            label = "transaction_type_body",
+        ) { type ->
+            val isIncomeTab = !state.isEditing && type == TransactionType.INCOME
+            val tabPrimaryLabel = when {
+                isIncomeTab -> "Selesai"
+                type == TransactionType.TRANSFER -> if (state.isEditing) "Simpan perubahan" else "Pindahkan"
+                state.isEditing -> "Simpan perubahan"
+                else -> null
+            }
+            val tabPrimaryEnabled = if (isIncomeTab) state.amountValue > 0 else state.canSave
+            val tabOnPrimary: () -> Unit = if (isIncomeTab) {
+                { onEvent(TransactionFormEvent.AmountDone) }
+            } else {
+                { onEvent(TransactionFormEvent.SaveClicked) }
+            }
+
+            Column(Modifier.fillMaxSize()) {
                 Column(
                     Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(
                             start = RupiKuTokens.Space.Screen,
@@ -144,7 +135,7 @@ fun TransactionFormScreen(
                             top = RupiKuTokens.Space.Xxl,
                             bottom = RupiKuTokens.Space.Md,
                         )
-                        .then(if (primaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
+                        .then(if (tabPrimaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
                     verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                 ) {
                     when {
@@ -154,22 +145,22 @@ fun TransactionFormScreen(
                         type == TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
                         type == TransactionType.INCOME -> IncomeBody(state, dateLabel, onEvent)
                     }
-                    if (primaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                    if (tabPrimaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
                 }
-            }
-            if (primaryLabel != null) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(
-                            start = RupiKuTokens.Space.Screen,
-                            end = RupiKuTokens.Space.Screen,
-                            top = RupiKuTokens.Space.Sm,
-                            bottom = RupiKuTokens.Space.Md,
-                        ),
-                ) {
-                    PrimaryButton(text = primaryLabel, onClick = onPrimary, enabled = primaryEnabled)
+                if (tabPrimaryLabel != null) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(
+                                start = RupiKuTokens.Space.Screen,
+                                end = RupiKuTokens.Space.Screen,
+                                top = RupiKuTokens.Space.Sm,
+                                bottom = RupiKuTokens.Space.Md,
+                            ),
+                    ) {
+                        PrimaryButton(text = tabPrimaryLabel, onClick = tabOnPrimary, enabled = tabPrimaryEnabled)
+                    }
                 }
             }
         }
