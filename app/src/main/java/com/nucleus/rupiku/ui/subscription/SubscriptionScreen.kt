@@ -1,6 +1,12 @@
 package com.nucleus.rupiku.ui.subscription
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,9 +80,21 @@ fun SubscriptionScreen(
     val form = state.form
     // Back sistem keluar dari form dulu, sama seperti tombol Kembali.
     BackHandler(enabled = form != null) { onEvent(SubscriptionEvent.Back) }
-    SubscriptionListView(state = state, onEvent = onEvent, modifier = modifier)
-    if (form != null) {
-        SubscriptionFormModal(state = state, form = form, onEvent = onEvent)
+
+    AnimatedContent(
+        targetState = form != null,
+        modifier = modifier,
+        transitionSpec = {
+            fadeIn(tween(240, easing = FastOutSlowInEasing)) togetherWith
+                fadeOut(tween(180, easing = FastOutSlowInEasing))
+        },
+        label = "subscription_page_switch",
+    ) { inForm ->
+        if (inForm && form != null) {
+            SubscriptionFormPage(state = state, form = form, onEvent = onEvent)
+        } else {
+            SubscriptionListView(state = state, onEvent = onEvent)
+        }
     }
 }
 
@@ -212,20 +230,39 @@ private fun SubscriptionBillRow(bill: BillUi, today: LocalDate, assets: List<Ass
 }
 
 @Composable
-private fun SubscriptionFormModal(
+private fun SubscriptionFormPage(
     state: SubscriptionUiState,
     form: SubscriptionForm,
     onEvent: (SubscriptionEvent) -> Unit,
 ) {
-    StepBottomSheet(
-        title = "Langganan baru",
-        onClose = { onEvent(SubscriptionEvent.Back) },
+    HeaderSheetLayout(
+        sharedSheetKey = null,
+        header = {
+            TopBar(
+                title = "Langganan baru",
+                onBack = { onEvent(SubscriptionEvent.Back) },
+            )
+        },
     ) {
-        FieldLabel("Pilih kategori")
-        CategoryTileGrid(
-            onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
-            isSelected = { it == form.category },
-        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = RupiKuTokens.Space.Screen,
+                    end = RupiKuTokens.Space.Screen,
+                    top = RupiKuTokens.Space.Xxl,
+                    bottom = RupiKuTokens.Space.Xxl,
+                )
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+        ) {
+            FieldLabel("Pilih kategori")
+            CategoryTileGrid(
+                onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
+                isSelected = { it == form.category },
+            )
+        }
     }
 
     val category = form.category
@@ -271,6 +308,7 @@ private fun SubscriptionDetailsSheet(
                     onValueChange = { onEvent(SubscriptionEvent.NameChanged(it)) },
                     placeholder = "Contoh: Netflix",
                     trailingIcon = Icons.Rounded.Edit,
+                    height = 44.dp,
                 )
             }
         },

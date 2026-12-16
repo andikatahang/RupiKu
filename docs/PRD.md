@@ -325,7 +325,7 @@ Semua alur tambah memakai pola yang sama supaya komponennya cukup dibuat sekali:
 | Pindah dana | Halaman penuh: baris Dari ⇄ Ke (tukar cepat) + nominal & keypad langsung, lalu Pindahkan | \- | \- |
 | Aset | Pilih sumber (kartu Bank, Dompet digital, Tunai) | Pop-up nama dan saldo; aset tersimpan lalu langsung membuka Detail aset (`Tambah kantong` di halaman itu) | \- |
 | Bajet | Pop-up pilih kategori di layar Budget (multi-bajet per kategori) | Halaman penuh `budget_form`: nama bajet, sumber dana (pop-up opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
-| Langganan | Pilih kategori | Pop-up nama, total (keypad kalkulator), periode, jatuh tempo | Pop-up sumber dana, lalu Simpan langganan |
+| Langganan | Halaman penuh: pilih kategori | Pop-up nama, total (keypad kalkulator), periode, jatuh tempo | Pop-up sumber dana, lalu Simpan langganan |
 
 # **8\.  Desain UI**
 
