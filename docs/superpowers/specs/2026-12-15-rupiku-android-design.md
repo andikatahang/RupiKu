@@ -133,7 +133,7 @@ Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badg
 
 - Radius: 8 (segmented item, checkbox), 12 (tombol, field, sel kategori), 16 (baris pilihan, catatan), 24 (kartu, dialog, navigasi), 32 (lembar putih dan bottom sheet, sudut atas), pill, lingkaran.
 - Spasi: 4, 8, 12, 16, 20 (margin layar), 24, 32.
-- Ukuran: kontrol 52; tombol ikon 44 (header, tanpa latar putih untuk back & aksi atas) / 36 (tutup sheet); ikon daftar 40 / 48; avatar 48; toggle 48×28; checkbox 24; progress 8; navigasi bawah 64 melayang 16 dari sisi dan 8 dari bawah, FAB 54.
+- Ukuran: kontrol 52; tombol ikon 44 (header, tanpa latar putih untuk back & aksi atas) / 36 (tutup sheet); ikon daftar 40 / 48; avatar 48; toggle 48×28; checkbox 24; progress 8; navigasi bawah 72 melayang 16 dari sisi dan 12 dari bawah, FAB 56.
 - Interaksi UI: ripple effect dinonaktifkan global di `RupiKuTheme`; `SegmentedControl` memakai indikator geser spring; daftar data memakai efek scroll `FadeUp`; deck kartu aset di Beranda memakai gestur Snap siklik (tinggi seragam `172dp`, maks 2 kantong tampil di kartu); hide/un-hide total saldo memakai efek Morph kontinu.
 - Tipografi Plus Jakarta Sans: 36/28/24/20/18 Bold, 16 SemiBold, 15, 14, 13, 12.
 - Warna: #181818 (latar, tombol, teks), #FFFFFF (lembar), #66665F (sekunder), #ECECE8 (garis), #F4F4F2 (catatan), #EFEFEC (segmented), #F9C23C, #0177E6, #19183B, status #1B6B40 / #9A5B00 / #B3261E.
