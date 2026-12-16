@@ -44,11 +44,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.OutlineButton
-import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.ToggleRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
@@ -277,10 +277,10 @@ private fun DeleteAllDialog(onEvent: (MoreEvent) -> Unit) {
                 style = RupiKuText.Body15,
                 color = RupiKuColors.Secondary,
             )
-            PrimaryButton(
+            DangerButton(
                 text = "Hapus semua data",
                 onClick = { onEvent(MoreEvent.DeleteConfirmed) },
-                containerColor = RupiKuColors.Error,
+                filled = true,
             )
             OutlineButton(
                 text = "Ekspor data dulu",

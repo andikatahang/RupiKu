@@ -51,6 +51,7 @@ import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PillButton
+import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.ChatMessageUi
@@ -90,6 +91,7 @@ fun AssistantScreen(
                     PillButton(
                         text = state.quotaLabel,
                         onClick = null,
+                        style = PillStyle.Glass,
                         height = RupiKuTokens.Size.PillSmall,
                     )
                 },
@@ -263,13 +265,11 @@ private fun AssistantMessageBubble(
                         text = "Catat pembelian",
                         onClick = { onEvent(AssistantEvent.RecordPurchaseClicked) },
                         height = RupiKuTokens.Size.PillSmall,
-                        modifier = Modifier.border(1.dp, RupiKuColors.TileBorder, CircleShape),
                     )
                     PillButton(
                         text = "Pindah dana dulu",
                         onClick = { onEvent(AssistantEvent.TransferFirstClicked) },
                         height = RupiKuTokens.Size.PillSmall,
-                        modifier = Modifier.border(1.dp, RupiKuColors.TileBorder, CircleShape),
                     )
                 }
             }

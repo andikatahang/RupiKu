@@ -73,7 +73,12 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
                 Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Lg),
                 horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md, Alignment.CenterHorizontally),
             ) {
-                PillButton("Pindah dana", { onEvent(AssetDetailEvent.TransferClicked) }, icon = Icons.Rounded.SwapHoriz)
+                PillButton(
+                    "Pindah dana",
+                    { onEvent(AssetDetailEvent.TransferClicked) },
+                    icon = Icons.Rounded.SwapHoriz,
+                    style = PillStyle.Glass,
+                )
                 PillButton(
                     if (asset.pockets.isEmpty()) "Tambah kantong" else "Atur kantong",
                     { onEvent(AssetDetailEvent.EditPocketsClicked) },

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
@@ -165,14 +166,11 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                 }
             }
 
-            TextButton(
+            DangerButton(
+                text = "Hapus bajet",
+                icon = Icons.Rounded.Delete,
                 onClick = { onEvent(BudgetDetailEvent.DeleteClicked) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.MinTouch),
-            ) {
-                Icon(Icons.Rounded.Delete, contentDescription = null, tint = RupiKuColors.Error, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(RupiKuTokens.Space.Sm))
-                Text("Hapus bajet", style = RupiKuText.Button16, color = RupiKuColors.Error)
-            }
+            )
 
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }

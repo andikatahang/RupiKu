@@ -238,17 +238,17 @@ private fun SignInSheet(
     state.errorMessage?.let { NoticeBox(it, color = RupiKuColors.Error) }
     Button(
         onClick = { onEvent(LoginEvent.SignInClicked) },
-        modifier = Modifier.fillMaxWidth().height(RupiKuTokens.Size.Control),
+        modifier = Modifier.fillMaxWidth().height(50.dp),
         enabled = !state.isSigningIn,
-        shape = RoundedCornerShape(RupiKuTokens.Radius.Md),
-        border = BorderStroke(1.dp, RupiKuColors.Line),
+        shape = CircleShape,
+        border = BorderStroke(1.2.dp, RupiKuColors.Disabled),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 6.dp,
-            pressedElevation = 2.dp,
+            defaultElevation = 2.dp,
+            pressedElevation = 0.dp,
             disabledElevation = 0.dp,
         ),
         colors = ButtonDefaults.buttonColors(
-            containerColor = RupiKuColors.IconBg,
+            containerColor = RupiKuColors.White,
             contentColor = RupiKuColors.Ink,
             disabledContainerColor = RupiKuColors.Disabled,
             disabledContentColor = RupiKuColors.Placeholder,

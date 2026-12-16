@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -33,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+
+private val ButtonHeight = 50.dp
 
 /** Tombol ikon bulat. Area sentuh selalu minimal 44 dp walaupun lingkarannya 36. */
 @Composable
@@ -59,6 +60,7 @@ fun CircleIconButton(
     }
 }
 
+/** Tombol utama kapsul penuh (Full Pill System) untuk aksi utama semua layar & pop-up. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -73,9 +75,14 @@ fun PrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(RupiKuTokens.Size.Control),
+        modifier = modifier.fillMaxWidth().height(ButtonHeight),
         enabled = enabled,
-        shape = RoundedCornerShape(RupiKuTokens.Radius.Md),
+        shape = CircleShape,
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 2.dp,
+            pressedElevation = 0.dp,
+            disabledElevation = 0.dp,
+        ),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (muted) RupiKuColors.Disabled else containerColor,
             contentColor = if (muted) RupiKuColors.Placeholder else RupiKuColors.White,
@@ -85,36 +92,65 @@ fun PrimaryButton(
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(RupiKuTokens.Space.Md))
+            Spacer(Modifier.width(RupiKuTokens.Space.Sm))
         }
         Text(text, style = RupiKuText.Button16)
         if (trailingIcon != null) {
-            Spacer(Modifier.width(RupiKuTokens.Space.Md))
+            Spacer(Modifier.width(RupiKuTokens.Space.Sm))
             Icon(trailingIcon, contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }
 }
 
+/** Tombol sekunder kapsul penuh dengan border abu lembut. */
 @Composable
 fun OutlineButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    borderColor: Color = RupiKuColors.Ink,
+    borderColor: Color = RupiKuColors.Disabled,
     leading: (@Composable () -> Unit)? = null,
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(RupiKuTokens.Size.Control),
+        modifier = modifier.fillMaxWidth().height(ButtonHeight),
         enabled = enabled,
-        shape = RoundedCornerShape(RupiKuTokens.Radius.Md),
-        border = BorderStroke(1.5.dp, borderColor),
+        shape = CircleShape,
+        border = BorderStroke(1.2.dp, borderColor),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = RupiKuColors.White, contentColor = RupiKuColors.Ink),
     ) {
         if (leading != null) {
             leading()
-            Spacer(Modifier.width(RupiKuTokens.Space.Md))
+            Spacer(Modifier.width(RupiKuTokens.Space.Sm))
+        }
+        Text(text, style = RupiKuText.Button16)
+    }
+}
+
+/** Tombol aksi hapus/berisiko kapsul penuh (lembut tint merah atau merah solid untuk konfirmasi). */
+@Composable
+fun DangerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    filled: Boolean = false,
+    icon: ImageVector? = null,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(ButtonHeight),
+        shape = CircleShape,
+        border = if (filled) null else BorderStroke(1.dp, RupiKuColors.Error.copy(alpha = 0.14f)),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (filled) RupiKuColors.Error else RupiKuColors.ErrorTint,
+            contentColor = if (filled) RupiKuColors.White else RupiKuColors.Error,
+        ),
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(RupiKuTokens.Space.Sm))
         }
         Text(text, style = RupiKuText.Button16)
     }
@@ -122,6 +158,7 @@ fun OutlineButton(
 
 enum class PillStyle { Light, Glass }
 
+/** Tombol aksi ringkas kapsul penuh: tonal abu lembut di panel putih atau kaca buram di header biru. */
 @Composable
 fun PillButton(
     text: String,
@@ -133,7 +170,9 @@ fun PillButton(
     height: Dp = RupiKuTokens.Size.Pill,
 ) {
     val glass = style == PillStyle.Glass
-    val content = if (glass) RupiKuColors.HeaderText else RupiKuColors.Ink
+    val content = if (glass) RupiKuColors.BlueDark else RupiKuColors.Ink
+    val backgroundColor = if (glass) Color.White.copy(alpha = 0.46f) else RupiKuColors.Note
+    val borderColor = if (glass) Color.White.copy(alpha = 0.78f) else RupiKuColors.TileBorder
     // Area sentuh minimal MinTouch (44 dp); pil visual tetap [height] dan berada di tengah.
     Box(
         modifier
@@ -146,15 +185,15 @@ fun PillButton(
             Modifier
                 .height(height)
                 .clip(CircleShape)
-                .background(if (glass) RupiKuColors.GlassFill else RupiKuColors.White)
-                .then(if (glass) Modifier.border(1.dp, RupiKuColors.GlassBorder, CircleShape) else Modifier)
+                .background(backgroundColor)
+                .border(1.dp, borderColor, CircleShape)
                 .padding(horizontal = RupiKuTokens.Space.Lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
         ) {
             when {
                 leading != null -> leading()
-                icon != null -> Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+                icon != null -> Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
             }
             Text(text, style = RupiKuText.LabelStrong14, color = content)
         }

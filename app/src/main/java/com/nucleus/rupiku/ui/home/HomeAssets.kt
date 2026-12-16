@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.AssetUi
@@ -208,19 +209,12 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
 
 @Composable
 internal fun AddAssetPill(onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = RupiKuTokens.Size.MinTouch).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier
-                .height(RupiKuTokens.Size.PillSmall)
-                .dashedBorder(RupiKuTokens.Size.PillSmall / 2, 1.dp)
-                .padding(horizontal = RupiKuTokens.Space.Lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-        ) {
-            Icon(Icons.Rounded.Add, null, tint = RupiKuColors.Ink, modifier = Modifier.size(RupiKuTokens.Space.Lg))
-            Text("Tambah", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
-        }
-    }
+    PillButton(
+        text = "Tambah",
+        onClick = onClick,
+        icon = Icons.Rounded.Add,
+        height = RupiKuTokens.Size.PillSmall,
+    )
 }
 
 internal fun AssetSource.cardColor(): Color = when (this) {
