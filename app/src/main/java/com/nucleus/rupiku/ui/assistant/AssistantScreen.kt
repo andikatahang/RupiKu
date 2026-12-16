@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,8 +27,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DoneAll
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -40,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -413,7 +409,7 @@ private fun AssistantInputBar(
         // Inline Send button inside the input field
         Box(
             Modifier
-                .size(34.dp)
+                .size(36.dp)
                 .clip(CircleShape)
                 .background(if (canSend) RupiKuColors.BlueLight else RupiKuColors.Disabled)
                 .clickable(enabled = canSend, role = Role.Button, onClickLabel = "Kirim pesan") {
@@ -428,47 +424,6 @@ private fun AssistantInputBar(
                 modifier = Modifier.size(18.dp),
             )
         }
-
-        Box(
-            Modifier
-                .padding(horizontal = 4.dp)
-                .width(1.dp)
-                .height(20.dp)
-                .background(RupiKuColors.ChatDivider),
-        )
-
-        ComposerActionIcon(
-            icon = Icons.Rounded.PhotoCamera,
-            contentDescription = "Kirim foto atau struk",
-            onClick = { onEvent(AssistantEvent.CameraClicked) },
-        )
-        ComposerActionIcon(
-            icon = Icons.Rounded.Mic,
-            contentDescription = "Tanya dengan suara",
-            onClick = { onEvent(AssistantEvent.VoiceClicked) },
-        )
-    }
-}
-
-@Composable
-private fun ComposerActionIcon(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = contentDescription,
-            tint = RupiKuColors.NavInactive,
-            modifier = Modifier.size(21.dp),
-        )
     }
 }
 

@@ -23,8 +23,6 @@ sealed interface AssistantEvent {
     data object Back : AssistantEvent
     data class InputChanged(val text: String) : AssistantEvent
     data object SendClicked : AssistantEvent
-    data object CameraClicked : AssistantEvent
-    data object VoiceClicked : AssistantEvent
     data object RecordPurchaseClicked : AssistantEvent
     data object TransferFirstClicked : AssistantEvent
 }
@@ -33,6 +31,5 @@ fun AssistantUiState.reduce(event: AssistantEvent): AssistantUiState = when (eve
     is AssistantEvent.InputChanged -> copy(input = event.text)
     // Fase 1: kirim hanya mengosongkan kolom; jawaban sungguhan di Fase 4.
     AssistantEvent.SendClicked -> if (canSend) copy(input = "") else this
-    AssistantEvent.Back, AssistantEvent.CameraClicked, AssistantEvent.VoiceClicked,
-    AssistantEvent.RecordPurchaseClicked, AssistantEvent.TransferFirstClicked -> this
+    AssistantEvent.Back, AssistantEvent.RecordPurchaseClicked, AssistantEvent.TransferFirstClicked -> this
 }

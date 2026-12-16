@@ -102,7 +102,7 @@ object SampleData {
     val chat = listOf(
         ChatMessageUi(
             0, ChatRole.ASSISTANT,
-            "Halo! Mau konsultasi rencana pembelian hari ini? Kirim harga, foto barang, atau pakai suara juga bisa.",
+            "Halo! Mau konsultasi rencana pembelian hari ini? Tulis barang dan perkiraan harganya ya.",
             timeLabel = "09:32",
         ),
         ChatMessageUi(1, ChatRole.USER, "Aku pengen beli sepatu 800rb, oke ga?", timeLabel = "09:34"),
