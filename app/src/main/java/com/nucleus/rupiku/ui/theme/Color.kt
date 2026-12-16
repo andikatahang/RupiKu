@@ -51,5 +51,9 @@ object RupiKuColors {
     val GoogleBadgeBg = Color(0xFFF1F3F4)
     val SafeTint = Color(0xFFE8F3EC)
     val ErrorTint = Color(0xFFFCEDEC)
+    val ChatCanvas = Color(0xFFF4F6FA)
+    val ChatSimBg = Color(0xFFF3F7FD)
+    val ChatInputBg = Color(0xFFF2F4F8)
+    val ChatDivider = Color(0xFFD8DAE0)
     val Scrim = Color(0x800A0A0C)
 }

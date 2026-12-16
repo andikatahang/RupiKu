@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -41,6 +42,7 @@ fun HeaderSheetLayout(
     header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     sheetPadding: PaddingValues = PaddingValues(0.dp),
+    sheetColor: Color = RupiKuColors.White,
     sharedSheetKey: String? = SharedTransitionKeys.WHITE_PANEL,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
@@ -61,6 +63,7 @@ fun HeaderSheetLayout(
                 fillHeight = true,
                 contentModifier = Modifier.padding(sheetPadding),
                 verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+                containerColor = sheetColor,
                 topFadeHeight = 28.dp,
                 content = sheet,
             )

@@ -72,6 +72,7 @@ fun WhiteSheetPanel(
     ),
     contentModifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+    containerColor: Color = RupiKuColors.White,
     topFadeHeight: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -95,7 +96,7 @@ fun WhiteSheetPanel(
                             zIndexInOverlay = 0f,
                         )
                         .clip(sheetShape)
-                        .background(RupiKuColors.White),
+                        .background(containerColor),
                 )
                 Box(
                     modifier = sizeModifier
@@ -117,7 +118,7 @@ fun WhiteSheetPanel(
                         content = content,
                     )
                     if (topFadeHeight > 0.dp) {
-                        SheetTopFade(topFadeHeight, Modifier.align(Alignment.TopCenter))
+                        SheetTopFade(topFadeHeight, containerColor, Modifier.align(Alignment.TopCenter))
                     }
                 }
             }
@@ -125,7 +126,7 @@ fun WhiteSheetPanel(
             Box(
                 modifier = sizeModifier
                     .clip(sheetShape)
-                    .background(RupiKuColors.White),
+                    .background(containerColor),
             ) {
                 Column(
                     modifier = sizeModifier.then(contentModifier),
@@ -133,7 +134,7 @@ fun WhiteSheetPanel(
                     content = content,
                 )
                 if (topFadeHeight > 0.dp) {
-                    SheetTopFade(topFadeHeight, Modifier.align(Alignment.TopCenter))
+                    SheetTopFade(topFadeHeight, containerColor, Modifier.align(Alignment.TopCenter))
                 }
             }
         }
@@ -141,15 +142,15 @@ fun WhiteSheetPanel(
 }
 
 @Composable
-private fun SheetTopFade(height: Dp, modifier: Modifier = Modifier) {
+private fun SheetTopFade(height: Dp, color: Color, modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
             .background(
                 Brush.verticalGradient(
-                    0f to RupiKuColors.White,
-                    0.35f to RupiKuColors.White.copy(alpha = 0.88f),
+                    0f to color,
+                    0.35f to color.copy(alpha = 0.88f),
                     1f to Color.Transparent,
                 ),
             ),

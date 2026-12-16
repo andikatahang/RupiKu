@@ -100,7 +100,12 @@ object SampleData {
     val streak = StreakUi(days = 5, earned = setOf(3))
 
     val chat = listOf(
-        ChatMessageUi(1, ChatRole.USER, "Aku pengen beli sepatu 800rb, oke ga?"),
+        ChatMessageUi(
+            0, ChatRole.ASSISTANT,
+            "Halo! Mau konsultasi rencana pembelian hari ini? Kirim harga, foto barang, atau pakai suara juga bisa.",
+            timeLabel = "09:32",
+        ),
+        ChatMessageUi(1, ChatRole.USER, "Aku pengen beli sepatu 800rb, oke ga?", timeLabel = "09:34"),
         ChatMessageUi(
             2, ChatRole.ASSISTANT, "",
             simulation = listOf(
@@ -111,6 +116,7 @@ object SampleData {
             decision = "Bisa, tapi berisiko",
             reasons = "Setelah beli, BCA Utama tinggal Rp1.175.000. Dikurangi Spotify Rp35.000, sisa Rp1.140.000 untuk 18 hari, sekitar Rp63.333 per hari.",
             alternatives = "Tunggu sepatu diskon, atau pakai Tabungan Rp500.000 ditambah Rp300.000 dari Utama.",
+            timeLabel = "09:34",
         ),
     )
 
