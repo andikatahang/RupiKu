@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,42 +74,41 @@ fun RupiKuNavHost(debugRoute: String? = null) {
                         if (isIntro) {
                             AppIntroScreen(onFinished = { showingIntro = false })
                         } else {
-                            Box(Modifier.fillMaxSize()) {
-                                NavHost(
-                                    navController = navController,
-                                    startDestination = initialRoute,
-                                    enterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
-                                    exitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
-                                    popEnterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
-                                    popExitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
-                                ) {
-                                    loginDestination(navController)
-                                    homeDestination(navController)
-                                    addAssetDestination(navController)
-                                    assetDetailDestination(navController)
-                                    transactionFormDestination(navController)
-                                    activityDestination(navController)
-                                    budgetDestination(navController)
-                                    budgetFormDestination(navController)
-                                    budgetDetailDestination(navController)
-                                    subscriptionDestination(navController)
-                                    assistantDestination(navController)
-                                    moreDestination(navController)
-                                    categoryDestination(navController)
-                                }
-                                if (currentTab != null) {
-                                    RupiKuBottomBar(
-                                        current = currentTab,
-                                        onSelect = navController::navigateToTab,
-                                        onAdd = { navController.navigate(Routes.transactionForm()) },
-                                        modifier = Modifier.align(Alignment.BottomCenter),
-                                    )
-                                }
+                            NavHost(
+                                navController = navController,
+                                startDestination = initialRoute,
+                                enterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
+                                exitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
+                                popEnterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
+                                popExitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
+                            ) {
+                                loginDestination(navController)
+                                homeDestination(navController)
+                                addAssetDestination(navController)
+                                assetDetailDestination(navController)
+                                transactionFormDestination(navController)
+                                activityDestination(navController)
+                                budgetDestination(navController)
+                                budgetFormDestination(navController)
+                                budgetDetailDestination(navController)
+                                subscriptionDestination(navController)
+                                assistantDestination(navController)
+                                moreDestination(navController)
+                                categoryDestination(navController)
                             }
                         }
                     }
                 }
             }
+        }
+        // Diletakkan di luar SharedTransitionLayout supaya overlay WhiteSheetPanel tidak menutupi nav bar saat pindah tab.
+        if (!showingIntro && currentTab != null) {
+            RupiKuBottomBar(
+                current = currentTab,
+                onSelect = navController::navigateToTab,
+                onAdd = { navController.navigate(Routes.transactionForm()) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 
