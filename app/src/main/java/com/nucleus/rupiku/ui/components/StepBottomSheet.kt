@@ -144,7 +144,9 @@ fun StepBottomSheet(
                     titleActions?.invoke(this)
                     CircleIconButton(
                         Icons.Rounded.Close, "Tutup", dismissWithAnimation,
-                        size = RupiKuTokens.Size.CloseButton, containerColor = RupiKuColors.IconBg,
+                        size = RupiKuTokens.Size.CloseButton,
+                        containerColor = RupiKuColors.ErrorTint,
+                        contentColor = RupiKuColors.Error,
                     )
                 }
             }

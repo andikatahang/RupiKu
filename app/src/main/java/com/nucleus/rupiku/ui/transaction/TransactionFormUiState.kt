@@ -10,7 +10,11 @@ import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
 
 /** Lembar bawah yang sedang terbuka. CATEGORY hanya dipakai mode ubah. */
-enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY }
+enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, VOICE, CAMERA }
+
+enum class VoiceCaptureStage { LISTENING, PROCESSING, REVIEW }
+
+enum class CameraCaptureStage { CAPTURE, SCANNING, REVIEW }
 
 data class TransactionFormUiState(
     val date: LocalDate,
@@ -27,6 +31,9 @@ data class TransactionFormUiState(
     val source: FundSource? = null,
     val target: FundSource? = null,
     val datePickerOpen: Boolean = false,
+    val voiceStage: VoiceCaptureStage = VoiceCaptureStage.LISTENING,
+    val cameraStage: CameraCaptureStage = CameraCaptureStage.CAPTURE,
+    val voiceTranscript: String = "Beli kopi susu 28 ribu pakai GoPay",
     /** Nilai transaksi sebelum diubah (mode ubah); dipakai agar cek saldo menghitung efek aslinya. */
     val originalType: TransactionType? = null,
     val originalAmount: Long = 0,
@@ -83,6 +90,13 @@ sealed interface TransactionFormEvent {
     data class DatePicked(val date: LocalDate) : TransactionFormEvent
     data object DateDismissed : TransactionFormEvent
     data object ReceiptClicked : TransactionFormEvent
+    data object VoiceClicked : TransactionFormEvent
+    data object CameraClicked : TransactionFormEvent
+    data class VoiceStageChanged(val stage: VoiceCaptureStage) : TransactionFormEvent
+    data class CameraStageChanged(val stage: CameraCaptureStage) : TransactionFormEvent
+    data object ApplyVoiceDraftAndEdit : TransactionFormEvent
+    data object ApplyCameraDraftAndEdit : TransactionFormEvent
+    data object SaveSmartDraft : TransactionFormEvent
     data object AmountClicked : TransactionFormEvent
     data object AmountDone : TransactionFormEvent
     data object SourceClicked : TransactionFormEvent
@@ -118,6 +132,29 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.DateClicked -> copy(datePickerOpen = true)
     is TransactionFormEvent.DatePicked -> copy(date = event.date, datePickerOpen = false)
     TransactionFormEvent.DateDismissed -> copy(datePickerOpen = false)
+    TransactionFormEvent.VoiceClicked -> copy(sheet = TxSheet.VOICE, voiceStage = VoiceCaptureStage.LISTENING)
+    TransactionFormEvent.CameraClicked -> copy(sheet = TxSheet.CAMERA, cameraStage = CameraCaptureStage.CAPTURE)
+    is TransactionFormEvent.VoiceStageChanged -> copy(voiceStage = event.stage)
+    is TransactionFormEvent.CameraStageChanged -> copy(cameraStage = event.stage)
+    TransactionFormEvent.ApplyVoiceDraftAndEdit -> copy(
+        type = TransactionType.EXPENSE,
+        category = Category.MINUMAN,
+        amount = KeypadExpression.of(28_000L),
+        note = "Kopi susu",
+        source = assets.firstOrNull { it.name.contains("GoPay", ignoreCase = true) }
+            ?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) }
+            ?: budgetSources[Category.MINUMAN],
+        sheet = TxSheet.AMOUNT,
+    )
+    TransactionFormEvent.ApplyCameraDraftAndEdit -> copy(
+        type = TransactionType.EXPENSE,
+        category = Category.MINUMAN,
+        amount = KeypadExpression.of(32_000L),
+        note = "Kopi Kenangan",
+        receiptUri = "struk_17des.jpg",
+        source = budgetSources[Category.MINUMAN] ?: assets.firstOrNull()?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) },
+        sheet = TxSheet.AMOUNT,
+    )
     TransactionFormEvent.AmountClicked -> copy(sheet = TxSheet.AMOUNT)
     TransactionFormEvent.AmountDone -> when {
         amountValue <= 0 -> this
@@ -138,5 +175,5 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         sheet = if (sheet == TxSheet.SOURCE && !isEditing && type == TransactionType.EXPENSE) TxSheet.AMOUNT else null,
     )
     TransactionFormEvent.Back, TransactionFormEvent.ReceiptClicked,
-    TransactionFormEvent.SaveClicked, TransactionFormEvent.DeleteClicked -> this
+    TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteClicked -> this
 }

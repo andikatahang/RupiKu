@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
@@ -41,8 +42,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,6 +63,7 @@ import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
+import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.KeypadFunction
@@ -179,22 +185,44 @@ fun TransactionFormScreen(
 
 @Composable
 private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
-    TopBar(
-        title = if (state.isEditing) "Ubah transaksi" else "Catat transaksi",
-        onBack = { onEvent(TransactionFormEvent.Back) },
-        actions = if (state.isEditing) {
-            {
+    if (state.isEditing) {
+        TopBar(
+            title = "Ubah transaksi",
+            onBack = { onEvent(TransactionFormEvent.Back) },
+            actions = {
                 HeaderIconButton(
                     Icons.Rounded.Delete,
                     "Hapus transaksi",
                     { onEvent(TransactionFormEvent.DeleteClicked) },
                     iconSize = 24.dp,
                 )
-            }
-        } else {
-            null
-        },
-    )
+            },
+        )
+    } else {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+        ) {
+            HeaderBackButton(onClick = { onEvent(TransactionFormEvent.Back) })
+            Text(
+                "Catat transaksi",
+                style = RupiKuText.Title18,
+                color = RupiKuColors.HeaderText,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            GlassHeaderActionButton(
+                icon = Icons.Rounded.PhotoCamera,
+                contentDescription = "Foto atau pilih struk",
+                onClick = { onEvent(TransactionFormEvent.CameraClicked) },
+            )
+            GlassHeaderActionButton(
+                icon = Icons.Rounded.Mic,
+                contentDescription = "Catat dengan suara",
+                onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
+            )
+        }
+    }
     SegmentedControl(
         options = TransactionType.entries.map { it.label },
         selectedIndex = state.type.ordinal,
@@ -220,6 +248,37 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                 style = RupiKuText.Display28,
                 color = RupiKuColors.HeaderText,
                 modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GlassHeaderActionButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(RupiKuTokens.Size.MinTouch)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.45f))
+                .border(1.dp, Color.White.copy(alpha = 0.78f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = contentDescription,
+                tint = RupiKuColors.BlueDark,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

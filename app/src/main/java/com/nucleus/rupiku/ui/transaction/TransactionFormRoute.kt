@@ -45,6 +45,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                         event == TransactionFormEvent.Back -> navController.popBackStack()
                         // Fase 1: simpan dan hapus hanya kembali; penyimpanan di Fase 4.
                         event == TransactionFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
+                        event == TransactionFormEvent.SaveSmartDraft -> navController.popBackStack()
                         event == TransactionFormEvent.DeleteClicked -> navController.popBackStack()
                         else -> dispatch(event)
                     }
