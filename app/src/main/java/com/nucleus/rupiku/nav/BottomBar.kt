@@ -1,7 +1,9 @@
 package com.nucleus.rupiku.nav
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -9,11 +11,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -21,14 +27,20 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,16 +56,25 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Empat tab utama RupiKu dengan ikon duotone glassmorphism. */
 enum class BottomTab(val pattern: String, val route: String, val label: String) {
@@ -80,14 +101,44 @@ fun RupiKuBottomBar(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val latestOnSelect by rememberUpdatedState(onSelect)
+    val latestCurrent by rememberUpdatedState(current)
+
     val barShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+    val pillShape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
     val barBrush = Brush.verticalGradient(listOf(RupiKuColors.NavBarTop, RupiKuColors.NavBarBottom))
     val barBorderBrush = Brush.verticalGradient(listOf(RupiKuColors.NavBarBorderTop, RupiKuColors.NavBarBorderBottom))
+    val pillBackground = Brush.linearGradient(listOf(RupiKuColors.NavPillTop, RupiKuColors.NavPillBottom))
+    val pillBorder = Brush.verticalGradient(listOf(RupiKuColors.NavPillBorder, RupiKuColors.BlueLight.copy(alpha = 0.22f)))
     val fabBrush = Brush.linearGradient(
         colors = listOf(RupiKuColors.BlueDark.copy(alpha = 0.94f), RupiKuColors.BlueLight.copy(alpha = 0.88f)),
     )
     val fabBorderBrush = Brush.linearGradient(
         colors = listOf(Color.White.copy(alpha = 0.65f), RupiKuColors.GlowLight.copy(alpha = 0.32f)),
+    )
+
+    var isDragging by remember { mutableStateOf(false) }
+    var dragOverCenter by remember { mutableStateOf(false) }
+    var initializedWidthPx by remember { mutableFloatStateOf(0f) }
+    val pillCenterAnim = remember { Animatable(0f) }
+
+    val pillScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.07f else 1f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium),
+        label = "nav_pill_scale",
+    )
+    val fabOffsetY by animateDpAsState(
+        targetValue = if (dragOverCenter) (-18).dp else (-14).dp,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
+        label = "nav_fab_lift",
+    )
+    val fabScale by animateFloatAsState(
+        targetValue = if (dragOverCenter) 0.93f else 1f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
+        label = "nav_fab_scale",
     )
 
     Box(
@@ -98,7 +149,7 @@ fun RupiKuBottomBar(
             .height(RupiKuTokens.Size.NavBar),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
+        BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
                 .height(RupiKuTokens.Size.NavBar)
@@ -126,22 +177,137 @@ fun RupiKuBottomBar(
                         strokeWidth = 1.dp.toPx(),
                     )
                 }
-                .padding(horizontal = RupiKuTokens.Space.Sm)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = RupiKuTokens.Space.Sm),
         ) {
-            BottomTab.entries.forEachIndexed { index, tab ->
-                if (index == 2) Spacer(Modifier.width(RupiKuTokens.Size.Fab))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    TabItem(tab, selected = tab == current) { onSelect(tab) }
+            val innerWidthPx = with(density) { maxWidth.toPx() }
+            val fabGapPx = with(density) { RupiKuTokens.Size.Fab.toPx() }
+            val slotWidthPx = ((innerWidthPx - fabGapPx) / BottomTab.entries.size).coerceAtLeast(1f)
+            val pillWidthDp = (with(density) { slotWidthPx.toDp() } - 4.dp).coerceIn(48.dp, 68.dp)
+            val pillWidthPx = with(density) { pillWidthDp.toPx() }
+            val centerThresholdPx = with(density) { 42.dp.toPx() }
+
+            fun slotCenterPx(index: Int): Float = if (index < 2) {
+                slotWidthPx * index + slotWidthPx / 2f
+            } else {
+                slotWidthPx * index + fabGapPx + slotWidthPx / 2f
+            }
+
+            fun nearestTabFor(xPx: Float): BottomTab =
+                BottomTab.entries.minBy { tab -> abs(xPx - slotCenterPx(tab.ordinal)) }
+
+            val targetCenterPx = slotCenterPx(current.ordinal)
+
+            LaunchedEffect(current, isDragging, innerWidthPx) {
+                if (!isDragging && innerWidthPx > 0f) {
+                    if (initializedWidthPx != innerWidthPx) {
+                        initializedWidthPx = innerWidthPx
+                        pillCenterAnim.snapTo(targetCenterPx)
+                    } else {
+                        pillCenterAnim.animateTo(
+                            targetValue = targetCenterPx,
+                            animationSpec = spring(
+                                dampingRatio = 0.78f,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(innerWidthPx) {
+                        val minCenter = slotCenterPx(0)
+                        val maxCenter = slotCenterPx(BottomTab.entries.lastIndex)
+                        val midBar = innerWidthPx / 2f
+                        var pointerX = 0f
+                        var lastSelected = latestCurrent
+                        detectHorizontalDragGestures(
+                            onDragStart = { startOffset ->
+                                isDragging = true
+                                pointerX = startOffset.x.coerceIn(minCenter, maxCenter)
+                                lastSelected = latestCurrent
+                                dragOverCenter = abs(pointerX - midBar) < centerThresholdPx
+                                scope.launch { pillCenterAnim.snapTo(pointerX) }
+                                val target = nearestTabFor(pointerX)
+                                if (target != lastSelected) {
+                                    lastSelected = target
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    latestOnSelect(target)
+                                }
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                pointerX = (pointerX + dragAmount).coerceIn(minCenter, maxCenter)
+                                dragOverCenter = abs(pointerX - midBar) < centerThresholdPx
+                                scope.launch { pillCenterAnim.snapTo(pointerX) }
+                                val target = nearestTabFor(pointerX)
+                                if (target != lastSelected) {
+                                    lastSelected = target
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    latestOnSelect(target)
+                                }
+                            },
+                            onDragEnd = {
+                                isDragging = false
+                                dragOverCenter = false
+                            },
+                            onDragCancel = {
+                                isDragging = false
+                                dragOverCenter = false
+                            },
+                        )
+                    },
+            ) {
+                // Single shared liquid frosted glass pill that glides on both tap and drag
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .offset { IntOffset((pillCenterAnim.value - pillWidthPx / 2f).roundToInt(), 0) }
+                        .width(pillWidthDp)
+                        .fillMaxHeight()
+                        .padding(vertical = 8.dp)
+                        .graphicsLayer {
+                            scaleX = pillScale
+                            scaleY = pillScale
+                        }
+                        .shadow(
+                            elevation = if (isDragging) 10.dp else 3.dp,
+                            shape = pillShape,
+                            ambientColor = RupiKuColors.BlueLight.copy(alpha = 0.24f),
+                            spotColor = RupiKuColors.BlueLight.copy(alpha = 0.24f),
+                        )
+                        .clip(pillShape)
+                        .background(pillBackground)
+                        .border(1.dp, pillBorder, pillShape),
+                )
+
+                Row(
+                    Modifier
+                        .fillMaxSize()
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BottomTab.entries.forEachIndexed { index, tab ->
+                        if (index == 2) Spacer(Modifier.width(RupiKuTokens.Size.Fab))
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            TabItem(tab, selected = tab == current) { onSelect(tab) }
+                        }
+                    }
                 }
             }
         }
+
         Box(
             Modifier
-                .offset(y = (-14).dp)
+                .offset(y = fabOffsetY)
                 .size(RupiKuTokens.Size.Fab)
+                .graphicsLayer {
+                    scaleX = fabScale
+                    scaleY = fabScale
+                }
                 .shadow(
                     elevation = 16.dp,
                     shape = CircleShape,
@@ -199,35 +365,17 @@ private fun TabItem(tab: BottomTab, selected: Boolean, onClick: () -> Unit) {
         animationSpec = tween(180),
         label = "nav_tab_label_color",
     )
-    val pillShape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
-    val pillAlpha = activeProgress.coerceIn(0f, 1f)
-    val pillBackground = Brush.linearGradient(
-        colors = listOf(
-            RupiKuColors.NavPillTop.copy(alpha = RupiKuColors.NavPillTop.alpha * pillAlpha),
-            RupiKuColors.NavPillBottom.copy(alpha = RupiKuColors.NavPillBottom.alpha * pillAlpha),
-        ),
-    )
-    val pillBorder = Brush.verticalGradient(
-        colors = listOf(
-            RupiKuColors.NavPillBorder.copy(alpha = RupiKuColors.NavPillBorder.alpha * pillAlpha),
-            RupiKuColors.BlueLight.copy(alpha = 0.20f * pillAlpha),
-        ),
-    )
 
     Column(
         Modifier
             .fillMaxWidth()
-            .widthIn(max = 66.dp)
-            .padding(horizontal = 2.dp)
-            .clip(pillShape)
-            .background(pillBackground)
-            .border(1.dp, pillBorder, pillShape)
+            .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        GlassTabIcon(tab = tab, activeProgress = pillAlpha, modifier = Modifier.size(22.dp))
+        GlassTabIcon(tab = tab, activeProgress = activeProgress.coerceIn(0f, 1f), modifier = Modifier.size(22.dp))
         Text(
             tab.label,
             style = RupiKuText.Small12.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
