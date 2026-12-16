@@ -302,7 +302,7 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 | `home` | Beranda | Total aset (dengan efek Morph hide/un-hide), kartu jatah hari ini, tombol Tanya RupiKu, dan panel putih dengan switcher `Aset | Tagihan` (deck kartu aset interaktif Snap + daftar tagihan belum dibayar & aksi Bayar) |
 | `add_asset` | Tambah aset | 2 langkah: pilih sumber, pop-up nama & saldo, lalu langsung membuka `asset/{newAssetId}` |
 | `asset/{assetId}` | Detail aset | Kantong, Tak dialokasikan, transaksi aset, Pindah dana, Tambah/Atur kantong |
-| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Modal sheet menimpa layar sebelumnya: tab Pengeluaran, Pemasukan, Pindah dana, ikon pintasan Mic (suara) & Kamera (foto/galeri struk) di kiri tombol X merah cancel |
+| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Halaman penuh (`HeaderSheetLayout`, bukan modal) agar pop-up nominal/sumber dana/suara/kamera tidak bertumpuk: tab Pengeluaran, Pemasukan, Pindah dana (baris Dari ⇄ Ke + keypad langsung), serta pintasan ikon Mic & Kamera |
 | `activity?tab={tab}` | Aktivitas | Riwayat dengan dropdown Tahun/Bulan, quick filter ikon, ikon Laporan & Filter di panel putih; tampilan Laporan dengan badge streak (ikon + angka) di kanan atas |
 | `budget` | Budget | Half ring total bajet, kartu bajet aktif (bernama), daftar bajet selesai |
 | `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | Modal sheet 2 langkah: pilih kategori (multi-bajet per kategori), pop-up nama bajet & isian |
@@ -322,7 +322,7 @@ Semua alur tambah memakai pola yang sama supaya komponennya cukup dibuat sekali:
 | ----- | ----- | ----- | ----- |
 | Pengeluaran | Pilih kategori | Pop-up nominal (keypad kalkulator), tanggal, catatan, foto struk | Pop-up sumber dana, lalu Simpan |
 | Pemasukan | Pop-up nominal | Pop-up kantong tujuan | \- |
-| Pindah dana | Form satu layar | \- | \- |
+| Pindah dana | Halaman penuh: baris Dari ⇄ Ke (tukar cepat) + nominal & keypad langsung, lalu Pindahkan | \- | \- |
 | Aset | Pilih sumber (kartu Bank, Dompet digital, Tunai) | Pop-up nama dan saldo; aset tersimpan lalu langsung membuka Detail aset (`Tambah kantong` di halaman itu) | \- |
 | Bajet | Pilih kategori (satu kategori boleh memiliki beberapa bajet aktif) | Pop-up nama bajet, sumber dana (opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
 | Langganan | Pilih kategori | Pop-up nama, total (keypad kalkulator), periode, jatuh tempo | Pop-up sumber dana, lalu Simpan langganan |

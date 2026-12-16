@@ -2,24 +2,20 @@ package com.nucleus.rupiku.ui.transaction
 
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.dialog
+import androidx.navigation.compose.composable
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.transactionIdArg
-import com.nucleus.rupiku.ui.components.ClearDialogWindowDim
-import com.nucleus.rupiku.ui.components.ModalRouteDialogProperties
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
-    dialog(
+    composable(
         route = Routes.TRANSACTION_FORM,
         arguments = listOf(transactionIdArg()),
-        dialogProperties = ModalRouteDialogProperties,
     ) { entry ->
-        ClearDialogWindowDim()
         val id = entry.arguments?.getLong("transactionId")?.takeIf { it != Routes.NO_ID }
         val budgetSources = SampleBudgetStore.active.mapNotNull { b -> b.source?.let { b.category to it } }.toMap()
         val (state, dispatch) = rememberSampleState(
