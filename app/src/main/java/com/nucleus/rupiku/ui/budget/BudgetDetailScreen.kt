@@ -95,7 +95,10 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
         },
     ) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
             Column(Modifier.fillMaxWidth()) {

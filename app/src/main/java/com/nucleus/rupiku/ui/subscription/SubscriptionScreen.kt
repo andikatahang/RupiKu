@@ -130,7 +130,8 @@ private fun SubscriptionListView(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
             if (state.sortedBills.isEmpty()) {

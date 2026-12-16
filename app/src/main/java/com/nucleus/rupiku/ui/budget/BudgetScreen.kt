@@ -46,7 +46,6 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
     HeaderSheetLayout(
         modifier = modifier,
         header = { BudgetHeader(state, onEvent) },
-        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         LazyColumn(
@@ -54,7 +53,7 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
             contentPadding = PaddingValues(
                 start = RupiKuTokens.Space.Screen,
                 end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Xs,
+                top = RupiKuTokens.Space.Xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {

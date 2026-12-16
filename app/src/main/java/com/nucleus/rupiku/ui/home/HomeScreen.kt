@@ -104,14 +104,13 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
             Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
             AllowanceCard(state, onEvent)
         },
-        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xs),
+                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
         ) {
             Row(
                 Modifier.fillMaxWidth(),

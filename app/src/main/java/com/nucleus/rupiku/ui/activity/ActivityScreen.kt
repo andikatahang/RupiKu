@@ -85,7 +85,6 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
     HeaderSheetLayout(
         modifier = modifier,
         header = { ActivityHeader(state, onEvent) },
-        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         LazyColumn(
@@ -93,7 +92,7 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
             contentPadding = PaddingValues(
                 start = RupiKuTokens.Space.Screen,
                 end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Xs,
+                top = RupiKuTokens.Space.Xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {

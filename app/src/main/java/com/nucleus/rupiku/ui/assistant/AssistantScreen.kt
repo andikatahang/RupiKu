@@ -86,7 +86,10 @@ fun AssistantScreen(
         },
     ) {
         if (state.isOffline) {
-            NoticeBox("Sedang offline. Jawaban dibuat tanpa AI.")
+            NoticeBox(
+                "Sedang offline. Jawaban dibuat tanpa AI.",
+                modifier = Modifier.padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
+            )
         }
 
         LazyColumn(
@@ -95,7 +98,12 @@ fun AssistantScreen(
                 .weight(1f)
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-            contentPadding = PaddingValues(bottom = RupiKuTokens.Space.Sm),
+            contentPadding = PaddingValues(
+                start = RupiKuTokens.Space.Screen,
+                end = RupiKuTokens.Space.Screen,
+                top = if (state.isOffline) RupiKuTokens.Space.Sm else RupiKuTokens.Space.Xxl,
+                bottom = RupiKuTokens.Space.Sm,
+            ),
         ) {
             itemsIndexed(state.messages, key = { _, it -> it.id }) { index, message ->
                 Box(Modifier.fillMaxWidth().fadeUpReveal(index)) {
@@ -117,7 +125,7 @@ fun AssistantScreen(
                 .navigationBarsPadding()
                 .consumeWindowInsets(WindowInsets.navigationBars)
                 .imePadding()
-                .padding(bottom = RupiKuTokens.Space.Lg),
+                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, bottom = RupiKuTokens.Space.Lg),
         ) {
             if (state.quotaExhausted) {
                 QuotaExhaustedCard()

@@ -70,7 +70,6 @@ fun MoreScreen(
     HeaderSheetLayout(
         modifier = modifier,
         header = { MoreHeader(state) },
-        sheetPadding = PaddingValues(top = RupiKuTokens.Space.Screen),
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         Column(
@@ -80,7 +79,7 @@ fun MoreScreen(
                 .padding(
                     start = RupiKuTokens.Space.Screen,
                     end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Xs,
+                    top = RupiKuTokens.Space.Xxl,
                 ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {

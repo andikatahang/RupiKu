@@ -56,7 +56,8 @@ fun AddAssetScreen(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit, mod
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
             Text("Pilih sumber", style = RupiKuText.Title16, color = RupiKuColors.Ink)

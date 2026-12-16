@@ -17,13 +17,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
@@ -52,9 +58,8 @@ fun ProvideAnimatedVisibilityScope(
 }
 
 /**
- * Panel putih bersudut atas 32dp yang dapat bertransisi Shared Element antar-layar.
- * Latar putih memakai [SharedTransitionScope.sharedElement] agar tetap solid selama animasi,
- * sedangkan isinya memakai [SharedTransitionScope.sharedBounds] agar crossfade rapi di dalam batas panel.
+ * Panel putih bersudut atas 32dp yang dapat bertransisi Shared Element antar-layar,
+ * dilengkapi gradasi fade lembut di tepi atas agar konten yang di-scroll tidak terpotong tajam.
  */
 @Composable
 fun WhiteSheetPanel(
@@ -67,6 +72,7 @@ fun WhiteSheetPanel(
     ),
     contentModifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+    topFadeHeight: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetShape = shape
@@ -91,7 +97,7 @@ fun WhiteSheetPanel(
                         .clip(sheetShape)
                         .background(RupiKuColors.White),
                 )
-                Column(
+                Box(
                     modifier = sizeModifier
                         .sharedBounds(
                             sharedContentState = rememberSharedContentState(key = "${sharedKey}_content"),
@@ -103,20 +109,49 @@ fun WhiteSheetPanel(
                             clipInOverlayDuringTransition = OverlayClip(sheetShape),
                             zIndexInOverlay = 1f,
                         )
-                        .then(contentModifier),
+                        .clip(sheetShape),
+                ) {
+                    Column(
+                        modifier = sizeModifier.then(contentModifier),
+                        verticalArrangement = verticalArrangement,
+                        content = content,
+                    )
+                    if (topFadeHeight > 0.dp) {
+                        SheetTopFade(topFadeHeight, Modifier.align(Alignment.TopCenter))
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier = sizeModifier
+                    .clip(sheetShape)
+                    .background(RupiKuColors.White),
+            ) {
+                Column(
+                    modifier = sizeModifier.then(contentModifier),
                     verticalArrangement = verticalArrangement,
                     content = content,
                 )
+                if (topFadeHeight > 0.dp) {
+                    SheetTopFade(topFadeHeight, Modifier.align(Alignment.TopCenter))
+                }
             }
-        } else {
-            Column(
-                modifier = sizeModifier
-                    .clip(sheetShape)
-                    .background(RupiKuColors.White)
-                    .then(contentModifier),
-                verticalArrangement = verticalArrangement,
-                content = content,
-            )
         }
     }
+}
+
+@Composable
+private fun SheetTopFade(height: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(
+                Brush.verticalGradient(
+                    0f to RupiKuColors.White,
+                    0.35f to RupiKuColors.White.copy(alpha = 0.88f),
+                    1f to Color.Transparent,
+                ),
+            ),
+    )
 }
