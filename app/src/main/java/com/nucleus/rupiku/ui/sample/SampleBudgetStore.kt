@@ -13,6 +13,13 @@ import java.time.LocalDate
 object SampleBudgetStore {
     val active = mutableStateListOf<BudgetUi>().apply { addAll(SampleData.budgets) }
     val finished = mutableStateListOf<BudgetUi>().apply { addAll(SampleData.finishedBudgets) }
+    private var pendingCategory: Category? = null
+
+    fun selectCategoryForNew(category: Category) {
+        pendingCategory = category
+    }
+
+    fun consumePendingCategory(): Category? = pendingCategory.also { pendingCategory = null }
 
     fun find(id: Long?): BudgetUi? = (active + finished).firstOrNull { it.id == id }
 

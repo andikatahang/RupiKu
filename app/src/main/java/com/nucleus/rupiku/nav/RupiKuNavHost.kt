@@ -41,9 +41,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val currentRoute = entry?.destination?.route
-    val isModalFormRoute = currentRoute == Routes.BUDGET_FORM
-    val tabRoute = if (isModalFormRoute) navController.previousBackStackEntry?.destination?.route else currentRoute
-    val currentTab = BottomTab.entries.firstOrNull { it.pattern == tabRoute }
+    val currentTab = BottomTab.entries.firstOrNull { it.pattern == currentRoute }
 
     RupiKuBackground(Modifier.fillMaxSize()) {
         SharedTransitionLayout(Modifier.fillMaxSize()) {

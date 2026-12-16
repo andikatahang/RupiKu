@@ -4,12 +4,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.dialog
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.budgetIdArg
 import com.nucleus.rupiku.nav.rememberSampleState
-import com.nucleus.rupiku.ui.components.ClearDialogWindowDim
-import com.nucleus.rupiku.ui.components.ModalRouteDialogProperties
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleBudgetStore
@@ -28,7 +25,11 @@ fun NavGraphBuilder.budgetDestination(navController: NavController) {
         ProvideAnimatedVisibilityScope(this) {
             BudgetScreen(state, onEvent = { event ->
                 when (event) {
-                    BudgetEvent.AddClicked -> navController.navigate(Routes.budgetForm())
+                    is BudgetEvent.CategoryPicked -> {
+                        dispatch(event)
+                        SampleBudgetStore.selectCategoryForNew(event.category)
+                        navController.navigate(Routes.budgetForm())
+                    }
                     is BudgetEvent.BudgetClicked -> navController.navigate(Routes.budgetDetail(event.id))
                     else -> dispatch(event)
                 }
@@ -38,12 +39,10 @@ fun NavGraphBuilder.budgetDestination(navController: NavController) {
 }
 
 fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
-    dialog(
+    composable(
         route = Routes.BUDGET_FORM,
         arguments = listOf(budgetIdArg(optional = true)),
-        dialogProperties = ModalRouteDialogProperties,
     ) { entry ->
-        ClearDialogWindowDim()
         val editing = SampleBudgetStore.find(entry.arguments?.getLong("budgetId"))
         val (state, dispatch) = rememberSampleState(
             {
@@ -51,13 +50,23 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
                     today = SampleData.today,
                     assets = SampleAssetStore.assets.toList(),
                 )
-                editing?.let {
-                    base.copy(
-                        editingId = it.id, name = it.name, category = it.category, sheet = BudgetSheet.INPUT,
-                        source = it.source, rupiahInput = it.limit.toString(), period = it.period,
-                        repeat = it.repeat, dailyMode = it.dailyMode,
+                when {
+                    editing != null -> base.copy(
+                        editingId = editing.id,
+                        name = editing.name,
+                        category = editing.category,
+                        sheet = BudgetSheet.INPUT,
+                        source = editing.source,
+                        rupiahInput = editing.limit.toString(),
+                        period = editing.period,
+                        repeat = editing.repeat,
+                        dailyMode = editing.dailyMode,
                     )
-                } ?: base
+                    else -> {
+                        val pending = SampleBudgetStore.consumePendingCategory()
+                        if (pending != null) base.copy(category = pending, sheet = BudgetSheet.INPUT) else base
+                    }
+                }
             },
             BudgetFormUiState::reduce,
         )
@@ -80,8 +89,6 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
                     )
                     navController.popBackStack()
                 }
-                event == BudgetFormEvent.CloseSheet && state.sheet == BudgetSheet.INPUT && state.editingId != null ->
-                    navController.popBackStack()
                 else -> dispatch(event)
             }
         })

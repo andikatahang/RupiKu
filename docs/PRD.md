@@ -305,7 +305,7 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 | `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Halaman penuh (`HeaderSheetLayout`, bukan modal) agar pop-up nominal/sumber dana/suara/kamera tidak bertumpuk: tab Pengeluaran, Pemasukan, Pindah dana (baris Dari ⇄ Ke + keypad langsung), serta pintasan ikon Mic & Kamera |
 | `activity?tab={tab}` | Aktivitas | Riwayat dengan dropdown Tahun/Bulan, quick filter ikon, ikon Laporan & Filter di panel putih; tampilan Laporan dengan badge streak (ikon + angka) di kanan atas |
 | `budget` | Budget | Half ring total bajet, kartu bajet aktif (bernama), daftar bajet selesai |
-| `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | Modal sheet 2 langkah: pilih kategori (multi-bajet per kategori), pop-up nama bajet & isian |
+| `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | Halaman penuh isian bajet (nama bajet, sumber dana, batas Rupiah/Value, periode, Ulangi, Mode harian) setelah kategori dipilih dari pop-up di layar Budget |
 | `budget/{budgetId}` | Detail bajet | Pemakaian, periode, transaksi kategori itu |
 | `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah |
 | `assistant` | Tanya RupiKu | Chat, kartu simulasi, sisa kuota |
@@ -324,7 +324,7 @@ Semua alur tambah memakai pola yang sama supaya komponennya cukup dibuat sekali:
 | Pemasukan | Pop-up nominal | Pop-up kantong tujuan | \- |
 | Pindah dana | Halaman penuh: baris Dari ⇄ Ke (tukar cepat) + nominal & keypad langsung, lalu Pindahkan | \- | \- |
 | Aset | Pilih sumber (kartu Bank, Dompet digital, Tunai) | Pop-up nama dan saldo; aset tersimpan lalu langsung membuka Detail aset (`Tambah kantong` di halaman itu) | \- |
-| Bajet | Pilih kategori (satu kategori boleh memiliki beberapa bajet aktif) | Pop-up nama bajet, sumber dana (opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
+| Bajet | Pop-up pilih kategori di layar Budget (multi-bajet per kategori) | Halaman penuh `budget_form`: nama bajet, sumber dana (pop-up opsional), batas Rupiah atau Value, periode, Ulangi, Mode harian | \- |
 | Langganan | Pilih kategori | Pop-up nama, total (keypad kalkulator), periode, jatuh tempo | Pop-up sumber dana, lalu Simpan langganan |
 
 # **8\.  Desain UI**

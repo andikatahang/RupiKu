@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.budget
 
+import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.budget.BudgetCalculator
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.ui.model.AssetUi
@@ -10,6 +11,7 @@ data class BudgetUiState(
     val finished: List<BudgetUi>,
     val assets: List<AssetUi>,
     val finishedOpen: Boolean = false,
+    val categoryPickerOpen: Boolean = false,
 ) {
     val totalUsed: Long get() = budgets.sumOf { it.used }
     val totalLimit: Long get() = budgets.sumOf { it.limit }
@@ -20,13 +22,17 @@ data class BudgetUiState(
 
 sealed interface BudgetEvent {
     data object AddClicked : BudgetEvent
+    data class CategoryPicked(val category: Category) : BudgetEvent
+    data object CategoryPickerClosed : BudgetEvent
     data class BudgetClicked(val id: Long) : BudgetEvent
     data object FinishedClicked : BudgetEvent
     data object FinishedClosed : BudgetEvent
 }
 
 fun BudgetUiState.reduce(event: BudgetEvent): BudgetUiState = when (event) {
+    BudgetEvent.AddClicked -> copy(categoryPickerOpen = true)
+    BudgetEvent.CategoryPickerClosed, is BudgetEvent.CategoryPicked -> copy(categoryPickerOpen = false)
     BudgetEvent.FinishedClicked -> copy(finishedOpen = true)
     BudgetEvent.FinishedClosed -> copy(finishedOpen = false)
-    BudgetEvent.AddClicked, is BudgetEvent.BudgetClicked -> this
+    is BudgetEvent.BudgetClicked -> this
 }

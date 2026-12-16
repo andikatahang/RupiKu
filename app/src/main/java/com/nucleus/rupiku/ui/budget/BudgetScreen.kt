@@ -27,6 +27,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.CategoryTileGrid
+import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.ListRow
@@ -99,6 +101,18 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
             item(key = "bottom_clearance") {
                 Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
             }
+        }
+    }
+
+    if (state.categoryPickerOpen) {
+        StepBottomSheet(
+            title = "Bajet baru",
+            onClose = { onEvent(BudgetEvent.CategoryPickerClosed) },
+        ) {
+            FieldLabel("Pilih kategori")
+            CategoryTileGrid(
+                onSelect = { onEvent(BudgetEvent.CategoryPicked(it)) },
+            )
         }
     }
 
