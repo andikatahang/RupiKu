@@ -61,6 +61,7 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
 
     HeaderSheetLayout(
         modifier = modifier,
+        sharedSheetKey = null,
         header = {
             TopBar(
                 title = budget.name,

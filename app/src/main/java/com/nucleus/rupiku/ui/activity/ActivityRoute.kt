@@ -1,5 +1,8 @@
 package com.nucleus.rupiku.ui.activity
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -8,10 +11,34 @@ import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.tabArg
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
+import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
+import com.nucleus.rupiku.ui.components.listZoomInPopEnter
+import com.nucleus.rupiku.ui.components.listZoomOutExit
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.activityDestination(navController: NavController) {
-    composable(Routes.ACTIVITY, arguments = listOf(tabArg())) { entry ->
+    composable(
+        route = Routes.ACTIVITY,
+        arguments = listOf(tabArg()),
+        exitTransition = {
+            if (targetState.destination.route == Routes.TRANSACTION_FORM &&
+                targetState.arguments?.getLong("transactionId") != Routes.NO_ID
+            ) {
+                listZoomOutExit()
+            } else {
+                fadeOut(tween(SHARED_PANEL_DURATION_MS))
+            }
+        },
+        popEnterTransition = {
+            if (initialState.destination.route == Routes.TRANSACTION_FORM &&
+                initialState.arguments?.getLong("transactionId") != Routes.NO_ID
+            ) {
+                listZoomInPopEnter()
+            } else {
+                fadeIn(tween(SHARED_PANEL_DURATION_MS))
+            }
+        },
+    ) { entry ->
         val tab = ActivityTab.fromRoute(entry.arguments?.getString("tab"))
         val (state, dispatch) = rememberSampleState(
             {

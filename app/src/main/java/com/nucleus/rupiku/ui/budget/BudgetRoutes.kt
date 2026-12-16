@@ -1,5 +1,8 @@
 package com.nucleus.rupiku.ui.budget
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -8,12 +11,33 @@ import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.budgetIdArg
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
+import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
+import com.nucleus.rupiku.ui.components.detailZoomEnter
+import com.nucleus.rupiku.ui.components.detailZoomPopExit
+import com.nucleus.rupiku.ui.components.listZoomInPopEnter
+import com.nucleus.rupiku.ui.components.listZoomOutExit
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.budgetDestination(navController: NavController) {
-    composable(Routes.BUDGET) {
+    composable(
+        route = Routes.BUDGET,
+        exitTransition = {
+            if (targetState.destination.route == Routes.BUDGET_DETAIL) {
+                listZoomOutExit()
+            } else {
+                fadeOut(tween(SHARED_PANEL_DURATION_MS))
+            }
+        },
+        popEnterTransition = {
+            if (initialState.destination.route == Routes.BUDGET_DETAIL) {
+                listZoomInPopEnter()
+            } else {
+                fadeIn(tween(SHARED_PANEL_DURATION_MS))
+            }
+        },
+    ) {
         val liveActive = SampleBudgetStore.active.toList()
         val liveFinished = SampleBudgetStore.finished.toList()
         val liveAssets = SampleAssetStore.assets.toList()
@@ -98,7 +122,12 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
 }
 
 fun NavGraphBuilder.budgetDetailDestination(navController: NavController) {
-    composable(Routes.BUDGET_DETAIL, arguments = listOf(budgetIdArg(optional = false))) { entry ->
+    composable(
+        route = Routes.BUDGET_DETAIL,
+        arguments = listOf(budgetIdArg(optional = false)),
+        enterTransition = { detailZoomEnter() },
+        popExitTransition = { detailZoomPopExit() },
+    ) { entry ->
         val budget = SampleBudgetStore.find(entry.arguments?.getLong("budgetId"))
         if (budget == null) {
             // Bajet tidak ada: jangan tampilkan bajet lain.

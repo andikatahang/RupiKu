@@ -73,6 +73,7 @@ import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
+import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.model.available
 import com.nucleus.rupiku.ui.model.labelOf
@@ -99,6 +100,7 @@ fun TransactionFormScreen(
 
     HeaderSheetLayout(
         modifier = modifier,
+        sharedSheetKey = if (state.isEditing) null else SharedTransitionKeys.WHITE_PANEL,
         header = { TransactionFormHeader(state, onEvent) },
     ) {
         AnimatedContent(

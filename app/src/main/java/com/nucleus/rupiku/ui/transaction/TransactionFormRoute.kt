@@ -1,5 +1,8 @@
 package com.nucleus.rupiku.ui.transaction
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -8,6 +11,9 @@ import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.transactionIdArg
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
+import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
+import com.nucleus.rupiku.ui.components.detailZoomEnter
+import com.nucleus.rupiku.ui.components.detailZoomPopExit
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -16,6 +22,20 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
     composable(
         route = Routes.TRANSACTION_FORM,
         arguments = listOf(transactionIdArg()),
+        enterTransition = {
+            if (targetState.arguments?.getLong("transactionId") != Routes.NO_ID) {
+                detailZoomEnter()
+            } else {
+                fadeIn(tween(SHARED_PANEL_DURATION_MS))
+            }
+        },
+        popExitTransition = {
+            if (initialState.arguments?.getLong("transactionId") != Routes.NO_ID) {
+                detailZoomPopExit()
+            } else {
+                fadeOut(tween(SHARED_PANEL_DURATION_MS))
+            }
+        },
     ) { entry ->
         val id = entry.arguments?.getLong("transactionId")?.takeIf { it != Routes.NO_ID }
         val budgetSources = SampleBudgetStore.active.mapNotNull { b -> b.source?.let { b.category to it } }.toMap()

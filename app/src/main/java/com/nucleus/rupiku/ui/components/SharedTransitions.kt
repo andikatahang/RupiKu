@@ -4,12 +4,16 @@ package com.nucleus.rupiku.ui.components
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +54,19 @@ val SharedPanelBoundsTransform = BoundsTransform { _, _ ->
 val IntroCardBoundsTransform = BoundsTransform { _, _ ->
     tween(durationMillis = INTRO_SHARED_DURATION_MS, easing = FastOutSlowInEasing)
 }
+
+/** Transisi Soft Scale Zoom-In (Opsi 2) untuk membuka layar detail bajet dan detail transaksi. */
+fun detailZoomEnter(): EnterTransition =
+    scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.90f) + fadeIn(tween(260))
+
+fun detailZoomPopExit(): ExitTransition =
+    scaleOut(tween(280, easing = FastOutSlowInEasing), targetScale = 0.90f) + fadeOut(tween(220))
+
+fun listZoomOutExit(): ExitTransition =
+    scaleOut(tween(300, easing = FastOutSlowInEasing), targetScale = 0.95f) + fadeOut(tween(240))
+
+fun listZoomInPopEnter(): EnterTransition =
+    scaleIn(tween(300, easing = FastOutSlowInEasing), initialScale = 0.95f) + fadeIn(tween(240))
 
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 val LocalAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
