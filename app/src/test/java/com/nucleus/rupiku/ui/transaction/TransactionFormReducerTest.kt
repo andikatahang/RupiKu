@@ -145,4 +145,13 @@ class TransactionFormReducerTest {
         assertEquals(0L, editing(TransactionType.INCOME, 120_000).debitCredit(gopay))
         assertEquals(0L, base.debitCredit(gopay))
     }
+
+    @Test fun `swapping transfer sources exchanges source and target`() {
+        val s = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.TRANSFER))
+            .reduce(TransactionFormEvent.SourceSelected(SampleData.bcaUtama))
+            .reduce(TransactionFormEvent.TargetSelected(SampleData.gopayUtama))
+            .reduce(TransactionFormEvent.SwapTransferSources)
+        assertEquals(SampleData.gopayUtama, s.source)
+        assertEquals(SampleData.bcaUtama, s.target)
+    }
 }

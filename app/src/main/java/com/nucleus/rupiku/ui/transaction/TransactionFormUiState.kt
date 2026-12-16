@@ -90,6 +90,7 @@ sealed interface TransactionFormEvent {
     data object CategoryFieldClicked : TransactionFormEvent
     data class SourceSelected(val source: FundSource) : TransactionFormEvent
     data class TargetSelected(val target: FundSource) : TransactionFormEvent
+    data object SwapTransferSources : TransactionFormEvent
     data object TransferFirstClicked : TransactionFormEvent
     data object CloseSheet : TransactionFormEvent
     data object SaveClicked : TransactionFormEvent
@@ -131,6 +132,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         sheet = if (type == TransactionType.TRANSFER || isEditing) null else sheet,
     )
     is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
+    TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source)
     TransactionFormEvent.TransferFirstClicked -> copy(type = TransactionType.TRANSFER, target = source, source = null, sheet = null)
     TransactionFormEvent.CloseSheet -> copy(
         sheet = if (sheet == TxSheet.SOURCE && !isEditing && type == TransactionType.EXPENSE) TxSheet.AMOUNT else null,

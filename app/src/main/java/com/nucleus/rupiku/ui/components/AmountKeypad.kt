@@ -52,6 +52,7 @@ fun AmountDisplay(
     leading: (@Composable () -> Unit)? = null,
     /** Keterangan kecil di atas nominal, tampil selama belum ada operator (papan AsetInputF: "Saldo saat ini"). */
     caption: String? = null,
+    isError: Boolean = false,
 ) {
     Row(
         modifier
@@ -68,7 +69,12 @@ fun AmountDisplay(
             } else if (caption != null) {
                 Text(caption, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
             }
-            Text((expression.value ?: 0L).toRupiah(), style = RupiKuText.Title24, color = RupiKuColors.Ink, textAlign = TextAlign.End)
+            Text(
+                (expression.value ?: 0L).toRupiah(),
+                style = RupiKuText.Title24,
+                color = if (isError) RupiKuColors.Error else RupiKuColors.Ink,
+                textAlign = TextAlign.End,
+            )
         }
     }
 }
