@@ -2,10 +2,13 @@ package com.nucleus.rupiku.ui.subscription
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,8 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +57,8 @@ import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
 import com.nucleus.rupiku.ui.components.RupiKuDatePicker
+import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
+import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.SummaryCard
 import com.nucleus.rupiku.ui.components.TopBar
@@ -78,115 +81,194 @@ fun SubscriptionScreen(
     modifier: Modifier = Modifier,
 ) {
     val form = state.form
+    val inForm = form != null
     // Back sistem keluar dari form dulu, sama seperti tombol Kembali.
-    BackHandler(enabled = form != null) { onEvent(SubscriptionEvent.Back) }
+    BackHandler(enabled = inForm) { onEvent(SubscriptionEvent.Back) }
 
-    AnimatedContent(
-        targetState = form != null,
+    HeaderSheetLayout(
         modifier = modifier,
-        transitionSpec = {
-            fadeIn(tween(240, easing = FastOutSlowInEasing)) togetherWith
-                fadeOut(tween(180, easing = FastOutSlowInEasing))
+        sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
+        header = {
+            AnimatedContent(
+                targetState = inForm,
+                transitionSpec = {
+                    fadeIn(tween(SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(tween(SHARED_PANEL_DURATION_MS / 2, easing = FastOutSlowInEasing))
+                },
+                label = "subscription_topbar_switch",
+            ) { showingForm ->
+                TopBar(
+                    title = if (showingForm) "Langganan baru" else "Langganan",
+                    onBack = { onEvent(SubscriptionEvent.Back) },
+                    actions = if (showingForm) null else {
+                        {
+                            HeaderIconButton(
+                                icon = Icons.Rounded.Add,
+                                contentDescription = "Langganan baru",
+                                onClick = { onEvent(SubscriptionEvent.AddClicked) },
+                            )
+                        }
+                    },
+                )
+            }
+            AnimatedVisibility(
+                visible = !inForm,
+                enter = fadeIn(tween(SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing)) +
+                    expandVertically(
+                        animationSpec = tween(SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing),
+                        expandFrom = Alignment.Top,
+                        clip = false,
+                    ),
+                exit = fadeOut(tween(SHARED_PANEL_DURATION_MS / 2, easing = FastOutSlowInEasing)) +
+                    shrinkVertically(
+                        animationSpec = tween(SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing),
+                        shrinkTowards = Alignment.Top,
+                        clip = false,
+                    ),
+                label = "subscription_summary_visibility",
+            ) {
+                SubscriptionMonthSummary(state = state)
+            }
         },
-        label = "subscription_page_switch",
-    ) { inForm ->
-        if (inForm && form != null) {
-            SubscriptionFormPage(state = state, form = form, onEvent = onEvent)
-        } else {
-            SubscriptionListView(state = state, onEvent = onEvent)
+    ) {
+        AnimatedContent(
+            targetState = inForm,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                fadeIn(tween(SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing)) togetherWith
+                    fadeOut(tween(SHARED_PANEL_DURATION_MS / 2, easing = FastOutSlowInEasing))
+            },
+            label = "subscription_sheet_switch",
+        ) { showingForm ->
+            if (showingForm) {
+                SubscriptionCategoryPickerContent(
+                    selectedCategory = form?.category,
+                    onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
+                )
+            } else {
+                SubscriptionBillListContent(state = state)
+            }
+        }
+    }
+
+    if (form != null) {
+        val category = form.category
+        if (category != null) {
+            when (form.sheet) {
+                SubSheet.DETAILS -> SubscriptionDetailsSheet(form = form, category = category, onEvent = onEvent)
+                SubSheet.SOURCE -> SubscriptionSourceSheet(state = state, form = form, category = category, onEvent = onEvent)
+                null -> Unit
+            }
+        }
+
+        if (form.datePickerOpen) {
+            RupiKuDatePicker(
+                date = form.dueDate,
+                onPick = { onEvent(SubscriptionEvent.DueDatePicked(it)) },
+                onDismiss = { onEvent(SubscriptionEvent.DueDateDismissed) },
+            )
         }
     }
 }
 
 @Composable
-private fun SubscriptionListView(
-    state: SubscriptionUiState,
-    onEvent: (SubscriptionEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    HeaderSheetLayout(
-        modifier = modifier,
-        header = {
-            TopBar(
-                title = "Langganan",
-                onBack = { onEvent(SubscriptionEvent.Back) },
-                actions = {
-                    HeaderIconButton(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = "Langganan baru",
-                        onClick = { onEvent(SubscriptionEvent.AddClicked) },
-                    )
-                },
-            )
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = RupiKuTokens.Space.Xxxl),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    "Tagihan ${IndoDate.monthName(state.today)}",
-                    style = RupiKuText.Label14,
-                    color = RupiKuColors.GlassText,
-                )
-                Text(
-                    state.monthTotal.toRupiah(),
-                    style = RupiKuText.Display36,
-                    color = RupiKuColors.HeaderText,
-                    modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
-                )
-                Spacer(Modifier.height(RupiKuTokens.Space.Md))
-                PillButton(
-                    text = "Belum dibayar ${state.unpaidTotal.toRupiah()}",
-                    onClick = null,
-                    style = PillStyle.Glass,
-                    height = RupiKuTokens.Size.PillSmall,
-                )
-            }
-        },
+private fun SubscriptionMonthSummary(state: SubscriptionUiState) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = RupiKuTokens.Space.Xxxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            if (state.sortedBills.isEmpty()) {
-                Text(
-                    "Belum ada langganan.",
-                    style = RupiKuText.Body15,
-                    color = RupiKuColors.Secondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = RupiKuTokens.Space.Xxl),
-                )
-            } else {
-                state.sortedBills.forEachIndexed { index, bill ->
-                    SubscriptionBillRow(
-                        bill = bill,
-                        today = state.today,
-                        assets = state.assets,
-                        modifier = Modifier.fadeUpReveal(index),
-                    )
-                }
-            }
-            Box(
-                Modifier
+        Text(
+            "Tagihan ${IndoDate.monthName(state.today)}",
+            style = RupiKuText.Label14,
+            color = RupiKuColors.GlassText,
+        )
+        Text(
+            state.monthTotal.toRupiah(),
+            style = RupiKuText.Display36,
+            color = RupiKuColors.HeaderText,
+            modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
+        )
+        Spacer(Modifier.height(RupiKuTokens.Space.Md))
+        PillButton(
+            text = "Belum dibayar ${state.unpaidTotal.toRupiah()}",
+            onClick = null,
+            style = PillStyle.Glass,
+            height = RupiKuTokens.Size.PillSmall,
+        )
+    }
+}
+
+@Composable
+private fun SubscriptionBillListContent(state: SubscriptionUiState) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
+        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+    ) {
+        if (state.sortedBills.isEmpty()) {
+            Text(
+                "Belum ada langganan.",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
-                    .background(RupiKuColors.Note)
-                    .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
-            ) {
-                Text(
-                    "Tagihan muncul di Beranda 3 hari sebelum jatuh tempo.",
-                    style = RupiKuText.Caption13,
-                    color = RupiKuColors.Secondary,
+                    .padding(vertical = RupiKuTokens.Space.Xxl),
+            )
+        } else {
+            state.sortedBills.forEachIndexed { index, bill ->
+                SubscriptionBillRow(
+                    bill = bill,
+                    today = state.today,
+                    assets = state.assets,
+                    modifier = Modifier.fadeUpReveal(index),
                 )
             }
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
+                .background(RupiKuColors.Note)
+                .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
+        ) {
+            Text(
+                "Tagihan muncul di Beranda 3 hari sebelum jatuh tempo.",
+                style = RupiKuText.Caption13,
+                color = RupiKuColors.Secondary,
+            )
+        }
+        Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
+    }
+}
+
+@Composable
+private fun SubscriptionCategoryPickerContent(
+    selectedCategory: Category?,
+    onSelect: (Category) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = RupiKuTokens.Space.Screen,
+                end = RupiKuTokens.Space.Screen,
+                top = RupiKuTokens.Space.Xxl,
+                bottom = RupiKuTokens.Space.Xxl,
+            )
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+    ) {
+        FieldLabel("Pilih kategori")
+        CategoryTileGrid(
+            onSelect = onSelect,
+            isSelected = { it == selectedCategory },
+        )
     }
 }
 
@@ -227,60 +309,6 @@ private fun SubscriptionBillRow(bill: BillUi, today: LocalDate, assets: List<Ass
             }
         },
     )
-}
-
-@Composable
-private fun SubscriptionFormPage(
-    state: SubscriptionUiState,
-    form: SubscriptionForm,
-    onEvent: (SubscriptionEvent) -> Unit,
-) {
-    HeaderSheetLayout(
-        sharedSheetKey = null,
-        header = {
-            TopBar(
-                title = "Langganan baru",
-                onBack = { onEvent(SubscriptionEvent.Back) },
-            )
-        },
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = RupiKuTokens.Space.Screen,
-                    end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Xxl,
-                    bottom = RupiKuTokens.Space.Xxl,
-                )
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            FieldLabel("Pilih kategori")
-            CategoryTileGrid(
-                onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
-                isSelected = { it == form.category },
-            )
-        }
-    }
-
-    val category = form.category
-    if (category != null) {
-        when (form.sheet) {
-            SubSheet.DETAILS -> SubscriptionDetailsSheet(form = form, category = category, onEvent = onEvent)
-            SubSheet.SOURCE -> SubscriptionSourceSheet(state = state, form = form, category = category, onEvent = onEvent)
-            null -> Unit
-        }
-    }
-
-    if (form.datePickerOpen) {
-        RupiKuDatePicker(
-            date = form.dueDate,
-            onPick = { onEvent(SubscriptionEvent.DueDatePicked(it)) },
-            onDismiss = { onEvent(SubscriptionEvent.DueDateDismissed) },
-        )
-    }
 }
 
 @Composable
