@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,12 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -57,7 +53,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -68,15 +63,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Empat tab utama RupiKu dengan ikon duotone glassmorphism. */
+/** Empat tab utama RupiKu dalam kapsul Split Pill + dengan ikon solid/garis minimalis. */
 enum class BottomTab(val pattern: String, val route: String, val label: String) {
     HOME(Routes.HOME, Routes.HOME, "Beranda"),
     ACTIVITY(Routes.ACTIVITY, Routes.activity(), "Aktivitas"),
@@ -94,6 +89,10 @@ fun NavController.navigateToTab(tab: BottomTab) {
     }
 }
 
+private val PillHeight = 62.dp
+private val DetachedFabSize = 58.dp
+private val DragHoverIndicatorColor = Color(0xFFE4E5E9)
+
 @Composable
 fun RupiKuBottomBar(
     current: BottomTab,
@@ -107,104 +106,70 @@ fun RupiKuBottomBar(
     val latestOnSelect by rememberUpdatedState(onSelect)
     val latestCurrent by rememberUpdatedState(current)
 
-    val barShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
-    val pillShape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
-    val barBrush = Brush.verticalGradient(listOf(RupiKuColors.NavBarTop, RupiKuColors.NavBarBottom))
-    val barBorderBrush = Brush.verticalGradient(listOf(RupiKuColors.NavBarBorderTop, RupiKuColors.NavBarBorderBottom))
-    val pillBackground = Brush.linearGradient(listOf(RupiKuColors.NavPillTop, RupiKuColors.NavPillBottom))
-    val pillBorder = Brush.verticalGradient(listOf(RupiKuColors.NavPillBorder, RupiKuColors.BlueLight.copy(alpha = 0.22f)))
-    val fabBrush = Brush.linearGradient(
-        colors = listOf(RupiKuColors.BlueDark.copy(alpha = 0.94f), RupiKuColors.BlueLight.copy(alpha = 0.88f)),
-    )
-    val fabBorderBrush = Brush.linearGradient(
-        colors = listOf(Color.White.copy(alpha = 0.65f), RupiKuColors.GlowLight.copy(alpha = 0.32f)),
-    )
-
     var isDragging by remember { mutableStateOf(false) }
-    var dragOverCenter by remember { mutableStateOf(false) }
     var initializedWidthPx by remember { mutableFloatStateOf(0f) }
-    val pillCenterAnim = remember { Animatable(0f) }
+    val indicatorLeftAnim = remember { Animatable(0f) }
 
-    val pillScale by animateFloatAsState(
-        targetValue = if (isDragging) 1.07f else 1f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium),
-        label = "nav_pill_scale",
-    )
-    val fabOffsetY by animateDpAsState(
-        targetValue = if (dragOverCenter) (-18).dp else (-14).dp,
+    val indicatorScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.04f else 1f,
         animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
-        label = "nav_fab_lift",
+        label = "nav_indicator_scale",
     )
-    val fabScale by animateFloatAsState(
-        targetValue = if (dragOverCenter) 0.93f else 1f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
-        label = "nav_fab_scale",
+    val indicatorColor by animateColorAsState(
+        targetValue = if (isDragging) DragHoverIndicatorColor else RupiKuColors.Segment,
+        animationSpec = tween(150),
+        label = "nav_indicator_color",
+    )
+    val indicatorShadow by animateDpAsState(
+        targetValue = if (isDragging) 6.dp else 0.dp,
+        animationSpec = tween(150),
+        label = "nav_indicator_shadow",
     )
 
-    Box(
+    Row(
         modifier
             .navigationBarsPadding()
             .padding(start = RupiKuTokens.Space.Lg, end = RupiKuTokens.Space.Lg, bottom = RupiKuTokens.Space.Md)
-            .fillMaxWidth()
-            .height(RupiKuTokens.Size.NavBar),
-        contentAlignment = Alignment.Center,
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Left pill: 4 contiguous tabs with uninterrupted drag-hover sliding indicator
         BoxWithConstraints(
             Modifier
-                .fillMaxWidth()
-                .height(RupiKuTokens.Size.NavBar)
+                .weight(1f)
+                .height(PillHeight)
                 .shadow(
-                    elevation = 22.dp,
-                    shape = barShape,
-                    ambientColor = RupiKuColors.BlueDark.copy(alpha = 0.16f),
-                    spotColor = RupiKuColors.BlueDark.copy(alpha = 0.18f),
+                    elevation = 14.dp,
+                    shape = CircleShape,
+                    ambientColor = RupiKuColors.Ink.copy(alpha = 0.08f),
+                    spotColor = RupiKuColors.Ink.copy(alpha = 0.10f),
                 )
-                .clip(barShape)
-                .background(barBrush)
-                .border(1.dp, barBorderBrush, barShape)
-                .drawWithContent {
-                    drawContent()
-                    drawLine(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.85f),
-                                Color.Transparent,
-                            ),
-                        ),
-                        start = Offset(size.width * 0.08f, 1.dp.toPx()),
-                        end = Offset(size.width * 0.92f, 1.dp.toPx()),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                }
-                .padding(horizontal = RupiKuTokens.Space.Sm),
+                .clip(CircleShape)
+                .background(RupiKuColors.White)
+                .border(1.dp, RupiKuColors.Line, CircleShape)
+                .padding(6.dp),
         ) {
             val innerWidthPx = with(density) { maxWidth.toPx() }
-            val fabGapPx = with(density) { RupiKuTokens.Size.Fab.toPx() }
-            val slotWidthPx = ((innerWidthPx - fabGapPx) / BottomTab.entries.size).coerceAtLeast(1f)
-            val pillWidthDp = (with(density) { slotWidthPx.toDp() } - 4.dp).coerceIn(48.dp, 68.dp)
-            val pillWidthPx = with(density) { pillWidthDp.toPx() }
-            val centerThresholdPx = with(density) { 42.dp.toPx() }
+            val count = BottomTab.entries.size
+            val slotWidthPx = (innerWidthPx / count).coerceAtLeast(1f)
+            val slotWidthDp = with(density) { slotWidthPx.toDp() }
+            val maxLeftPx = (innerWidthPx - slotWidthPx).coerceAtLeast(0f)
+            val targetLeftPx = (current.ordinal * slotWidthPx).coerceIn(0f, maxLeftPx)
 
-            fun slotCenterPx(index: Int): Float = if (index < 2) {
-                slotWidthPx * index + slotWidthPx / 2f
-            } else {
-                slotWidthPx * index + fabGapPx + slotWidthPx / 2f
+            fun tabForX(xPx: Float): BottomTab {
+                val index = (xPx / slotWidthPx).toInt().coerceIn(0, count - 1)
+                return BottomTab.entries[index]
             }
-
-            fun nearestTabFor(xPx: Float): BottomTab =
-                BottomTab.entries.minBy { tab -> abs(xPx - slotCenterPx(tab.ordinal)) }
-
-            val targetCenterPx = slotCenterPx(current.ordinal)
 
             LaunchedEffect(current, isDragging, innerWidthPx) {
                 if (!isDragging && innerWidthPx > 0f) {
                     if (initializedWidthPx != innerWidthPx) {
                         initializedWidthPx = innerWidthPx
-                        pillCenterAnim.snapTo(targetCenterPx)
+                        indicatorLeftAnim.snapTo(targetLeftPx)
                     } else {
-                        pillCenterAnim.animateTo(
-                            targetValue = targetCenterPx,
+                        indicatorLeftAnim.animateTo(
+                            targetValue = targetLeftPx,
                             animationSpec = spring(
                                 dampingRatio = 0.78f,
                                 stiffness = Spring.StiffnessMedium,
@@ -218,19 +183,16 @@ fun RupiKuBottomBar(
                 Modifier
                     .fillMaxSize()
                     .pointerInput(innerWidthPx) {
-                        val minCenter = slotCenterPx(0)
-                        val maxCenter = slotCenterPx(BottomTab.entries.lastIndex)
-                        val midBar = innerWidthPx / 2f
                         var pointerX = 0f
                         var lastSelected = latestCurrent
                         detectHorizontalDragGestures(
                             onDragStart = { startOffset ->
                                 isDragging = true
-                                pointerX = startOffset.x.coerceIn(minCenter, maxCenter)
+                                pointerX = startOffset.x.coerceIn(0f, innerWidthPx)
                                 lastSelected = latestCurrent
-                                dragOverCenter = abs(pointerX - midBar) < centerThresholdPx
-                                scope.launch { pillCenterAnim.snapTo(pointerX) }
-                                val target = nearestTabFor(pointerX)
+                                val left = (pointerX - slotWidthPx / 2f).coerceIn(0f, maxLeftPx)
+                                scope.launch { indicatorLeftAnim.snapTo(left) }
+                                val target = tabForX(pointerX)
                                 if (target != lastSelected) {
                                     lastSelected = target
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -239,101 +201,81 @@ fun RupiKuBottomBar(
                             },
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
-                                pointerX = (pointerX + dragAmount).coerceIn(minCenter, maxCenter)
-                                dragOverCenter = abs(pointerX - midBar) < centerThresholdPx
-                                scope.launch { pillCenterAnim.snapTo(pointerX) }
-                                val target = nearestTabFor(pointerX)
+                                pointerX = (pointerX + dragAmount).coerceIn(0f, innerWidthPx)
+                                val left = (pointerX - slotWidthPx / 2f).coerceIn(0f, maxLeftPx)
+                                scope.launch { indicatorLeftAnim.snapTo(left) }
+                                val target = tabForX(pointerX)
                                 if (target != lastSelected) {
                                     lastSelected = target
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     latestOnSelect(target)
                                 }
                             },
-                            onDragEnd = {
-                                isDragging = false
-                                dragOverCenter = false
-                            },
-                            onDragCancel = {
-                                isDragging = false
-                                dragOverCenter = false
-                            },
+                            onDragEnd = { isDragging = false },
+                            onDragCancel = { isDragging = false },
                         )
                     },
             ) {
-                // Single shared liquid frosted glass pill that glides on both tap and drag
+                // Soft tonal sliding pill indicator
                 Box(
                     Modifier
                         .align(Alignment.CenterStart)
-                        .offset { IntOffset((pillCenterAnim.value - pillWidthPx / 2f).roundToInt(), 0) }
-                        .width(pillWidthDp)
+                        .offset { IntOffset(indicatorLeftAnim.value.roundToInt(), 0) }
+                        .width(slotWidthDp)
                         .fillMaxHeight()
-                        .padding(vertical = 8.dp)
                         .graphicsLayer {
-                            scaleX = pillScale
-                            scaleY = pillScale
+                            scaleX = indicatorScale
+                            scaleY = indicatorScale
                         }
                         .shadow(
-                            elevation = if (isDragging) 10.dp else 3.dp,
-                            shape = pillShape,
-                            ambientColor = RupiKuColors.BlueLight.copy(alpha = 0.24f),
-                            spotColor = RupiKuColors.BlueLight.copy(alpha = 0.24f),
+                            elevation = indicatorShadow,
+                            shape = CircleShape,
+                            ambientColor = RupiKuColors.Ink.copy(alpha = 0.12f),
+                            spotColor = RupiKuColors.Ink.copy(alpha = 0.12f),
                         )
-                        .clip(pillShape)
-                        .background(pillBackground)
-                        .border(1.dp, pillBorder, pillShape),
+                        .clip(CircleShape)
+                        .background(indicatorColor)
+                        .border(1.dp, RupiKuColors.Ink.copy(alpha = 0.04f), CircleShape),
                 )
 
                 Row(
                     Modifier
                         .fillMaxSize()
                         .selectableGroup(),
-                    horizontalArrangement = Arrangement.SpaceAround,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BottomTab.entries.forEachIndexed { index, tab ->
-                        if (index == 2) Spacer(Modifier.width(RupiKuTokens.Size.Fab))
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            TabItem(tab, selected = tab == current) { onSelect(tab) }
-                        }
+                    BottomTab.entries.forEach { tab ->
+                        TabItem(
+                            tab = tab,
+                            selected = tab == current,
+                            hovered = tab == current && isDragging,
+                            onClick = { onSelect(tab) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
                     }
                 }
             }
         }
 
+        // Right detached circular '+' button
         Box(
             Modifier
-                .offset(y = fabOffsetY)
-                .size(RupiKuTokens.Size.Fab)
-                .graphicsLayer {
-                    scaleX = fabScale
-                    scaleY = fabScale
-                }
+                .size(DetachedFabSize)
                 .shadow(
-                    elevation = 16.dp,
+                    elevation = 14.dp,
                     shape = CircleShape,
-                    ambientColor = RupiKuColors.BlueDark.copy(alpha = 0.30f),
-                    spotColor = RupiKuColors.BlueDark.copy(alpha = 0.30f),
+                    ambientColor = RupiKuColors.Ink.copy(alpha = 0.22f),
+                    spotColor = RupiKuColors.Ink.copy(alpha = 0.22f),
                 )
                 .clip(CircleShape)
-                .background(fabBrush)
-                .border(1.5.dp, fabBorderBrush, CircleShape)
-                .drawWithContent {
-                    drawContent()
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.24f), Color.Transparent),
-                            center = Offset(size.width * 0.32f, size.height * 0.24f),
-                            radius = size.minDimension * 0.55f,
-                        ),
-                    )
-                }
+                .background(RupiKuColors.Ink)
                 .semantics { contentDescription = "Catat transaksi" }
                 .clickable(role = Role.Button, onClickLabel = "Catat transaksi", onClick = onAdd),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(24.dp)) {
+            Canvas(Modifier.size(22.dp)) {
                 val u = size.minDimension / 24f
-                val strokeWidth = 2.2f * u
+                val strokeWidth = 2.4f * u
                 drawLine(
                     color = RupiKuColors.White,
                     start = Offset(12f * u, 5f * u),
@@ -354,125 +296,160 @@ fun RupiKuBottomBar(
 }
 
 @Composable
-private fun TabItem(tab: BottomTab, selected: Boolean, onClick: () -> Unit) {
-    val activeProgress by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
-        label = "nav_tab_active",
+private fun TabItem(
+    tab: BottomTab,
+    selected: Boolean,
+    hovered: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) RupiKuColors.Ink else RupiKuColors.Placeholder,
+        animationSpec = tween(160),
+        label = "nav_tab_color",
     )
-    val labelColor by animateColorAsState(
-        targetValue = if (selected) RupiKuColors.Ink else RupiKuColors.NavInactive,
-        animationSpec = tween(180),
-        label = "nav_tab_label_color",
+    val itemScale by animateFloatAsState(
+        targetValue = if (hovered) 1.05f else 1f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
+        label = "nav_tab_hover_scale",
     )
 
     Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
+        modifier
+            .clip(CircleShape)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .graphicsLayer {
+                scaleX = itemScale
+                scaleY = itemScale
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        GlassTabIcon(tab = tab, activeProgress = activeProgress.coerceIn(0f, 1f), modifier = Modifier.size(22.dp))
+        SimpleTabIcon(
+            tab = tab,
+            active = selected,
+            color = contentColor,
+            modifier = Modifier.size(19.dp),
+        )
         Text(
             tab.label,
-            style = RupiKuText.Small12.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
-            color = labelColor,
+            style = RupiKuText.Small12.copy(
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = contentColor,
             maxLines = 1,
         )
     }
 }
 
-/** Ikon duotone glassmorphism: isi kaca transparan bergradasi + garis bulat tegas. */
+/** Ikon minimalis: solid tegas saat aktif, garis tipis saat nonaktif. */
 @Composable
-private fun GlassTabIcon(tab: BottomTab, activeProgress: Float, modifier: Modifier = Modifier) {
-    val strokeColor = lerp(RupiKuColors.NavInactive, RupiKuColors.Ink, activeProgress)
-    val fillTop = lerp(RupiKuColors.NavIconGlassInactive, RupiKuColors.GlowLight.copy(alpha = 0.45f), activeProgress)
-    val fillBottom = lerp(RupiKuColors.NavIconGlassInactive, RupiKuColors.NavIconGlassActive, activeProgress)
-    val strokeWidthRatio = INACTIVE_STROKE + (ACTIVE_STROKE - INACTIVE_STROKE) * activeProgress
-
+private fun SimpleTabIcon(
+    tab: BottomTab,
+    active: Boolean,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val u = size.minDimension / 24f
-        val stroke = Stroke(width = strokeWidthRatio * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val glassBrush = Brush.linearGradient(
-            colors = listOf(fillTop, fillBottom),
-            start = Offset(0f, 0f),
-            end = Offset(size.width, size.height),
-        )
+        val stroke = Stroke(width = 1.75f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (tab) {
-            BottomTab.HOME -> drawHomeGlass(u, glassBrush, strokeColor, stroke)
-            BottomTab.ACTIVITY -> drawActivityGlass(u, glassBrush, strokeColor, stroke)
-            BottomTab.BUDGET -> drawBudgetGlass(u, glassBrush, strokeColor, stroke)
-            BottomTab.MORE -> drawMoreGlass(u, glassBrush, strokeColor, stroke)
+            BottomTab.HOME -> drawHomeIcon(u, active, color, stroke)
+            BottomTab.ACTIVITY -> drawActivityIcon(u, active, color, stroke)
+            BottomTab.BUDGET -> drawBudgetIcon(u, active, color, stroke)
+            BottomTab.MORE -> drawMoreIcon(u, active, color, stroke)
         }
     }
 }
 
-private fun DrawScope.drawHomeGlass(u: Float, glassBrush: Brush, strokeColor: Color, stroke: Stroke) {
+private fun DrawScope.drawHomeIcon(u: Float, active: Boolean, color: Color, stroke: Stroke) {
     val path = Path().apply {
-        moveTo(4f * u, 10.5f * u)
-        lineTo(12f * u, 4f * u)
-        lineTo(20f * u, 10.5f * u)
-        lineTo(20f * u, 19f * u)
-        quadraticTo(20f * u, 20.5f * u, 18.5f * u, 20.5f * u)
-        lineTo(15f * u, 20.5f * u)
-        lineTo(15f * u, 15f * u)
-        quadraticTo(15f * u, 14f * u, 14f * u, 14f * u)
-        lineTo(10f * u, 14f * u)
-        quadraticTo(9f * u, 14f * u, 9f * u, 15f * u)
-        lineTo(9f * u, 20.5f * u)
-        lineTo(5.5f * u, 20.5f * u)
-        quadraticTo(4f * u, 20.5f * u, 4f * u, 19f * u)
+        moveTo(3.8f * u, 10.5f * u)
+        lineTo(12f * u, 3.8f * u)
+        lineTo(20.2f * u, 10.5f * u)
+        lineTo(20.2f * u, 19f * u)
+        quadraticTo(20.2f * u, 20.6f * u, 18.6f * u, 20.6f * u)
+        lineTo(15f * u, 20.6f * u)
+        lineTo(15f * u, 15.2f * u)
+        quadraticTo(15f * u, 14.2f * u, 14f * u, 14.2f * u)
+        lineTo(10f * u, 14.2f * u)
+        quadraticTo(9f * u, 14.2f * u, 9f * u, 15.2f * u)
+        lineTo(9f * u, 20.6f * u)
+        lineTo(5.4f * u, 20.6f * u)
+        quadraticTo(3.8f * u, 20.6f * u, 3.8f * u, 19f * u)
         close()
     }
-    drawPath(path, brush = glassBrush)
-    drawPath(path, color = strokeColor, style = stroke)
+    if (active) {
+        drawPath(path, color = color)
+    } else {
+        drawPath(path, color = color, style = stroke)
+    }
 }
 
-private fun DrawScope.drawActivityGlass(u: Float, glassBrush: Brush, strokeColor: Color, stroke: Stroke) {
+private fun DrawScope.drawActivityIcon(u: Float, active: Boolean, color: Color, stroke: Stroke) {
     val topLeft = Offset(4.5f * u, 3.5f * u)
     val rectSize = Size(15f * u, 17f * u)
     val radius = CornerRadius(3f * u, 3f * u)
-    drawRoundRect(brush = glassBrush, topLeft = topLeft, size = rectSize, cornerRadius = radius)
-    drawRoundRect(color = strokeColor, topLeft = topLeft, size = rectSize, cornerRadius = radius, style = stroke)
-    drawLine(strokeColor, Offset(8.5f * u, 9f * u), Offset(15.5f * u, 9f * u), stroke.width, StrokeCap.Round)
-    drawLine(strokeColor, Offset(8.5f * u, 13f * u), Offset(15.5f * u, 13f * u), stroke.width, StrokeCap.Round)
-    drawLine(strokeColor, Offset(8.5f * u, 17f * u), Offset(13f * u, 17f * u), stroke.width, StrokeCap.Round)
-}
-
-private fun DrawScope.drawBudgetGlass(u: Float, glassBrush: Brush, strokeColor: Color, stroke: Stroke) {
-    val topLeft = Offset(5f * u, 3.5f * u)
-    val rectSize = Size(14f * u, 17f * u)
-    val radius = CornerRadius(3f * u, 3f * u)
-    drawRoundRect(brush = glassBrush, topLeft = topLeft, size = rectSize, cornerRadius = radius)
-    drawRoundRect(color = strokeColor, topLeft = topLeft, size = rectSize, cornerRadius = radius, style = stroke)
-    drawLine(strokeColor, Offset(8.5f * u, 7.5f * u), Offset(15.5f * u, 7.5f * u), stroke.width, StrokeCap.Round)
-    val dotRadius = 1.15f * u
-    val xs = floatArrayOf(9f, 12f, 15f)
-    val ys = floatArrayOf(12f, 16f)
-    for (y in ys) {
-        for (x in xs) {
-            drawCircle(color = strokeColor, radius = dotRadius, center = Offset(x * u, y * u))
-        }
+    if (active) {
+        drawRoundRect(color = color, topLeft = topLeft, size = rectSize, cornerRadius = radius)
+        val lineColor = RupiKuColors.White
+        val lineWidth = 1.9f * u
+        drawLine(lineColor, Offset(8.5f * u, 9f * u), Offset(15.5f * u, 9f * u), lineWidth, StrokeCap.Round)
+        drawLine(lineColor, Offset(8.5f * u, 13f * u), Offset(15.5f * u, 13f * u), lineWidth, StrokeCap.Round)
+        drawLine(lineColor, Offset(8.5f * u, 17f * u), Offset(13f * u, 17f * u), lineWidth, StrokeCap.Round)
+    } else {
+        drawRoundRect(color = color, topLeft = topLeft, size = rectSize, cornerRadius = radius, style = stroke)
+        drawLine(color, Offset(8.5f * u, 9f * u), Offset(15.5f * u, 9f * u), stroke.width, StrokeCap.Round)
+        drawLine(color, Offset(8.5f * u, 13f * u), Offset(15.5f * u, 13f * u), stroke.width, StrokeCap.Round)
+        drawLine(color, Offset(8.5f * u, 17f * u), Offset(13f * u, 17f * u), stroke.width, StrokeCap.Round)
     }
 }
 
-private fun DrawScope.drawMoreGlass(u: Float, glassBrush: Brush, strokeColor: Color, stroke: Stroke) {
-    val tileSize = Size(6.5f * u, 6.5f * u)
+private fun DrawScope.drawBudgetIcon(u: Float, active: Boolean, color: Color, stroke: Stroke) {
+    val radius = 8.5f * u
+    val topLeft = Offset(12f * u - radius, 12f * u - radius)
+    val arcSize = Size(radius * 2f, radius * 2f)
+    if (active) {
+        drawArc(
+            color = color,
+            startAngle = 0f,
+            sweepAngle = 270f,
+            useCenter = true,
+            topLeft = topLeft,
+            size = arcSize,
+        )
+        val wedgeOffset = Offset(1.4f * u, -1.4f * u)
+        drawArc(
+            color = color.copy(alpha = 0.50f),
+            startAngle = -90f,
+            sweepAngle = 90f,
+            useCenter = true,
+            topLeft = topLeft + wedgeOffset,
+            size = arcSize,
+        )
+    } else {
+        drawCircle(color = color, radius = radius, center = Offset(12f * u, 12f * u), style = stroke)
+        drawLine(color, Offset(12f * u, 3.5f * u), Offset(12f * u, 12f * u), stroke.width, StrokeCap.Round)
+        drawLine(color, Offset(12f * u, 12f * u), Offset(20.5f * u, 12f * u), stroke.width, StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.drawMoreIcon(u: Float, active: Boolean, color: Color, stroke: Stroke) {
+    val tileSize = Size(6.6f * u, 6.6f * u)
     val radius = CornerRadius(2f * u, 2f * u)
     val origins = arrayOf(
         Offset(4f * u, 4f * u),
-        Offset(13.5f * u, 4f * u),
-        Offset(4f * u, 13.5f * u),
-        Offset(13.5f * u, 13.5f * u),
+        Offset(13.4f * u, 4f * u),
+        Offset(4f * u, 13.4f * u),
+        Offset(13.4f * u, 13.4f * u),
     )
     for (origin in origins) {
-        drawRoundRect(brush = glassBrush, topLeft = origin, size = tileSize, cornerRadius = radius)
-        drawRoundRect(color = strokeColor, topLeft = origin, size = tileSize, cornerRadius = radius, style = stroke)
+        if (active) {
+            drawRoundRect(color = color, topLeft = origin, size = tileSize, cornerRadius = radius)
+        } else {
+            drawRoundRect(color = color, topLeft = origin, size = tileSize, cornerRadius = radius, style = stroke)
+        }
     }
 }
-
-private const val ACTIVE_STROKE = 2.1f
-private const val INACTIVE_STROKE = 1.65f
