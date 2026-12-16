@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -99,6 +101,7 @@ fun RupiKuBottomBar(
     onSelect: (BottomTab) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    onFabPositioned: (centerInRoot: Offset, radiusPx: Float) -> Unit = { _, _ -> },
 ) {
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -261,6 +264,10 @@ fun RupiKuBottomBar(
         Box(
             Modifier
                 .size(DetachedFabSize)
+                .onGloballyPositioned { coords ->
+                    val radius = coords.size.width / 2f
+                    if (radius > 0f) onFabPositioned(coords.boundsInRoot().center, radius)
+                }
                 .shadow(
                     elevation = 14.dp,
                     shape = CircleShape,

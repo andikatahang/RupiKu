@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -62,6 +63,7 @@ import com.nucleus.rupiku.ui.components.AmountKeypad
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
+import com.nucleus.rupiku.ui.components.FabMorphMotion
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderIconButton
@@ -73,7 +75,6 @@ import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
-import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.model.available
 import com.nucleus.rupiku.ui.model.labelOf
@@ -94,18 +95,33 @@ fun TransactionFormScreen(
     today: LocalDate,
     onEvent: (TransactionFormEvent) -> Unit,
     modifier: Modifier = Modifier,
+    morphMotion: FabMorphMotion = FabMorphMotion.Settled,
 ) {
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
     val slideOffsetPx = with(LocalDensity.current) { 18.dp.roundToPx() }
 
     HeaderSheetLayout(
         modifier = modifier,
-        sharedSheetKey = if (state.isEditing) null else SharedTransitionKeys.WHITE_PANEL,
+        headerModifier = Modifier.graphicsLayer {
+            alpha = morphMotion.headerAlpha
+            translationY = morphMotion.headerTranslationY
+        },
+        sheetModifier = Modifier.graphicsLayer {
+            translationY = morphMotion.sheetTranslationY
+        },
+        sharedSheetKey = null,
         header = { TransactionFormHeader(state, onEvent) },
     ) {
         AnimatedContent(
             targetState = state.type,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = morphMotion.contentAlpha
+                    scaleX = morphMotion.contentScale
+                    scaleY = morphMotion.contentScale
+                    translationY = morphMotion.contentTranslationY
+                },
             transitionSpec = {
                 val forward = targetState.ordinal > initialState.ordinal
                 val enter = fadeIn(tween(durationMillis = 190, delayMillis = 55, easing = FastOutSlowInEasing)) +

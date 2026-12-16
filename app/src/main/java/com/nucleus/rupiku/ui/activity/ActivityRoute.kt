@@ -12,6 +12,9 @@ import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.tabArg
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
+import com.nucleus.rupiku.ui.components.fabMorphUnderlyingExit
+import com.nucleus.rupiku.ui.components.fabMorphUnderlyingPopEnter
+import com.nucleus.rupiku.ui.components.isAddingTransactionRoute
 import com.nucleus.rupiku.ui.components.listZoomInPopEnter
 import com.nucleus.rupiku.ui.components.listZoomOutExit
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -21,21 +24,19 @@ fun NavGraphBuilder.activityDestination(navController: NavController) {
         route = Routes.ACTIVITY,
         arguments = listOf(tabArg()),
         exitTransition = {
-            if (targetState.destination.route == Routes.TRANSACTION_FORM &&
-                targetState.arguments?.getLong("transactionId") != Routes.NO_ID
-            ) {
-                listZoomOutExit()
-            } else {
-                fadeOut(tween(SHARED_PANEL_DURATION_MS))
+            when {
+                targetState.isAddingTransactionRoute() -> fabMorphUnderlyingExit()
+                targetState.destination.route == Routes.TRANSACTION_FORM &&
+                    targetState.arguments?.getLong("transactionId") != Routes.NO_ID -> listZoomOutExit()
+                else -> fadeOut(tween(SHARED_PANEL_DURATION_MS))
             }
         },
         popEnterTransition = {
-            if (initialState.destination.route == Routes.TRANSACTION_FORM &&
-                initialState.arguments?.getLong("transactionId") != Routes.NO_ID
-            ) {
-                listZoomInPopEnter()
-            } else {
-                fadeIn(tween(SHARED_PANEL_DURATION_MS))
+            when {
+                initialState.isAddingTransactionRoute() -> fabMorphUnderlyingPopEnter()
+                initialState.destination.route == Routes.TRANSACTION_FORM &&
+                    initialState.arguments?.getLong("transactionId") != Routes.NO_ID -> listZoomInPopEnter()
+                else -> fadeIn(tween(SHARED_PANEL_DURATION_MS))
             }
         },
     ) { entry ->

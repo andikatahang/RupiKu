@@ -14,6 +14,9 @@ import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
 import com.nucleus.rupiku.ui.components.detailZoomEnter
 import com.nucleus.rupiku.ui.components.detailZoomPopExit
+import com.nucleus.rupiku.ui.components.fabMorphUnderlyingExit
+import com.nucleus.rupiku.ui.components.fabMorphUnderlyingPopEnter
+import com.nucleus.rupiku.ui.components.isAddingTransactionRoute
 import com.nucleus.rupiku.ui.components.listZoomInPopEnter
 import com.nucleus.rupiku.ui.components.listZoomOutExit
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
@@ -24,17 +27,17 @@ fun NavGraphBuilder.budgetDestination(navController: NavController) {
     composable(
         route = Routes.BUDGET,
         exitTransition = {
-            if (targetState.destination.route == Routes.BUDGET_DETAIL) {
-                listZoomOutExit()
-            } else {
-                fadeOut(tween(SHARED_PANEL_DURATION_MS))
+            when {
+                targetState.isAddingTransactionRoute() -> fabMorphUnderlyingExit()
+                targetState.destination.route == Routes.BUDGET_DETAIL -> listZoomOutExit()
+                else -> fadeOut(tween(SHARED_PANEL_DURATION_MS))
             }
         },
         popEnterTransition = {
-            if (initialState.destination.route == Routes.BUDGET_DETAIL) {
-                listZoomInPopEnter()
-            } else {
-                fadeIn(tween(SHARED_PANEL_DURATION_MS))
+            when {
+                initialState.isAddingTransactionRoute() -> fabMorphUnderlyingPopEnter()
+                initialState.destination.route == Routes.BUDGET_DETAIL -> listZoomInPopEnter()
+                else -> fadeIn(tween(SHARED_PANEL_DURATION_MS))
             }
         },
     ) {

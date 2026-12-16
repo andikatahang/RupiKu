@@ -41,6 +41,8 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 fun HeaderSheetLayout(
     header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    headerModifier: Modifier = Modifier,
+    sheetModifier: Modifier = Modifier,
     sheetPadding: PaddingValues = PaddingValues(0.dp),
     sheetColor: Color = RupiKuColors.White,
     sharedSheetKey: String? = SharedTransitionKeys.WHITE_PANEL,
@@ -49,17 +51,19 @@ fun HeaderSheetLayout(
     RupiKuBackground(modifier) {
         Column(Modifier.fillMaxSize()) {
             Column(
-                Modifier.statusBarsPadding().padding(
-                    start = RupiKuTokens.Space.Screen,
-                    end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Lg,
-                ),
+                headerModifier
+                    .statusBarsPadding()
+                    .padding(
+                        start = RupiKuTokens.Space.Screen,
+                        end = RupiKuTokens.Space.Screen,
+                        top = RupiKuTokens.Space.Lg,
+                    ),
                 content = header,
             )
             Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
             WhiteSheetPanel(
                 sharedKey = sharedSheetKey,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = sheetModifier.weight(1f).fillMaxWidth(),
                 fillHeight = true,
                 contentModifier = Modifier.padding(sheetPadding),
                 verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),

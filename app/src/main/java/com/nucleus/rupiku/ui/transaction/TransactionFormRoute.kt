@@ -1,8 +1,5 @@
 package com.nucleus.rupiku.ui.transaction
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -10,10 +7,12 @@ import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.transactionIdArg
+import com.nucleus.rupiku.ui.components.FabRadialBloomContainer
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
-import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
 import com.nucleus.rupiku.ui.components.detailZoomEnter
 import com.nucleus.rupiku.ui.components.detailZoomPopExit
+import com.nucleus.rupiku.ui.components.fabMorphEnter
+import com.nucleus.rupiku.ui.components.fabMorphPopExit
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleBudgetStore
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -26,14 +25,14 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
             if (targetState.arguments?.getLong("transactionId") != Routes.NO_ID) {
                 detailZoomEnter()
             } else {
-                fadeIn(tween(SHARED_PANEL_DURATION_MS))
+                fabMorphEnter()
             }
         },
         popExitTransition = {
             if (initialState.arguments?.getLong("transactionId") != Routes.NO_ID) {
                 detailZoomPopExit()
             } else {
-                fadeOut(tween(SHARED_PANEL_DURATION_MS))
+                fabMorphPopExit()
             }
         },
     ) { entry ->
@@ -57,20 +56,26 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
             TransactionFormUiState::reduce,
         )
         ProvideAnimatedVisibilityScope(this) {
-            TransactionFormScreen(
-                state = state,
-                today = SampleData.today,
-                onEvent = { event ->
-                    when {
-                        event == TransactionFormEvent.Back -> navController.popBackStack()
-                        // Fase 1: simpan dan hapus hanya kembali; penyimpanan di Fase 4.
-                        event == TransactionFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
-                        event == TransactionFormEvent.SaveSmartDraft -> navController.popBackStack()
-                        event == TransactionFormEvent.DeleteClicked -> navController.popBackStack()
-                        else -> dispatch(event)
-                    }
-                },
-            )
+            FabRadialBloomContainer(
+                animatedVisibilityScope = this,
+                enabled = id == null,
+            ) { morphMotion ->
+                TransactionFormScreen(
+                    state = state,
+                    today = SampleData.today,
+                    morphMotion = morphMotion,
+                    onEvent = { event ->
+                        when {
+                            event == TransactionFormEvent.Back -> navController.popBackStack()
+                            // Fase 1: simpan dan hapus hanya kembali; penyimpanan di Fase 4.
+                            event == TransactionFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
+                            event == TransactionFormEvent.SaveSmartDraft -> navController.popBackStack()
+                            event == TransactionFormEvent.DeleteClicked -> navController.popBackStack()
+                            else -> dispatch(event)
+                        }
+                    },
+                )
+            }
         }
     }
 }

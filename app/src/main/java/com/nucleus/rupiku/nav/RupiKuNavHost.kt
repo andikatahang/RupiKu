@@ -3,6 +3,7 @@
 package com.nucleus.rupiku.nav
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -34,10 +35,15 @@ import com.nucleus.rupiku.ui.assistant.assistantDestination
 import com.nucleus.rupiku.ui.budget.budgetDestination
 import com.nucleus.rupiku.ui.budget.budgetDetailDestination
 import com.nucleus.rupiku.ui.budget.budgetFormDestination
+import com.nucleus.rupiku.ui.components.FabMorphAnchor
+import com.nucleus.rupiku.ui.components.LocalFabMorphAnchor
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
 import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
+import com.nucleus.rupiku.ui.components.fabMorphUnderlyingExit
+import com.nucleus.rupiku.ui.components.fabMorphUnderlyingPopEnter
+import com.nucleus.rupiku.ui.components.isAddingTransactionRoute
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.intro.AppIntroScreen
 import com.nucleus.rupiku.ui.login.loginDestination
@@ -54,14 +60,20 @@ fun RupiKuNavHost(debugRoute: String? = null) {
         if (debugRoute == null && SampleSessionStore.isLoggedIn(context)) Routes.HOME else Routes.LOGIN
     }
     var showingIntro by rememberSaveable { mutableStateOf(debugRoute == null) }
+    var fabAnchor by remember { mutableStateOf(FabMorphAnchor.Unspecified) }
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val currentRoute = entry?.destination?.route
     val currentTab = BottomTab.entries.firstOrNull { it.pattern == currentRoute }
+    var lastTab by remember { mutableStateOf(BottomTab.HOME) }
+    if (currentTab != null) lastTab = currentTab
 
     RupiKuBackground(Modifier.fillMaxSize()) {
         SharedTransitionLayout(Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            CompositionLocalProvider(
+                LocalSharedTransitionScope provides this,
+                LocalFabMorphAnchor provides fabAnchor,
+            ) {
                 AnimatedContent(
                     targetState = showingIntro,
                     transitionSpec = {
@@ -78,8 +90,20 @@ fun RupiKuNavHost(debugRoute: String? = null) {
                                 navController = navController,
                                 startDestination = initialRoute,
                                 enterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
-                                exitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
-                                popEnterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
+                                exitTransition = {
+                                    if (targetState.isAddingTransactionRoute()) {
+                                        fabMorphUnderlyingExit()
+                                    } else {
+                                        fadeOut(tween(SHARED_PANEL_DURATION_MS))
+                                    }
+                                },
+                                popEnterTransition = {
+                                    if (initialState.isAddingTransactionRoute()) {
+                                        fabMorphUnderlyingPopEnter()
+                                    } else {
+                                        fadeIn(tween(SHARED_PANEL_DURATION_MS))
+                                    }
+                                },
                                 popExitTransition = { fadeOut(tween(SHARED_PANEL_DURATION_MS)) },
                             ) {
                                 loginDestination(navController)
@@ -102,12 +126,21 @@ fun RupiKuNavHost(debugRoute: String? = null) {
             }
         }
         // Diletakkan di luar SharedTransitionLayout supaya overlay WhiteSheetPanel tidak menutupi nav bar saat pindah tab.
-        if (!showingIntro && currentTab != null) {
+        AnimatedVisibility(
+            visible = !showingIntro && currentTab != null,
+            enter = fadeIn(tween(durationMillis = 220, delayMillis = 280, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(durationMillis = 120, easing = FastOutSlowInEasing)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+            label = "bottom_bar_visibility",
+        ) {
             RupiKuBottomBar(
-                current = currentTab,
+                current = currentTab ?: lastTab,
                 onSelect = navController::navigateToTab,
                 onAdd = { navController.navigate(Routes.transactionForm()) },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                onFabPositioned = { center, radius ->
+                    val next = FabMorphAnchor(centerInRoot = center, radiusPx = radius)
+                    if (fabAnchor != next) fabAnchor = next
+                },
             )
         }
     }
