@@ -57,7 +57,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import kotlinx.coroutines.delay
 
 /**
- * Intro aplikasi berdurasi 2 detik (mode terang dengan Background - Light.png):
+ * Intro aplikasi berdurasi 3 detik (mode terang dengan Background - Light.png):
  * Blank → muncul teks "RupiKu" → morph → 3 kartu muncul satu per satu + slogan "Catat keuanganmu tanpa ribet".
  * Saat menuju Login, 3 kartu terhubung lewat Shared Element; saat menuju Beranda, kartu memudar halus.
  */
@@ -70,17 +70,17 @@ fun AppIntroScreen(
     var stage by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        delay(220)
+        delay(280)
         stage = 1
-        delay(680)
+        delay(920)
         stage = 2
-        delay(140)
+        delay(200)
         stage = 3
-        delay(140)
+        delay(200)
         stage = 4
-        delay(160)
+        delay(240)
         stage = 5
-        delay(660)
+        delay(1160)
         onFinished()
     }
 
