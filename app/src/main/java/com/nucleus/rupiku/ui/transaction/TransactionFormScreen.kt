@@ -38,7 +38,6 @@ import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.NoticeBox
-import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
@@ -66,6 +65,20 @@ fun TransactionFormScreen(
 ) {
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
 
+    val isIncomeInput = !state.isEditing && state.type == TransactionType.INCOME
+    val sheetPrimaryLabel = when {
+        isIncomeInput -> "Selesai"
+        state.type == TransactionType.TRANSFER -> if (state.isEditing) "Simpan perubahan" else "Pindahkan"
+        state.isEditing -> "Simpan perubahan"
+        else -> null
+    }
+    val sheetPrimaryEnabled = if (isIncomeInput) state.amountValue > 0 else state.canSave
+    val sheetOnPrimary: () -> Unit = if (isIncomeInput) {
+        { onEvent(TransactionFormEvent.AmountDone) }
+    } else {
+        { onEvent(TransactionFormEvent.SaveClicked) }
+    }
+
     StepBottomSheet(
         title = if (state.isEditing) "Ubah transaksi" else "Catat transaksi",
         onClose = { onEvent(TransactionFormEvent.Back) },
@@ -84,6 +97,10 @@ fun TransactionFormScreen(
         } else {
             null
         },
+        primaryLabel = sheetPrimaryLabel,
+        primaryEnabled = sheetPrimaryEnabled,
+        onPrimary = sheetOnPrimary,
+        compact = isIncomeInput,
     ) {
         SegmentedControl(
             options = TransactionType.entries.map { it.label },
@@ -141,25 +158,27 @@ private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (Transac
 
 @Composable
 private fun IncomeBody(state: TransactionFormUiState, dateLabel: String, onEvent: (TransactionFormEvent) -> Unit) {
-    Text("Pemasukan", style = RupiKuText.Title18, color = RupiKuColors.Ink)
     AmountDisplay(
         expression = state.amount,
-        leading = { CircleIconButton(Icons.Rounded.PhotoCamera, "Foto struk", { onEvent(TransactionFormEvent.ReceiptClicked) }) },
+        leading = {
+            CircleIconButton(
+                Icons.Rounded.PhotoCamera,
+                "Foto struk",
+                { onEvent(TransactionFormEvent.ReceiptClicked) },
+                size = RupiKuTokens.Size.CloseButton,
+            )
+        },
     )
     RupiKuTextField(
         value = state.note,
         onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
         placeholder = "Catatan",
         trailingIcon = Icons.Rounded.Edit,
+        height = 44.dp,
     )
     AmountKeypad(
         onKey = { onEvent(TransactionFormEvent.KeypadPressed(it)) },
         function = KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) },
-    )
-    PrimaryButton(
-        text = "Selesai",
-        onClick = { onEvent(TransactionFormEvent.AmountDone) },
-        enabled = state.amountValue > 0,
     )
 }
 
@@ -186,11 +205,6 @@ private fun TransferBody(state: TransactionFormUiState, onEvent: (TransactionFor
     }
     DateAndNoteFields(state, onEvent)
     NoticeBox("Pindah dana tidak dihitung sebagai pengeluaran.", color = RupiKuColors.Secondary, icon = Icons.Rounded.Info)
-    PrimaryButton(
-        text = if (state.isEditing) "Simpan perubahan" else "Pindahkan",
-        onClick = { onEvent(TransactionFormEvent.SaveClicked) },
-        enabled = state.canSave,
-    )
 }
 
 @Composable
@@ -221,11 +235,6 @@ private fun EditTransactionBody(state: TransactionFormUiState, onEvent: (Transac
         )
     }
     DateAndNoteFields(state, onEvent)
-    PrimaryButton(
-        text = "Simpan perubahan",
-        onClick = { onEvent(TransactionFormEvent.SaveClicked) },
-        enabled = state.canSave,
-    )
 }
 
 @Composable

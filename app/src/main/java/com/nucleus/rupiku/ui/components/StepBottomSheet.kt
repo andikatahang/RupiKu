@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -71,6 +72,8 @@ fun StepBottomSheet(
     primaryEnabled: Boolean = true,
     onPrimary: () -> Unit = {},
     secondary: (@Composable ColumnScope.() -> Unit)? = null,
+    compact: Boolean = false,
+    contentSpacing: Dp = if (compact) 10.dp else RupiKuTokens.Space.Lg,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -81,6 +84,8 @@ fun StepBottomSheet(
 
     val maxBodyHeight = (LocalConfiguration.current.screenHeightDp * 0.80f).dp - 16.dp
     val hasFooter = primaryLabel != null || secondary != null
+    val headerVertical = if (compact) 6.dp else RupiKuTokens.Space.Md
+    val handleTop = if (compact) RupiKuTokens.Space.Sm else RupiKuTokens.Space.Md
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -92,7 +97,7 @@ fun StepBottomSheet(
         dragHandle = {
             Box(
                 Modifier
-                    .padding(top = RupiKuTokens.Space.Md)
+                    .padding(top = handleTop)
                     .size(40.dp, 4.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(RupiKuColors.Disabled),
@@ -110,8 +115,8 @@ fun StepBottomSheet(
                     .padding(
                         start = RupiKuTokens.Space.Screen,
                         end = RupiKuTokens.Space.Screen,
-                        top = RupiKuTokens.Space.Md,
-                        bottom = RupiKuTokens.Space.Md,
+                        top = headerVertical,
+                        bottom = headerVertical,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -142,10 +147,10 @@ fun StepBottomSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = RupiKuTokens.Space.Screen)
                     .then(if (!hasFooter) Modifier.navigationBarsPadding() else Modifier),
-                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+                verticalArrangement = Arrangement.spacedBy(contentSpacing),
             ) {
                 content()
-                if (!hasFooter) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                if (!hasFooter) Spacer(Modifier.height(if (compact) RupiKuTokens.Space.Md else RupiKuTokens.Space.Lg))
             }
 
             if (hasFooter) {
@@ -156,8 +161,8 @@ fun StepBottomSheet(
                         .padding(
                             start = RupiKuTokens.Space.Screen,
                             end = RupiKuTokens.Space.Screen,
-                            top = RupiKuTokens.Space.Md,
-                            bottom = RupiKuTokens.Space.Lg,
+                            top = if (compact) RupiKuTokens.Space.Sm else RupiKuTokens.Space.Md,
+                            bottom = if (compact) RupiKuTokens.Space.Md else RupiKuTokens.Space.Lg,
                         ),
                     verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                 ) {

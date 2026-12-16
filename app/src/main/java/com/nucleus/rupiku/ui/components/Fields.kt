@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -47,12 +48,13 @@ fun RupiKuTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     isError: Boolean = false,
     cursorAtEnd: Boolean = false,
+    height: Dp = RupiKuTokens.Size.Control,
 ) {
     val decoration: @Composable (@Composable () -> Unit) -> Unit = { inner ->
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(RupiKuTokens.Size.Control)
+                .height(height)
                 .background(RupiKuColors.White, FieldShape)
                 .border(1.5.dp, if (isError) RupiKuColors.Error else RupiKuColors.Ink, FieldShape)
                 .padding(horizontal = RupiKuTokens.Space.Lg),

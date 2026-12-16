@@ -19,6 +19,7 @@ import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.SummaryCard
 import com.nucleus.rupiku.ui.model.fundSourceOptions
+import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
 @Composable
 internal fun TransactionFormSheets(
@@ -38,13 +39,21 @@ internal fun TransactionFormSheets(
                 primaryLabel = "Selesai",
                 onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
                 titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
-                amountLeading = { CircleIconButton(Icons.Rounded.PhotoCamera, "Foto struk", { onEvent(TransactionFormEvent.ReceiptClicked) }) },
+                amountLeading = {
+                    CircleIconButton(
+                        Icons.Rounded.PhotoCamera,
+                        "Foto struk",
+                        { onEvent(TransactionFormEvent.ReceiptClicked) },
+                        size = RupiKuTokens.Size.CloseButton,
+                    )
+                },
                 below = {
                     RupiKuTextField(
                         value = state.note,
                         onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
                         placeholder = "Catatan",
                         trailingIcon = Icons.Rounded.Edit,
+                        height = 44.dp,
                     )
                 },
             )

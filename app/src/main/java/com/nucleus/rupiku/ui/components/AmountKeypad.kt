@@ -58,7 +58,7 @@ fun AmountDisplay(
             .fillMaxWidth()
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
             .background(RupiKuColors.Note)
-            .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.invoke()
@@ -68,7 +68,7 @@ fun AmountDisplay(
             } else if (caption != null) {
                 Text(caption, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
             }
-            Text((expression.value ?: 0L).toRupiah(), style = RupiKuText.Display28, color = RupiKuColors.Ink, textAlign = TextAlign.End)
+            Text((expression.value ?: 0L).toRupiah(), style = RupiKuText.Title24, color = RupiKuColors.Ink, textAlign = TextAlign.End)
         }
     }
 }
@@ -79,16 +79,16 @@ fun AmountKeypad(
     function: KeypadFunction,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KEY_GAP)) {
         KeyRow {
             IconKey(Icons.Rounded.Add, "Tambah") { onKey(KeypadKey.Plus) }
             IconKey(Icons.Rounded.Remove, "Kurang") { onKey(KeypadKey.Minus) }
             when (function) {
                 KeypadFunction.Clear -> TextKey("C") { onKey(KeypadKey.Clear) }
                 is KeypadFunction.Date -> KeyCell(onClick = function.onClick, label = "Pilih tanggal, ${function.label}") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-                        Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(20.dp), tint = RupiKuColors.Ink)
-                        Text(function.label, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp), tint = RupiKuColors.Ink)
+                        Text(function.label, style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
                     }
                 }
             }
@@ -106,7 +106,7 @@ fun AmountKeypad(
 
 @Composable
 private fun KeyRow(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm), content = content)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KEY_GAP), content = content)
 }
 
 @Composable
@@ -114,8 +114,8 @@ private fun RowScope.KeyCell(onClick: () -> Unit, label: String, content: @Compo
     Box(
         Modifier
             .weight(1f)
-            .height(RupiKuTokens.Size.Control)
-            .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
+            .height(KEY_HEIGHT)
+            .clip(RoundedCornerShape(10.dp))
             .background(RupiKuColors.Note)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
@@ -125,13 +125,16 @@ private fun RowScope.KeyCell(onClick: () -> Unit, label: String, content: @Compo
 
 @Composable
 private fun RowScope.TextKey(text: String, onClick: () -> Unit) {
-    KeyCell(onClick, text) { Text(text, style = RupiKuText.Button16.copy(fontSize = 20.sp), color = RupiKuColors.Ink) }
+    KeyCell(onClick, text) { Text(text, style = RupiKuText.Button16.copy(fontSize = 18.sp), color = RupiKuColors.Ink) }
 }
 
 @Composable
 private fun RowScope.IconKey(icon: ImageVector, description: String, onClick: () -> Unit) {
-    KeyCell(onClick, description) { Icon(icon, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(24.dp)) }
+    KeyCell(onClick, description) { Icon(icon, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(20.dp)) }
 }
+
+private val KEY_HEIGHT = 40.dp
+private val KEY_GAP = 6.dp
 
 /** Bottom sheet nominal: isian di atas nominal ([above]), kotak nominal, isian di bawah ([below]), lalu keypad. */
 @Composable
@@ -159,6 +162,7 @@ fun AmountKeypadSheet(
         primaryLabel = primaryLabel,
         primaryEnabled = primaryEnabled,
         onPrimary = onPrimary,
+        compact = true,
     ) {
         above()
         AmountDisplay(expression, leading = amountLeading, caption = amountCaption)
