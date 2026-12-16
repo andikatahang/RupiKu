@@ -54,9 +54,9 @@ fun SegmentedControl(
     modifier: Modifier = Modifier,
     dark: Boolean = false,
     icons: List<ImageVector>? = null,
-    height: Dp = RupiKuTokens.Size.Control,
-    outerRadius: Dp = RupiKuTokens.Radius.Md,
-    innerRadius: Dp = RupiKuTokens.Radius.Sm,
+    height: Dp = 40.dp,
+    outerRadius: Dp = RupiKuTokens.Radius.Xl,
+    innerRadius: Dp = 20.dp,
     fillWidth: Boolean = true,
 ) {
     if (options.isEmpty()) return
