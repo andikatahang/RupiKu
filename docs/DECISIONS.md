@@ -57,6 +57,7 @@ Menggantikan aturan `paidMonth` sebelumnya.
 | ----- | ----- |
 | Kategori (FR-012) | Daftar tetap di kode (enum), bukan data pengguna; transaksi dan bajet menyimpan kunci kategorinya |
 | Kuota chat harian (FR-018) | `UserPreferencesRepository` (DataStore) |
+| Kuota input pintar harian (suara/scan struk, FR-038/FR-039) | `UserPreferencesRepository` (DataStore) |
 | Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) |
 | Riwayat chat | Room, tabel `CHAT_MESSAGES` di ERD, lewat repository chat, supaya ikut diekspor (FR-021) |
 
@@ -76,7 +77,11 @@ Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa
 ## 9. Alur catat pengeluaran dan pemasukan
 
 - Pengeluaran dicatat bertahap: (1) pilih kategori dari daftar semua 16 kategori, (2) pop-up nominal, tanggal, dan catatan, (3) pop-up pilih sumber dana, lalu Simpan.
-- Nominal diisi dengan keypad kalkulator di dalam aplikasi (angka, 000, +, −, hapus). Catatan memakai keyboard Android bawaan. Tombol kamera di pop-up nominal untuk foto struk (FR-009).
+- Di header kanan pop-up `Catat transaksi` (mode tambah baru, bukan ubah), tersedia ikon **Mikrofon** (catat via suara) dan **Kamera** (foto struk / pilih gambar dari galeri) di sebelah kiri tombol **X** (tutup/batal). Tombol **X** pada `StepBottomSheet` berwarna **merah cancel** (`Error` `#B3261E` di lingkaran `ErrorTint` `#FCEDEC`) agar jelas dibedakan dari tombol aksi lainnya.
+  - **Mode Voice (Suara):** memakai Android `SpeechRecognizer` (`id-ID`, izin `RECORD_AUDIO`) untuk transkripsi langsung, lalu `TransactionDraftParser` (Gemini `responseSchema` JSON dengan fallback offline `OfflineTransactionParser`) mengisi draf transaksi (jenis, kategori, nominal, catatan, tanggal, dan rekomendasi kantong). Pengguna melihat kartu **Review Draft** untuk langsung **Simpan** atau mengetuk **Ubah detail** ke form normal.
+  - **Mode Kamera / Galeri (Scan Struk):** menawarkan dua aksi cepat — **Ambil foto struk** (`TakePicture`, izin `CAMERA`) dan **Pilih gambar dari galeri** (`PickVisualMedia` tanpa izin tambahan). Foto disimpan lokal di `filesDir/receipts` (`receipt_uri` otomatis terlampir), lalu dipindai oleh `GeminiTransactionParser` (multimodal) untuk mengisi draf nominal, kategori, catatan/merchant, dan tanggal. Jika offline atau AI gagal, foto tetap terlampir dan pengguna dapat mengisi manual.
+  - Tabel `transactions` menyimpan kolom `input_source` (`MANUAL` / `VOICE` / `RECEIPT`, default `MANUAL`) untuk mencatat sumber input.
+- Nominal diisi dengan keypad kalkulator di dalam aplikasi (angka, 000, +, −, hapus). Catatan memakai keyboard Android bawaan. Tombol kamera di pop-up nominal juga tetap tersedia untuk melampirkan/mengganti foto struk (FR-009).
 - Pop-up sumber dana memilih otomatis sumber dana bajet kategori itu jika ada (FR-006). Kantong yang saldonya tidak cukup tidak bisa dipilih, dan tersedia tombol Pindah dana dulu (FR-008).
 - Pemasukan tidak punya kategori (FR-007), jadi langsung ke keypad nominal lalu pop-up kantong tujuan.
 - Pindah dana tetap memakai form satu layar.
@@ -94,4 +99,4 @@ Alur tambah transaksi, pemasukan, aset, bajet, dan langganan memakai komponen ya
 | `CategoryTileGrid`: kartu persegi 4 kolom (ikon 28, label 12, jarak 10), dengan status terpilih dan tanda centang opsional | Pilih kategori transaksi, bajet, langganan; filter riwayat (jenis, kategori, kantong) |
 | `AmountKeypadSheet`: kotak nominal + keypad kalkulator (angka, 000, +, −, hapus, satu tombol fungsi: tanggal atau C) | Nominal pengeluaran dan pemasukan, saldo aset, total tagihan langganan |
 | `FundSourcePicker`: kantong dikelompokkan per aset, pilihan per kantong termasuk Tak dialokasikan, kantong yang saldonya kurang dinonaktifkan | Sumber dana pengeluaran, kantong tujuan pemasukan, sumber dana bajet, sumber dana langganan |
-| `StepBottomSheet`: modal sheet maks 80% layar dengan header & footer aksi tetap terlihat, isi scrollable | Semua modal pilih kategori (`transaction_form`, `budget_form`, `Langganan baru`), filter riwayat, bayar tagihan, serta langkah 2 dan 3 di atas |
+| `StepBottomSheet`: modal sheet maks 80% layar dengan header (tombol tutup X berwarna merah cancel) & footer aksi tetap terlihat, isi scrollable | Semua modal pilih kategori (`transaction_form`, `budget_form`, `Langganan baru`), filter riwayat, bayar tagihan, mode suara/kamera transaksi, serta langkah 2 dan 3 di atas |

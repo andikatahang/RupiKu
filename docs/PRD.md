@@ -6,9 +6,9 @@
 
 Aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kantong, bajet per kategori yang bisa dibagi per hari, dan chatbot AI untuk konsultasi pembelian.
 
-| Version | v2.8 \- Draft |
+| Version | v2.10 \- Draft |
 | :---- | :---- |
-| **Date** | 15 Desember 2026 |
+| **Date** | 17 Desember 2026 |
 | **Team** | Nucleus |
 | **Product Owner** | \- |
 | **Client / Stakeholder** | Mahasiswa berusia 18 tahun ke atas sebagai pengguna; dosen pengampu tugas besar sebagai penilai |
@@ -67,8 +67,8 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | ----- | ----- |
 | **Login dan persetujuan.** Login dengan akun Google sebagai identitas. Dengan melanjutkan, pengguna menyetujui Ketentuan Layanan (usia minimal 18 tahun) dan Kebijakan Privasi. | Backup dan sinkronisasi data ke akun Google (setelah V1 selesai) |
 | **Aset dan kantong.** Aset dari Bank, Tunai, atau Dompet digital beserta saldonya, kantong opsional untuk membagi saldo (misalnya Utama dan Tabungan) dengan sisa berstatus Tak dialokasikan, dan pindah dana. | Target tabungan |
-| **Pencatatan transaksi.** Pengeluaran dan pemasukan dengan nominal, kategori, kantong, tanggal, catatan, dan foto struk dari kamera atau galeri, serta riwayat semua transaksi. | Integrasi API bank atau dompet digital untuk membaca saldo otomatis |
-| **Bajet per kategori.** Sumber dana (kantong) opsional, batas dalam Rupiah atau value dari saldo sumber dana, periode mingguan, bulanan, atau tahunan, toggle ulangi, mode harian, dan indikator half ring budget berjalan. | Scan struk otomatis (membaca nominal dari foto) |
+| **Pencatatan transaksi.** Pengeluaran dan pemasukan dengan nominal, kategori, kantong, tanggal, catatan, foto struk dari kamera atau galeri, serta **input pintar via suara (mikrofon) dan scan struk otomatis (kamera/galeri)** untuk mengisi draf transaksi, lengkap dengan riwayat semua transaksi. | Integrasi API bank atau dompet digital untuk membaca saldo otomatis |
+| **Bajet per kategori.** Sumber dana (kantong) opsional, batas dalam Rupiah atau value dari saldo sumber dana, periode mingguan, bulanan, atau tahunan, toggle ulangi, mode harian, dan indikator half ring budget berjalan. | Sinkronisasi mutasi otomatis dari SMS/notifikasi bank |
 | **Langganan, laporan, dan notifikasi.** Tagihan langganan bulanan atau tahunan dengan jatuh tempo, kartu tagihan di Beranda menjelang jatuh tempo, laporan mingguan dan bulanan per kategori, notifikasi bajet, dan pengingat mencatat. | Rekomendasi bajet otomatis dari AI |
 | **Asisten AI dan badge.** Chatbot untuk konsultasi pembelian beserta simulasi dampaknya pada keuangan, serta badge streak mencatat (opsional). | Widget di layar utama HP |
 
@@ -102,7 +102,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-006** | Pengguna | Menyimpan pengeluaran (nominal, kategori, kantong, tanggal, catatan) dan mengurangi saldo kantong atau bagian Tak dialokasikan yang dipilih. Jika bajet kategori itu punya sumber dana, kantong terisi otomatis dengan sumber dana tersebut dan tetap bisa diganti; jika tidak, pengguna memilih kantong sendiri | Pengguna menekan Simpan di form pengeluaran | High | **M** |
 | **FR-007** | Pengguna | Menyimpan pemasukan (nominal, kantong tujuan, tanggal, catatan) dan menambah saldo kantong atau bagian Tak dialokasikan yang selalu dipilih pengguna | Pengguna menekan Simpan di form pemasukan | High | **M** |
 | **FR-008** | Pengguna | Menolak penyimpanan dan menawarkan dua pilihan: memakai kantong lain atau memindahkan dana dulu | Nominal pengeluaran melebihi saldo kantong yang dipilih | High | **M** |
-| **FR-009** | Pengguna | Melampirkan foto struk ke transaksi, diambil dari kamera atau dipilih dari galeri | Pengguna mengetuk Foto struk di form transaksi | Med | **M** |
+| **FR-009** | Pengguna | Melampirkan foto struk ke transaksi dari kamera atau galeri, serta memindai foto/gambar struk tersebut untuk mengisi otomatis draf transaksi (nominal, kategori, catatan, tanggal) sebelum disimpan | Pengguna mengetuk ikon Kamera di pop-up Catat transaksi atau tombol Foto struk di pop-up nominal | Med | **M** |
 | **FR-010** | Pengguna | Memperbarui saldo kantong, pemakaian bajet, dan laporan sesuai perubahan, atau menolak perubahan dan menampilkan pesan penjelasan jika perubahan itu membuat saldo kantong mana pun minus | Pengguna mengubah atau menghapus transaksi atau pindah dana | High | **M** |
 | **FR-011** | Pengguna | Menampilkan riwayat semua transaksi dan pindah dana per tanggal dengan pilihan bulan dan tahun (dropdown) serta filter jenis, kategori, dan kantong | Pengguna membuka layar Aktivitas | High | **M** |
 | **FR-012** | Pengguna | Menyediakan 16 kategori pengeluaran tetap (Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa & Internet, Sewa, Kebutuhan Pribadi, Langganan, Pendidikan, Keluarga, Hadiah, Lainnya) yang tidak bisa ditambah, diubah, atau dihapus | Pengguna memilih kategori saat mencatat pengeluaran, membuat bajet, atau menambah langganan | Med | **M** |
@@ -118,6 +118,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-022** | Pengguna | Keluar dari akun Google dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya | Low | **M** |
 | **FR-023** | Pengguna | Menampilkan streak mencatat saat ini secara ringkas (ikon streak dan angka hari) di kanan atas header Laporan, sambil tetap mencatat koleksi badge milestone di penyimpanan lokal | Pengguna membuka tampilan Laporan di Aktivitas | Low | **C** |
 | **FR-024** | Pengguna | Mencadangkan dan menyinkronkan data ke akun Google | Ditunda sampai V1 selesai | Low | **W** |
+| **FR-038** | Pengguna | Mencatat transaksi melalui suara (mikrofon) dengan ucapan Bahasa Indonesia yang otomatis diterjemahkan menjadi draf transaksi (jenis, kategori, nominal, catatan, sumber dana) untuk ditinjau lalu disimpan atau diubah | Pengguna mengetuk ikon Mikrofon di sebelah kiri tombol X pada pop-up Catat transaksi | Med | **S** |
 
 ### **5.2  FR Table: Sistem (proses otomatis dan Asisten AI)**
 
@@ -136,6 +137,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-035** | Sistem | Memberi jawaban berbasis aturan dari hasil simulasi dan memberi tahu bahwa AI sedang tidak tersedia | Tidak ada internet atau panggilan Gemini gagal | Med | **S** |
 | **FR-036** | Sistem | Menghitung streak mencatat, yaitu jumlah hari berturut-turut yang memiliki minimal satu transaksi, dan mengembalikannya ke 0 jika ada hari tanpa transaksi | Setiap pergantian hari | Low | **C** |
 | **FR-037** | Sistem | Memberikan badge konsistensi mencatat | Streak mencapai 3, 7, dan 30 hari | Low | **C** |
+| **FR-039** | Sistem | Mengekstrak draf transaksi terstruktur (jenis, kategori, nominal, catatan, tanggal, petunjuk kantong) dari transkrip suara atau foto struk lewat Gemini (Firebase AI Logic) dengan fallback parser offline (untuk suara) dan isi manual dengan struk terlampir (untuk foto) saat tidak ada internet atau kuota harian habis | Pengguna selesai berbicara di Mode Voice atau memilih/memotret gambar di Mode Kamera/Galeri | Med | **S** |
 
 | MoSCoW reference |
 | :---- |
@@ -220,14 +222,14 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | Actor | Pengguna (mahasiswa) |
 | :---- | :---- |
 | **Goal** | Mencatat pengeluaran dengan cepat dan langsung melihat dampaknya pada saldo dan bajet |
-| **FRs covered** | FR-006, FR-008, FR-009, FR-005, FR-026, FR-025, FR-032 |
+| **FRs covered** | FR-006, FR-008, FR-009, FR-005, FR-026, FR-025, FR-032, FR-038, FR-039 |
 
 ### **Ideal Path**
 
 | \# | Step description |
 | :---: | ----- |
-| **1** | Pengguna mengetuk tombol tambah di tengah bottom navigation dan memilih Pengeluaran. |
-| **2** | Pengguna memilih kategori Makanan dari daftar semua kategori; sistem membuka pop-up nominal. |
+| **1** | Pengguna mengetuk tombol tambah di tengah bottom navigation; pop-up `Catat transaksi` terbuka dengan tab Pengeluaran, Pemasukan, Pindah dana, serta pintasan ikon **Mikrofon** (suara) dan **Kamera** (foto/galeri struk) di sebelah kiri tombol tutup **X merah**. |
+| **2** | Untuk jalur manual, pengguna memilih kategori Makanan dari daftar semua kategori; sistem membuka pop-up nominal. (Alternatif cepat: ketuk **Mikrofon** untuk mendikte transaksi atau **Kamera** untuk memotret/memilih struk, lalu tinjau draf hasil pembacaan untuk langsung Simpan atau Ubah detail.) |
 | **3** | Pengguna mengisi nominal Rp25.000 dengan keypad kalkulator (bisa + dan −), memilih tanggal, menulis catatan dengan keyboard bawaan, dan bila perlu melampirkan foto struk, lalu menekan Selesai. |
 | **4** | Sistem membuka pop-up sumber dana dengan BCA Utama terpilih otomatis karena itu sumber dana bajet Makanan; pengguna menekan Simpan dan sistem mengurangi saldo BCA Utama sebesar Rp25.000. |
 | **5** | Sistem memperbarui pemakaian bajet Makanan dan menghitung ulang jatah hariannya. |
@@ -247,7 +249,9 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **Kategori belum punya bajet atau bajetnya tanpa sumber dana** | Pengguna memilih kantong sendiri. Jika belum punya bajet, pengeluaran tetap tersimpan dan masuk laporan tanpa memengaruhi half ring. |
 | **Pengguna mengganti kantong yang terisi otomatis** | Pengeluaran memakai kantong pilihan pengguna dan tetap dihitung ke bajet kategori itu. |
 | **Transaksi diubah atau dihapus** | Saldo kantong, pemakaian bajet, dan laporan dihitung ulang. Jika perubahan membuat saldo kantong minus, sistem menolaknya dan menjelaskan alasannya. |
-| **Pengguna membatalkan pengambilan foto** | Pop-up nominal tetap terbuka dan transaksi bisa disimpan tanpa foto. |
+| **Pengguna membatalkan pengambilan foto** | Pop-up nominal atau mode kamera tetap aman dan transaksi tetap bisa dicatat secara manual tanpa foto. |
+| **Tidak ada internet saat pakai Mode Voice atau Kamera/Galeri** | Mode Voice memakai parser offline (regex nominal & kata kunci kategori); Mode Kamera/Galeri tetap melampirkan foto struk dan mengarahkan pengguna mengisi nominal/kategori secara manual dengan pemberitahuan. |
+| **Izin mikrofon atau kamera ditolak** | Sistem menampilkan penjelasan singkat mengapa izin dibutuhkan dan tetap mengizinkan pencatatan manual (serta pilih gambar dari galeri tanpa izin kamera). |
 
 ## **6.4  Workflow: Konsultasi pembelian dengan Asisten AI**
 
@@ -298,7 +302,7 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 | `home` | Beranda | Total aset (dengan efek Morph hide/un-hide), kartu jatah hari ini, tombol Tanya RupiKu, dan panel putih dengan switcher `Aset | Tagihan` (deck kartu aset interaktif Snap + daftar tagihan belum dibayar & aksi Bayar) |
 | `add_asset` | Tambah aset | 2 langkah: pilih sumber, pop-up nama & saldo, lalu langsung membuka `asset/{newAssetId}` |
 | `asset/{assetId}` | Detail aset | Kantong, Tak dialokasikan, transaksi aset, Pindah dana, Tambah/Atur kantong |
-| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Modal sheet menimpa layar sebelumnya: tab Pengeluaran, Pemasukan, Pindah dana |
+| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Modal sheet menimpa layar sebelumnya: tab Pengeluaran, Pemasukan, Pindah dana, ikon pintasan Mic (suara) & Kamera (foto/galeri struk) di kiri tombol X merah cancel |
 | `activity?tab={tab}` | Aktivitas | Riwayat dengan dropdown Tahun/Bulan, quick filter ikon, ikon Laporan & Filter di panel putih; tampilan Laporan dengan badge streak (ikon + angka) di kanan atas |
 | `budget` | Budget | Half ring total bajet, kartu bajet aktif (bernama), daftar bajet selesai |
 | `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | Modal sheet 2 langkah: pilih kategori (multi-bajet per kategori), pop-up nama bajet & isian |
@@ -352,9 +356,9 @@ UI dinyatakan final pada 15 Desember 2026.
 | Kategori | Enum di kode (16 kategori tetap), bukan tabel |
 | Uang dan tanggal | `Long` Rupiah tanpa desimal; `LocalDate` disimpan sebagai teks `yyyy-MM-dd` |
 | Login | Firebase Authentication dengan Google lewat Credential Manager |
-| AI | Gemini lewat Firebase AI Logic dengan `responseSchema` JSON. Tidak memakai Retrofit karena tidak ada server sendiri |
+| AI | Gemini lewat Firebase AI Logic dengan `responseSchema` JSON untuk chatbot Tanya RupiKu dan ekstraksi draf transaksi (suara & multimodal scan struk). Tidak memakai Retrofit karena tidak ada server sendiri |
 | Latar belakang | WorkManager hanya untuk notifikasi bajet dan pengingat pukul 20.00. Status tagihan dihitung saat layar dibuka |
-| Permission | INTERNET, CAMERA, POST_NOTIFICATIONS. Pilih dari galeri memakai Photo Picker tanpa izin tambahan |
+| Permission | INTERNET, CAMERA, RECORD_AUDIO, POST_NOTIFICATIONS. Pilih dari galeri memakai Photo Picker tanpa izin tambahan |
 
 Syarat OOP dari lembar kerja PAB yang harus ada di kode:
 
@@ -420,4 +424,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.7 | 15 Des 2026 | Team | Tambah aset dan langganan bertahap (FR-003, FR-015, alur 6.1). Bagian baru Part 3: route dan alur bertahap, desain UI final, keputusan teknis, daftar dokumen, status, dan urutan fase untuk anggota tim |
 | v2.8 | 15 Des 2026 | Team | Login satu langkah: dua checkbox persetujuan diganti pemberitahuan "Dengan melanjutkan…" dengan tautan Ketentuan Layanan dan Kebijakan Privasi (FR-002, alur 6.1, route login) |
 | v2.9 | 16 Des 2026 | Team | Multi-bajet bernama per kategori (FR-013, alur 6.2); tagihan belum dibayar & aksi Bayar dipindah ke Beranda lewat switcher `Aset | Tagihan` (FR-031); tambah aset 2 langkah langsung ke Detail aset baru untuk Tambah kantong (FR-003, alur 6.1); Aktivitas dilengkapi dropdown Tahun/Bulan, ikon Laporan & Filter di panel putih, serta badge streak ringkas di kanan atas Laporan (FR-011, FR-019, FR-023); modal sheet 80% untuk semua panel pilih kategori |
+| v2.10 | 17 Des 2026 | Team | Tambah pintasan catat transaksi via suara (Mikrofon) dan foto/galeri struk (Kamera) di header pop-up Catat transaksi sebelah kiri tombol X merah cancel (FR-009, FR-038, FR-039, alur 6.3); tambah izin `RECORD_AUDIO`; pindahkan scan struk otomatis ke In Scope |
 

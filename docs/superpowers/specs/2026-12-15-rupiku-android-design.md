@@ -50,6 +50,7 @@ com.nucleus.rupiku/
 │   ├── report/ReportCalculator.kt, StreakCalculator.kt
 │   └── CurrencyFormat.kt
 ├── ai/FinanceAssistant.kt, GeminiFinanceAssistant.kt, OfflineFinanceAssistant.kt, PurchaseParser.kt, PurchaseSimulator.kt
+│      TransactionDraftParser.kt, GeminiTransactionParser.kt, OfflineTransactionParser.kt
 ├── work/BudgetAlertWorker.kt, DailyReminderWorker.kt, Notifications.kt
 └── ui/
     ├── theme/      RupiKuTheme, RupiKuTokens, Type, Color
@@ -73,11 +74,12 @@ Mengikuti ERD lembar kerja, dengan dua kolom tambahan (ditandai **baru**). ERD d
 | ----- | ----- |
 | `assets` | id, name, provider (BCA, GoPay, …, Lainnya), source (BANK/EWALLET/CASH), balance |
 | `pockets` | id, asset_id (FK, cascade), name, balance |
-| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, note, category (kunci enum, null untuk pemasukan dan pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri? |
+| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, note, category (kunci enum, null untuk pemasukan dan pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri?, **input_source** (MANUAL/VOICE/RECEIPT) |
 | `budgets` | id, **name**, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
 | `subscriptions` | id, name, amount, period (MONTHLY/YEARLY), **due_day**, next_due_date, category, asset_id, pocket_id? |
 | `chat_messages` | id, role (USER/ASSISTANT), text, created_at |
 
+- `input_source` (di `transactions`): mencatat asal pencatatan transaksi (`MANUAL`, `VOICE`, atau `RECEIPT`, nilai bawaan `MANUAL`) untuk analitik penggunaan, riwayat ekspor (FR-021), dan debugging alur input pintar. `receipt_uri` terisi otomatis saat transaksi dicatat lewat mode Kamera/Galeri.
 - `name` (di `budgets`): nama tersendiri untuk setiap bajet (mis. *"Makan harian"*, *"Makan enak"*), sehingga satu kategori boleh memiliki beberapa bajet aktif.
 - `limit_amount`: batas dalam Rupiah yang dibekukan untuk periode berjalan. Untuk RUPIAH sama dengan `limit_value`; untuk VALUE dihitung dari `limit_value × saldo sumber dana` saat periode dimulai (PRD 6.2: saldo berubah tidak mengubah batas periode berjalan).
 - `due_day`: tanggal jatuh tempo asli (1–31). Dibutuhkan supaya tagihan tanggal 31 kembali ke tanggal 31 setelah melewati Februari, bukan tertahan di tanggal 28.
@@ -108,7 +110,7 @@ Setelah delta diterapkan, ledger memeriksa setiap aset yang tersentuh: semua kan
 
 ### 4.4 DataStore (`UserPreferencesRepository`)
 
-Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badge yang sudah didapat, serta level peringatan terakhir per **`budget.id` + `start_date`** (bukan per kategori, supaya notifikasi 80% dan 100% tiap bajet aktif pada kategori yang sama tidak saling menimpa dan tidak dikirim berulang).
+Kuota chat (`tanggal` + `jumlah`, batas 20/hari), kuota input pintar suara/struk (`smart_input_date` + `smart_input_count`, batas 30/hari agar kuota gratis Gemini Spark tetap aman), notifikasi bajet aktif, pengingat aktif, badge yang sudah didapat, serta level peringatan terakhir per **`budget.id` + `start_date`** (bukan per kategori, supaya notifikasi 80% dan 100% tiap bajet aktif pada kategori yang sama tidak saling menimpa dan tidak dikirim berulang).
 
 ## 5. Logika domain
 
@@ -146,7 +148,7 @@ Kuota chat (`tanggal` + `jumlah`), notifikasi bajet aktif, pengingat aktif, badg
 | `CategoryTileGrid(categories, selected, marked, onSelect)` | `LazyVerticalGrid` 4 kolom, ikon 28, label 12, jarak 10 |
 | `AmountKeypadSheet(expression, onExpressionChange, functionKey, onDone)` | Keypad 0–9, 000, +, −, hapus, satu tombol fungsi (tanggal atau C). Ekspresi dievaluasi oleh `KeypadExpression` (murni, teruji), hasil harus > 0 |
 | `FundSourcePicker(assets, selected, minAmount, onSelect)` | Kantong dikelompokkan per aset, termasuk Tak dialokasikan; kantong dengan saldo < minAmount dinonaktifkan |
-| `StepBottomSheet(title, onClose, titleLeading, titleActions, primaryLabel, primaryEnabled, onPrimary, secondary, content)` | `ModalBottomSheet` maks 80% tinggi layar dengan header & footer sticky serta isi scrollable |
+| `StepBottomSheet(title, onClose, titleLeading, titleActions, primaryLabel, primaryEnabled, onPrimary, secondary, content)` | `ModalBottomSheet` maks 80% tinggi layar dengan header (tombol tutup X berwarna merah cancel `#B3261E` di lingkaran `#FCEDEC`) & footer sticky serta isi scrollable |
 
 ### 6.3 Route
 
@@ -193,6 +195,24 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 5. Jika tidak ada internet atau Gemini gagal, `OfflineFinanceAssistant` menyusun jawaban dari aturan simulasi, dan UI menampilkan bahwa AI sedang tidak tersedia.
 6. Pesan dan jawaban disimpan di `chat_messages`; kuota bertambah satu.
 
+### 7.4 Input Pintar Transaksi: Suara & Scan Struk (FR-009, FR-038, FR-039)
+
+Header kanan pop-up `Catat transaksi` (saat mode tambah baru) menampilkan ikon **Mikrofon** (`Icons.Rounded.Mic`) dan **Kamera** (`Icons.Rounded.PhotoCamera`) di sebelah kiri tombol **X merah cancel**. Kedua mode berjalan di dalam sheet `transaction_form` tanpa menambah route baru (`TxSheet.VOICE` dan `TxSheet.CAMERA`):
+
+1. **Kontrak OOP (`ai/TransactionDraftParser.kt`):**
+   - `data class TransactionDraft(val type: TransactionType, val category: Category?, val amount: Long?, val note: String, val date: LocalDate?, val sourceHint: String?, val receiptUri: String?, val inputSource: InputSource)`
+   - `interface TransactionDraftParser`: `suspend fun parseVoice(transcript: String, today: LocalDate): TransactionDraft` dan `suspend fun parseReceipt(imageBytes: ByteArray, today: LocalDate): TransactionDraft`.
+2. **Mode Voice (`TxSheet.VOICE`):**
+   - Meminta izin `RECORD_AUDIO` saat pertama dipakai, lalu memakai Android `SpeechRecognizer` (`RecognizerIntent.EXTRA_LANGUAGE = "id-ID"`, `EXTRA_PARTIAL_RESULTS = true`) untuk transkripsi real-time tanpa mengunggah audio mentah.
+   - Saat selesai bicara, teks transkrip dikirim ke `GeminiTransactionParser` (Firebase AI Logic, `responseSchema` JSON `{type, categoryKey, amount, note, date, sourceHint}`). Jika offline, gagal, atau kuota harian `smart_input_count` (30/hari) habis, otomatis jatuh ke `OfflineTransactionParser` (regex nominal seperti `"28 ribu"` / `"1,5jt"`, kata kunci kategori, dan pencocokan nama aset/kantong secara lokal).
+   - Hasil ditampilkan di kartu **Review Draft** agar pengguna bisa langsung **Simpan** (saldo tetap divalidasi `BalanceLedger`) atau mengetuk **Ubah detail** untuk masuk ke form/keypad yang sudah terisi otomatis.
+3. **Mode Kamera / Galeri (`TxSheet.CAMERA`):**
+   - Menyediakan dua aksi: **Ambil foto struk** (`TakePicture` ke `filesDir/receipts`, meminta izin `CAMERA`) dan **Pilih gambar dari galeri** (`PickVisualMedia`, tanpa izin tambahan, disalin ke `filesDir/receipts`).
+   - Foto dikompresi di memori (sisi terpanjang maks 1024 px, JPEG kualitas 80%) lalu dikirim ke `GeminiTransactionParser.parseReceipt(...)` (multimodal `generateContent` dengan `responseSchema` yang sama) untuk mengekstrak total belanja, nama merchant/catatan, kategori, dan tanggal.
+   - Jika offline, gagal, atau kuota habis, foto struk **tetap dilampirkan** (`receipt_uri`) dan form membuka input manual dengan pesan pemberitahuan bahwa pembacaan otomatis membutuhkan internet.
+   - Hasil scan ditampilkan di kartu **Review Draft** bersama badge lampiran struk dan sumber dana otomatis dari bajet kategori terkait (jika ada), dengan opsi **Simpan** atau **Ubah detail**.
+4. **Privasi (UU PDP):** hanya teks transkrip atau gambar struk yang sedang dipindai yang dikirim ke Gemini (tanpa email, saldo, atau daftar aset lengkap; pencocokan `sourceHint` ke `FundSource` dilakukan lokal di perangkat). Gambar struk hanya disimpan lokal di `filesDir/receipts` dan ikut terhapus saat `Hapus semua data`.
+
 ## 8. Notifikasi dan pekerjaan latar
 
 - Izin `POST_NOTIFICATIONS` diminta saat pengguna menyalakan notifikasi pertama kali (Android 13+).
@@ -202,7 +222,7 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 
 ## 9. Foto struk, ekspor, dan hapus data
 
-- Foto struk: `TakePicture` ke file di `filesDir/receipts` lewat FileProvider, atau `PickVisualMedia` yang hasilnya disalin ke folder yang sama. Izin `CAMERA` diminta saat tombol kamera diketuk. Batal memotret tidak menutup pop-up nominal.
+- Foto struk & suara: `TakePicture` ke file di `filesDir/receipts` lewat FileProvider, atau `PickVisualMedia` yang hasilnya disalin ke folder yang sama. Izin `CAMERA` diminta saat tombol kamera diketuk; izin `RECORD_AUDIO` diminta saat ikon mikrofon diketuk di pop-up Catat transaksi. Batal memotret/merekam tidak menutup pop-up form transaksi.
 - Ekspor (FR-021): semua tabel dan preferensi ditulis ke satu file JSON yang lokasinya dipilih pengguna. Foto struk tidak ikut, hanya path-nya.
 - Hapus semua data (FR-021): setelah konfirmasi, semua tabel, DataStore, dan folder struk dihapus, pekerjaan WorkManager dibatalkan, lalu pengguna keluar ke layar login.
 
@@ -223,15 +243,15 @@ Setiap fase selesai jika build debug lulus, test fase itu lulus, dan hasilnya di
 | :---: | ----- | ----- | ----- |
 | 1 | **UI** | Ganti package, minSdk 26, tema dan token, latar, ikon kategori, 4 komponen bersama, NavHost 13 route + navigasi bawah, dan semua layar dari papan canvas (termasuk bottom sheet setiap langkah) memakai `SampleData`. Tombol berpindah layar, tetapi belum menyimpan apa pun. Domain yang dibutuhkan UI ikut dibuat di sini: `Category`, `CurrencyFormat`, `IndoDate`, `KeypadExpression`, `BudgetPeriod`, `BudgetCalculator` | Unit test domain dan reducer layar; jalankan di emulator, bandingkan screenshot setiap layar dengan papan canvas |
 | 2 | **Database** | Entity, DAO (dengan Flow), Converters, `RupiKuDatabase`, `UserPreferencesRepository` (DataStore), `AppContainer`, `RupiKuApplication` | Instrumented test DAO dengan Room in-memory |
-| 3 | **Logika dan Repository** | Domain lainnya (DueDate, ReportCalculator, StreakCalculator), `BalanceLedger`, semua repository Room, `FirebaseAuthRepository`, AI (PurchaseParser, PurchaseSimulator, Offline dan Gemini) | Unit test JUnit (TDD) + instrumented test ledger dan repository |
-| 4 | **ViewModel** | Semua ViewModel dengan UiState + StateFlow; layar disambungkan ke ViewModel dan `SampleData` hanya tersisa untuk `@Preview`. Termasuk login Google sungguhan, kamera/galeri struk, ekspor dan hapus data | Alur PRD 6.1–6.4 dijalankan ujung ke ujung di emulator |
+| 3 | **Logika dan Repository** | Domain lainnya (DueDate, ReportCalculator, StreakCalculator), `BalanceLedger`, semua repository Room, `FirebaseAuthRepository`, AI (PurchaseParser, PurchaseSimulator, Offline dan Gemini untuk Tanya RupiKu & `TransactionDraftParser` suara/struk) | Unit test JUnit (TDD) + instrumented test ledger dan repository |
+| 4 | **ViewModel** | Semua ViewModel dengan UiState + StateFlow; layar disambungkan ke ViewModel dan `SampleData` hanya tersisa untuk `@Preview`. Termasuk login Google sungguhan, kamera/galeri + scan struk, input suara (`SpeechRecognizer`), ekspor dan hapus data | Alur PRD 6.1–6.4 dijalankan ujung ke ujung di emulator |
 | 5 | **Sistem** | Notifikasi, `BudgetAlertWorker`, `DailyReminderWorker`, pengaturan notifikasi, streak dan badge, perapian animasi | Picu worker lewat test WorkManager dan cek notifikasi di emulator |
 
 Firebase (bagian 7.1) perlu siap sebelum Fase 3, karena `FirebaseAuthRepository` dan `GeminiFinanceAssistant` dibuat di sana.
 
 ## 12. Pengujian
 
-- **Unit test (JUnit, TDD)**: `BudgetCalculator`, `BudgetPeriod` (termasuk pergantian bulan dan tahun), `KeypadExpression`, `DueDate` (29–31 dan Februari kabisat), `PurchaseParser`, `PurchaseSimulator`, `OfflineFinanceAssistant`, `ReportCalculator`, `StreakCalculator`.
+- **Unit test (JUnit, TDD)**: `BudgetCalculator`, `BudgetPeriod` (termasuk pergantian bulan dan tahun), `KeypadExpression`, `DueDate` (29–31 dan Februari kabisat), `PurchaseParser`, `PurchaseSimulator`, `OfflineFinanceAssistant`, `OfflineTransactionParser`, `ReportCalculator`, `StreakCalculator`.
 - **Instrumented test (Room in-memory, emulator)**: DAO, `BalanceLedger`, dan repository: simpan, ubah, hapus, pindah dana antar aset, penolakan saldo minus, rollback, hapus kantong.
 - **Pemeriksaan UI**: emulator `Medium_Phone`, screenshot dibandingkan dengan papan canvas.
 - Target cakupan 80% berlaku untuk paket `domain`, `ai` (selain Gemini), dan `data`. Layar Compose diperiksa secara visual.
