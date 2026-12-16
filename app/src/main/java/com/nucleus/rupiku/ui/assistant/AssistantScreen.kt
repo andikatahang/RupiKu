@@ -32,10 +32,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -54,6 +59,7 @@ import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.fadeUpReveal
+import com.nucleus.rupiku.ui.components.rupikuFieldContainer
 import com.nucleus.rupiku.ui.model.ChatMessageUi
 import com.nucleus.rupiku.ui.model.ChatRole
 import com.nucleus.rupiku.ui.model.SimulationLine
@@ -373,15 +379,15 @@ private fun AssistantInputBar(
     canSend: Boolean,
     onEvent: (AssistantEvent) -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
     val pillShape = RoundedCornerShape(28.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(pillShape)
-            .background(RupiKuColors.ChatInputBg)
-            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .rupikuFieldContainer(focused = focused, isError = false, shape = pillShape)
+            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             Modifier
@@ -401,8 +407,10 @@ private fun AssistantInputBar(
                 onValueChange = { onEvent(AssistantEvent.InputChanged(it)) },
                 maxLines = 3,
                 textStyle = RupiKuText.Body15.copy(color = RupiKuColors.Ink),
-                cursorBrush = SolidColor(RupiKuColors.BlueLight),
-                modifier = Modifier.fillMaxWidth(),
+                cursorBrush = SolidColor(RupiKuColors.Ink),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focused = it.isFocused },
             )
         }
 
