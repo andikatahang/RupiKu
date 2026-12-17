@@ -204,7 +204,7 @@ private fun MorphSavePrimaryButton(
                 haloAlpha.snapTo(0f)
             }
             SaveMorphPhase.LOADING -> {
-                delay(720L)
+                delay(680L)
                 phase = SaveMorphPhase.SUCCESS
             }
             SaveMorphPhase.SUCCESS -> {
@@ -223,8 +223,10 @@ private fun MorphSavePrimaryButton(
                     delay(50L)
                     checkProgress.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
                 }
-                delay(560L)
+                delay(480L)
                 latestOnClick()
+                // Pertahankan lingkaran ceklis hijau selama transisi keluar halaman/sheet agar tidak melar balik ke bentuk tombol awal.
+                delay(1200L)
                 phase = SaveMorphPhase.IDLE
             }
         }
