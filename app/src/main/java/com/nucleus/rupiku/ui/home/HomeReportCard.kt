@@ -110,6 +110,7 @@ private data class HomeDonutSlice(
     val amount: Long,
     val percent: Int,
     val color: Color,
+    val subtitle: String? = null,
     val category: Category? = null,
     val assetSource: AssetSource? = null,
     val arrowIcon: ImageVector? = null,
@@ -283,12 +284,48 @@ internal fun HomeReportSummaryCard(
     }
 }
 
+private const val MaxIndividualDonutSlices = 4
+private const val SmallSliceThresholdPct = 8
+
+/**
+ * Mengelompokkan irisan kecil agar badge ikon di lingkaran tidak pernah saling bertumpuk:
+ * tampilkan maksimal 4 kategori/aset terbesar, sisanya digabung ke 1 irisan "Lainnya".
+ */
+private fun groupHomeSlices(
+    raw: List<HomeDonutSlice>,
+    othersKey: String,
+    unitLabel: String,
+    othersColor: Color,
+): List<HomeDonutSlice> {
+    if (raw.size <= 3) return raw
+    val needsGrouping = raw.size > MaxIndividualDonutSlices + 1 || raw.count { it.percent < SmallSliceThresholdPct } >= 2
+    if (!needsGrouping) return raw
+
+    val majorCount = raw.take(MaxIndividualDonutSlices).count { it.percent >= SmallSliceThresholdPct }
+        .coerceIn(2, (raw.size - 2).coerceAtMost(MaxIndividualDonutSlices))
+    val kept = raw.take(majorCount)
+    val rest = raw.drop(majorCount)
+    if (rest.size < 2) return raw
+
+    val restAmount = rest.sumOf { it.amount }
+    val restPercent = (100 - kept.sumOf { it.percent }).coerceAtLeast(1)
+    return kept + HomeDonutSlice(
+        key = othersKey,
+        label = "Lainnya",
+        subtitle = "${rest.size} $unitLabel",
+        amount = restAmount,
+        percent = restPercent,
+        color = othersColor,
+        category = Category.LAINNYA,
+    )
+}
+
 private fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): HomeReportDataset {
     val spendingTotal = state.monthlyReport.total
     val earningTotal = state.monthlyIncomeTotal
     return when (tab) {
         HomeReportTab.SPENDING -> {
-            val slices = state.monthlyReport.items.mapIndexed { index, item ->
+            val rawSlices = state.monthlyReport.items.mapIndexed { index, item ->
                 HomeDonutSlice(
                     key = "home_sp_${item.category.key}",
                     label = item.category.label,
@@ -298,6 +335,12 @@ private fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): Home
                     category = item.category,
                 )
             }
+            val slices = groupHomeSlices(
+                raw = rawSlices,
+                othersKey = "home_sp_others",
+                unitLabel = "kategori",
+                othersColor = HomeSpendingPalette[4],
+            )
             HomeReportDataset(
                 title = "Total Pengeluaran",
                 amountText = spendingTotal.toRupiah(),
@@ -306,12 +349,18 @@ private fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): Home
         }
 
         HomeReportTab.EARNING -> {
-            val slices = listOf(
+            val rawSlices = listOf(
                 HomeDonutSlice("home_ea_bca", "BCA", 2_500_000L, 56, HomeEarningPalette[0], assetSource = AssetSource.BANK),
                 HomeDonutSlice("home_ea_mandiri", "Mandiri", 1_200_000L, 27, HomeEarningPalette[1], assetSource = AssetSource.BANK),
                 HomeDonutSlice("home_ea_ovo", "OVO", 450_000L, 10, HomeEarningPalette[2], assetSource = AssetSource.EWALLET),
                 HomeDonutSlice("home_ea_gopay", "GoPay", 180_000L, 4, HomeEarningPalette[3], assetSource = AssetSource.EWALLET),
                 HomeDonutSlice("home_ea_cash", "Dompet", 120_000L, 3, HomeSpendingPalette[4], assetSource = AssetSource.CASH),
+            )
+            val slices = groupHomeSlices(
+                raw = rawSlices,
+                othersKey = "home_ea_others",
+                unitLabel = "aset",
+                othersColor = HomeEarningPalette[3],
             )
             HomeReportDataset(
                 title = "Total Pemasukan",
@@ -513,7 +562,11 @@ private fun HomeInteractiveDonut(
                             )
                         }
                         Text(
-                            text = active?.label ?: dataset.title,
+                            text = when {
+                                active == null -> dataset.title
+                                active.subtitle != null -> "${active.label} · ${active.subtitle}"
+                                else -> active.label
+                            },
                             style = RupiKuText.Small12.copy(fontWeight = FontWeight.Medium),
                             color = RupiKuColors.Secondary,
                             textAlign = TextAlign.Center,

@@ -113,6 +113,9 @@ private val IncomeSlicePalette = listOf(
     Color(0xFF22C57E),        // Bright Emerald
 )
 
+private const val ReportMaxIndividualSlices = 4
+private const val ReportSmallSliceThresholdPct = 8
+
 private data class ReportSlice(
     val key: String,
     val label: String,
@@ -132,7 +135,54 @@ private data class ReportChartData(
     val previousTotal: Long?,
     val changePercent: Double?,
     val slices: List<ReportSlice>,
+    val donutSlices: List<ReportSlice>,
+    val othersKey: String? = null,
+    val groupedChildKeys: Set<String> = emptySet(),
 )
+
+private data class GroupedDonutResult(
+    val donutSlices: List<ReportSlice>,
+    val othersKey: String?,
+    val groupedChildKeys: Set<String>,
+)
+
+/**
+ * Opsi 1 (Top 4 + Gabung "Lainnya"): menjaga cincin donut maksimal 5 irisan agar badge ikon
+ * tidak pernah bertumpuk, sementara daftar kategori lengkap di bawah tetap tampil seluruhnya.
+ */
+private fun groupReportDonutSlices(
+    raw: List<ReportSlice>,
+    othersKey: String,
+    othersColor: Color,
+): GroupedDonutResult {
+    if (raw.size <= 3) return GroupedDonutResult(raw, null, emptySet())
+    val needsGrouping = raw.size > ReportMaxIndividualSlices + 1 || raw.count { it.percent < ReportSmallSliceThresholdPct } >= 2
+    if (!needsGrouping) return GroupedDonutResult(raw, null, emptySet())
+
+    val majorCount = raw.take(ReportMaxIndividualSlices).count { it.percent >= ReportSmallSliceThresholdPct }
+        .coerceIn(2, (raw.size - 2).coerceAtMost(ReportMaxIndividualSlices))
+    val kept = raw.take(majorCount)
+    val rest = raw.drop(majorCount)
+    if (rest.size < 2) return GroupedDonutResult(raw, null, emptySet())
+
+    val restAmount = rest.sumOf { it.amount }
+    val restPercent = (100 - kept.sumOf { it.percent }).coerceAtLeast(1)
+    val mergedTxs = rest.flatMap { it.transactions }.sortedByDescending { it.date }
+    val othersSlice = ReportSlice(
+        key = othersKey,
+        label = "Lainnya",
+        amount = restAmount,
+        percent = restPercent,
+        color = othersColor,
+        category = Category.LAINNYA,
+        transactions = mergedTxs,
+    )
+    return GroupedDonutResult(
+        donutSlices = kept + othersSlice,
+        othersKey = othersKey,
+        groupedChildKeys = rest.map { it.key }.toSet(),
+    )
+}
 
 /** Isi tab Laporan pada LazyColumn Aktivitas (papan LaporanF) dengan dua Circle Chart interaktif (read-only). */
 fun LazyListScope.reportTabItems(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit) {
@@ -258,6 +308,7 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
                 transactions = matched,
             )
         }
+        val groupedDonut = groupReportDonutSlices(slices, "exp_others", ExpenseSlicePalette[4])
         return ReportChartData(
             kind = kind,
             totalLabel = "Total Pengeluaran",
@@ -266,6 +317,9 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
             previousTotal = report.previousTotal,
             changePercent = report.changePercent,
             slices = slices,
+            donutSlices = groupedDonut.donutSlices,
+            othersKey = groupedDonut.othersKey,
+            groupedChildKeys = groupedDonut.groupedChildKeys,
         )
     }
 
@@ -298,6 +352,7 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
                 transactions = txs.sortedByDescending { it.date },
             )
         }
+        val groupedDonut = groupReportDonutSlices(slices, "inc_others", IncomeSlicePalette[3])
         return ReportChartData(
             kind = kind,
             totalLabel = "Total Pemasukan",
@@ -306,6 +361,9 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
             previousTotal = if (prevTotal > 0L) prevTotal else null,
             changePercent = changePct,
             slices = slices,
+            donutSlices = groupedDonut.donutSlices,
+            othersKey = groupedDonut.othersKey,
+            groupedChildKeys = groupedDonut.groupedChildKeys,
         )
     }
 
@@ -383,6 +441,7 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
         )
     }
 
+    val groupedDonut = groupReportDonutSlices(sampleSlices, "inc_others", IncomeSlicePalette[3])
     return ReportChartData(
         kind = kind,
         totalLabel = "Total Pemasukan",
@@ -391,6 +450,9 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
         previousTotal = if (isMonthly) 2_900_000L else 420_000L,
         changePercent = if (isMonthly) 12.1 else 19.0,
         slices = sampleSlices,
+        donutSlices = groupedDonut.donutSlices,
+        othersKey = groupedDonut.othersKey,
+        groupedChildKeys = groupedDonut.groupedChildKeys,
     )
 }
 
@@ -443,6 +505,7 @@ private fun ReportBreakdownContent(
             buildChartData(state, targetKind)
         }
         val targetSlice = data.slices.firstOrNull { it.key == targetKey }
+            ?: data.donutSlices.firstOrNull { it.key == targetKey }
         if (targetSlice != null) {
             ReportSliceDetailSection(
                 slice = targetSlice,
@@ -505,17 +568,25 @@ private fun InteractiveReportDonut(
     val chartSize = 236.dp
     val ringRadiusDp = 86.dp
     val ringRadiusPx = with(density) { ringRadiusDp.toPx() }
-    val totalAmount = data.slices.sumOf { it.amount }
-    val gapDeg = if (data.slices.size > 1) 4f else 0f
+    val ringSlices = data.donutSlices
+    val totalAmount = ringSlices.sumOf { it.amount }
+    val gapDeg = if (ringSlices.size > 1) 4f else 0f
+
+    // Jika user mengetuk kategori kecil dari daftar di bawah, sorot irisan "Lainnya" di cincin.
+    val donutActiveKey = when {
+        selectedKey == null -> null
+        selectedKey in data.groupedChildKeys -> data.othersKey
+        else -> selectedKey
+    }
 
     // Hitung sudut setiap irisan satu kali agar tap di Canvas dan posisi badge ikon presisi.
     data class SliceArc(val slice: ReportSlice, val startDeg: Float, val sweepDeg: Float, val midDeg: Float)
-    val arcs = remember(data.slices, totalAmount, gapDeg) {
+    val arcs = remember(ringSlices, totalAmount, gapDeg) {
         if (totalAmount <= 0L) {
             emptyList()
         } else {
             var cursor = -90f
-            data.slices.map { slice ->
+            ringSlices.map { slice ->
                 val rawSweep = (slice.amount.toFloat() / totalAmount.toFloat()) * 360f
                 val arc = SliceArc(
                     slice = slice,
@@ -530,8 +601,8 @@ private fun InteractiveReportDonut(
     }
 
     val sliceVisuals = arcs.map { arc ->
-        val isActive = selectedKey == arc.slice.key
-        val dimmed = selectedKey != null && !isActive
+        val isActive = donutActiveKey == arc.slice.key
+        val dimmed = donutActiveKey != null && !isActive
         val strokeDp by animateDpAsState(
             targetValue = if (isActive) 24.dp else 17.dp,
             animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
@@ -570,6 +641,7 @@ private fun InteractiveReportDonut(
     }
 
     val selectedSlice = data.slices.firstOrNull { it.key == selectedKey }
+        ?: data.donutSlices.firstOrNull { it.key == selectedKey }
 
     Box(
         Modifier
@@ -686,7 +758,7 @@ private fun InteractiveReportDonut(
             // Badge ikon lingkaran putih di tengah setiap irisan (bisa diklik langsung).
             arcs.forEachIndexed { index, arc ->
                 val vis = sliceVisuals[index]
-                val isActive = selectedKey == arc.slice.key
+                val isActive = donutActiveKey == arc.slice.key
                 val rad = (arc.midDeg.toDouble() * PI) / 180.0
                 val radiusPx = ringRadiusPx + with(density) { vis.badgeOffsetDp.toPx() }
                 val offsetX = (cos(rad) * radiusPx).roundToInt()
@@ -700,7 +772,7 @@ private fun InteractiveReportDonut(
                         .graphicsLayer {
                             scaleX = vis.badgeScale * sweepFactor.coerceIn(0.4f, 1f)
                             scaleY = vis.badgeScale * sweepFactor.coerceIn(0.4f, 1f)
-                            alpha = if (selectedKey != null && !isActive) 0.50f else 1f
+                            alpha = if (donutActiveKey != null && !isActive) 0.50f else 1f
                         }
                         .size(36.dp)
                         .shadow(
