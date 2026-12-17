@@ -77,6 +77,7 @@ import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.TransactionRow
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.FundSource
@@ -674,6 +675,7 @@ private fun ReportSliceSummaryList(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .fadeUpReveal(index)
                     .clip(shape)
                     .background(RupiKuColors.White)
                     .border(1.dp, RupiKuColors.Line, shape)
@@ -789,11 +791,12 @@ private fun ReportSliceDetailSection(
         } else {
             val isSampleIncome = slice.transactions.any { it.id >= 900L }
             Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-                slice.transactions.forEach { tx ->
+                slice.transactions.forEachIndexed { index, tx ->
                     val shape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
                     Box(
                         Modifier
                             .fillMaxWidth()
+                            .fadeUpReveal(index)
                             .clip(shape)
                             .background(RupiKuColors.White)
                             .border(1.dp, RupiKuColors.Line, shape)

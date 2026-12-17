@@ -46,12 +46,13 @@ fun FundSourcePicker(
 ) {
     Column(modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
         if (noneLabel != null) {
-            Column(Modifier.fillMaxWidth().clip(CardShape).border(1.dp, RupiKuColors.Line, CardShape)) {
+            Column(Modifier.fillMaxWidth().fadeUpReveal(0).clip(CardShape).border(1.dp, RupiKuColors.Line, CardShape)) {
                 OptionRow(noneLabel, note = null, balance = null, selected = selected == null, enabled = true, onClick = onSelectNone)
             }
         }
-        assets.forEach { asset ->
-            Column(Modifier.fillMaxWidth().clip(CardShape).border(1.dp, RupiKuColors.Line, CardShape)) {
+        val offset = if (noneLabel != null) 1 else 0
+        assets.forEachIndexed { index, asset ->
+            Column(Modifier.fillMaxWidth().fadeUpReveal(index + offset).clip(CardShape).border(1.dp, RupiKuColors.Line, CardShape)) {
                 Row(
                     Modifier
                         .fillMaxWidth()

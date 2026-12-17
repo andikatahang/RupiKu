@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -61,14 +61,27 @@ fun CategoryTileGrid(
         horizontalArrangement = Arrangement.spacedBy(TileGap),
         verticalArrangement = Arrangement.spacedBy(TileGap),
     ) {
-        items(categories, key = { it.key }) { category ->
-            CategoryTile(category, isSelected(category), isMarked(category)) { onSelect(category) }
+        itemsIndexed(categories, key = { _, it -> it.key }) { index, category ->
+            val waveIndex = (index / 4) + (index % 4)
+            CategoryTile(
+                category = category,
+                selected = isSelected(category),
+                marked = isMarked(category),
+                modifier = Modifier.fadeUpReveal(waveIndex),
+                onClick = { onSelect(category) },
+            )
         }
     }
 }
 
 @Composable
-private fun CategoryTile(category: Category, selected: Boolean, marked: Boolean, onClick: () -> Unit) {
+private fun CategoryTile(
+    category: Category,
+    selected: Boolean,
+    marked: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Md)
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -87,7 +100,7 @@ private fun CategoryTile(category: Category, selected: Boolean, marked: Boolean,
         label = "category_tile_border",
     )
     Box(
-        Modifier
+        modifier
             .aspectRatio(1f)
             .tiltLiftCard(interactionSource = interactionSource, selected = selected, shape = shape)
             .clip(shape)

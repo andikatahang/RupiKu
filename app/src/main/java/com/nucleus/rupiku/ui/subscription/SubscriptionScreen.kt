@@ -232,6 +232,7 @@ private fun SubscriptionBillListContent(state: SubscriptionUiState) {
         Box(
             Modifier
                 .fillMaxWidth()
+                .fadeUpReveal(state.sortedBills.size)
                 .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
                 .background(RupiKuColors.Note)
                 .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Md),

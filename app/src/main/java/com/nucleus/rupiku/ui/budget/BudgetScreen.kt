@@ -133,11 +133,12 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
                     modifier = Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Lg),
                 )
             } else {
-                state.finished.forEach { budget ->
+                state.finished.forEachIndexed { index, budget ->
                     BudgetCard(
                         budget = budget,
                         assets = state.assets,
                         onClick = { dismissSheet { onEvent(BudgetEvent.BudgetClicked(budget.id)) } },
+                        modifier = Modifier.fadeUpReveal(index),
                     )
                 }
             }

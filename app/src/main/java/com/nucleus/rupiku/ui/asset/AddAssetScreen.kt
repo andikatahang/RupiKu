@@ -39,6 +39,7 @@ import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.home.cardColor
 import com.nucleus.rupiku.ui.model.AssetSource
@@ -64,10 +65,10 @@ fun AddAssetScreen(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit, mod
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
         ) {
             Text("Pilih sumber", style = RupiKuText.Title16, color = RupiKuColors.Ink)
-            listOf(AssetSource.BANK, AssetSource.EWALLET).forEach { source ->
-                ProviderCard(source, subtitleOf(source), state.selectedProvider(source), onEvent)
+            listOf(AssetSource.BANK, AssetSource.EWALLET).forEachIndexed { index, source ->
+                ProviderCard(source, subtitleOf(source), state.selectedProvider(source), onEvent, Modifier.fadeUpReveal(index))
             }
-            CashCard(subtitleOf(AssetSource.CASH)) { onEvent(AddAssetEvent.ProviderSelected(AssetSource.CASH, "")) }
+            CashCard(subtitleOf(AssetSource.CASH), Modifier.fadeUpReveal(2)) { onEvent(AddAssetEvent.ProviderSelected(AssetSource.CASH, "")) }
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }
     }
@@ -123,9 +124,15 @@ private fun SourceTitle(source: AssetSource, subtitle: String, modifier: Modifie
 
 /** Kartu induk Bank atau Dompet digital; tingginya mengikuti jumlah baris kartu anak. */
 @Composable
-private fun ProviderCard(source: AssetSource, subtitle: String, selected: String?, onEvent: (AddAssetEvent) -> Unit) {
+private fun ProviderCard(
+    source: AssetSource,
+    subtitle: String,
+    selected: String?,
+    onEvent: (AddAssetEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .border(1.dp, RupiKuColors.Line, cardShape)
             .padding(RupiKuTokens.Space.Lg),
@@ -167,10 +174,10 @@ private fun ProviderTile(label: String, selected: Boolean, modifier: Modifier, o
 }
 
 @Composable
-private fun CashCard(subtitle: String, onClick: () -> Unit) {
+private fun CashCard(subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .tiltLiftCard(interactionSource = interactionSource, selected = false, shape = cardShape)
             .clip(cardShape)

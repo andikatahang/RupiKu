@@ -156,6 +156,7 @@ fun MoreScreen(
             OutlineButton(
                 text = "Keluar",
                 onClick = { onEvent(MoreEvent.LogoutClicked) },
+                modifier = Modifier.fadeUpReveal(3),
                 leading = {
                     Icon(
                         Icons.AutoMirrored.Rounded.Logout,
