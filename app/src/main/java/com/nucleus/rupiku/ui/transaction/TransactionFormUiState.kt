@@ -31,6 +31,7 @@ data class TransactionFormUiState(
     val source: FundSource? = null,
     val target: FundSource? = null,
     val datePickerOpen: Boolean = false,
+    val confirmDelete: Boolean = false,
     val voiceStage: VoiceCaptureStage = VoiceCaptureStage.LISTENING,
     val cameraStage: CameraCaptureStage = CameraCaptureStage.CAPTURE,
     val voiceTranscript: String = "Beli kopi susu 28 ribu pakai GoPay",
@@ -109,6 +110,8 @@ sealed interface TransactionFormEvent {
     data object CloseSheet : TransactionFormEvent
     data object SaveClicked : TransactionFormEvent
     data object DeleteClicked : TransactionFormEvent
+    data object DeleteConfirmed : TransactionFormEvent
+    data object DeleteDismissed : TransactionFormEvent
 }
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
@@ -174,6 +177,8 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.CloseSheet -> copy(
         sheet = if (sheet == TxSheet.SOURCE && !isEditing && type == TransactionType.EXPENSE) TxSheet.AMOUNT else null,
     )
+    TransactionFormEvent.DeleteClicked -> copy(confirmDelete = true)
+    TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)
     TransactionFormEvent.Back, TransactionFormEvent.ReceiptClicked,
-    TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteClicked -> this
+    TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteConfirmed -> this
 }

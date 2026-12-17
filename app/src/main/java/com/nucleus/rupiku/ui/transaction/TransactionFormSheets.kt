@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Payments
@@ -55,6 +56,7 @@ import com.nucleus.rupiku.ui.components.AmountKeypadSheet
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
+import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.KeypadFunction
@@ -65,6 +67,7 @@ import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.SummaryCard
 import com.nucleus.rupiku.ui.model.fundSourceOptions
+import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -82,30 +85,40 @@ internal fun TransactionFormSheets(
         TxSheet.AMOUNT -> {
             val sheetCategory = state.category.takeIf { state.type == TransactionType.EXPENSE }
             AmountKeypadSheet(
-                title = sheetCategory?.label ?: "Nominal",
+                title = if (state.isEditing) "Ubah nominal" else (sheetCategory?.label ?: "Nominal"),
                 onClose = { onEvent(TransactionFormEvent.CloseSheet) },
                 expression = state.amount,
                 onKey = { onEvent(TransactionFormEvent.KeypadPressed(it)) },
-                function = KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) },
+                function = if (state.isEditing) {
+                    KeypadFunction.Clear
+                } else {
+                    KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) }
+                },
                 primaryLabel = "Selesai",
                 onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
                 titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
-                amountLeading = {
-                    CircleIconButton(
-                        Icons.Rounded.PhotoCamera,
-                        "Foto struk",
-                        { onEvent(TransactionFormEvent.CameraClicked) },
-                        size = RupiKuTokens.Size.CloseButton,
-                    )
+                amountLeading = if (state.isEditing) {
+                    null
+                } else {
+                    {
+                        CircleIconButton(
+                            Icons.Rounded.PhotoCamera,
+                            "Foto struk",
+                            { onEvent(TransactionFormEvent.CameraClicked) },
+                            size = RupiKuTokens.Size.CloseButton,
+                        )
+                    }
                 },
                 below = {
-                    RupiKuTextField(
-                        value = state.note,
-                        onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
-                        placeholder = "Catatan",
-                        trailingIcon = Icons.Rounded.Edit,
-                        height = 44.dp,
-                    )
+                    if (!state.isEditing) {
+                        RupiKuTextField(
+                            value = state.note,
+                            onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
+                            placeholder = "Catatan",
+                            trailingIcon = Icons.Rounded.Edit,
+                            height = 44.dp,
+                        )
+                    }
                 },
             )
         }
@@ -170,6 +183,45 @@ internal fun TransactionFormSheets(
         TxSheet.CAMERA -> CameraInputSheet(state, onEvent)
 
         null -> Unit
+    }
+
+    if (state.confirmDelete) {
+        val sourceName = state.source?.let(state.assets::labelOf) ?: "kantong terkait"
+        val impactText = when (state.type) {
+            TransactionType.EXPENSE -> "Saldo $sourceName akan dikembalikan ${state.amountValue.toRupiah()} dan pemakaian bajet diperbarui."
+            TransactionType.INCOME -> "Saldo $sourceName akan dikurangi ${state.amountValue.toRupiah()} sesuai pencatatan awal."
+            TransactionType.TRANSFER -> "Perpindahan dana sebesar ${state.amountValue.toRupiah()} akan dibatalkan dan saldo kedua kantong dikembalikan."
+        }
+        StepBottomSheet(
+            title = "Hapus transaksi ini?",
+            titleLeading = {
+                IconCircle(
+                    icon = Icons.Rounded.Delete,
+                    size = 32.dp,
+                    containerColor = RupiKuColors.ErrorTint,
+                    contentColor = RupiKuColors.Error,
+                )
+            },
+            onClose = { onEvent(TransactionFormEvent.DeleteDismissed) },
+            secondary = {
+                val dismissSheet = LocalSheetDismiss.current
+                DangerButton(
+                    text = "Hapus transaksi",
+                    onClick = { dismissSheet { onEvent(TransactionFormEvent.DeleteConfirmed) } },
+                    filled = true,
+                )
+                OutlineButton(
+                    text = "Batal",
+                    onClick = { dismissSheet { onEvent(TransactionFormEvent.DeleteDismissed) } },
+                )
+            },
+        ) {
+            Text(
+                impactText,
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+            )
+        }
     }
 }
 
