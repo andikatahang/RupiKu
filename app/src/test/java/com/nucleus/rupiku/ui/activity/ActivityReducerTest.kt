@@ -52,4 +52,15 @@ class ActivityReducerTest {
         assertEquals(emptyList<Long>(), otherYear.ids())
         assertEquals(listOf(2026, 2025, 2024, 2023), state.availableYears)
     }
+
+    @Test fun `report chart kind and slice selection toggle cleanly`() {
+        val picked = state.reduce(ActivityEvent.ReportSliceSelected("exp_transportasi"))
+        assertEquals("exp_transportasi", picked.selectedReportSliceKey)
+        // Tapping same slice clears selection back to summary
+        assertNull(picked.reduce(ActivityEvent.ReportSliceSelected("exp_transportasi")).selectedReportSliceKey)
+        // Switching chart kind clears active slice selection
+        val switched = picked.reduce(ActivityEvent.ReportChartKindSelected(ReportChartKind.INCOME))
+        assertEquals(ReportChartKind.INCOME, switched.reportChartKind)
+        assertNull(switched.selectedReportSliceKey)
+    }
 }

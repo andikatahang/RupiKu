@@ -27,6 +27,8 @@ data class HistoryFilter(
 
 enum class ReportRange(val label: String) { WEEKLY("Mingguan"), MONTHLY("Bulanan") }
 
+enum class ReportChartKind(val label: String) { EXPENSE("Pengeluaran"), INCOME("Pemasukan") }
+
 data class DayGroup(val date: LocalDate, val items: List<TransactionUi>) {
     val expenseTotal: Long get() = items.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
 }
@@ -42,6 +44,8 @@ data class ActivityUiState(
     val filter: HistoryFilter = HistoryFilter(),
     val filterDraft: HistoryFilter? = null,
     val reportRange: ReportRange = ReportRange.MONTHLY,
+    val reportChartKind: ReportChartKind = ReportChartKind.EXPENSE,
+    val selectedReportSliceKey: String? = null,
     val selectedPeriod: YearMonth = YearMonth.from(today),
 ) {
     val availableYears: List<Int>
@@ -75,6 +79,8 @@ sealed interface ActivityEvent {
     data object FilterClosed : ActivityEvent
     data class TransactionClicked(val id: Long) : ActivityEvent
     data class ReportRangeSelected(val range: ReportRange) : ActivityEvent
+    data class ReportChartKindSelected(val kind: ReportChartKind) : ActivityEvent
+    data class ReportSliceSelected(val sliceKey: String?) : ActivityEvent
     data class PeriodSelected(val period: YearMonth) : ActivityEvent
 }
 
@@ -92,7 +98,11 @@ fun ActivityUiState.reduce(event: ActivityEvent): ActivityUiState = when (event)
     ActivityEvent.FilterReset -> copy(filterDraft = HistoryFilter())
     ActivityEvent.FilterApplied -> copy(filter = filterDraft ?: filter, filterDraft = null)
     ActivityEvent.FilterClosed -> copy(filterDraft = null)
-    is ActivityEvent.ReportRangeSelected -> copy(reportRange = event.range)
-    is ActivityEvent.PeriodSelected -> copy(selectedPeriod = event.period)
+    is ActivityEvent.ReportRangeSelected -> copy(reportRange = event.range, selectedReportSliceKey = null)
+    is ActivityEvent.ReportChartKindSelected -> copy(reportChartKind = event.kind, selectedReportSliceKey = null)
+    is ActivityEvent.ReportSliceSelected -> copy(
+        selectedReportSliceKey = if (event.sliceKey == null || selectedReportSliceKey == event.sliceKey) null else event.sliceKey,
+    )
+    is ActivityEvent.PeriodSelected -> copy(selectedPeriod = event.period, selectedReportSliceKey = null)
     is ActivityEvent.TransactionClicked -> this
 }

@@ -66,6 +66,7 @@ import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
+import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.squishyClickable
@@ -113,8 +114,22 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
                 }
                 historyTabItems(state, onEvent)
             } else {
-                item(key = "report_month") {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                item(key = "report_top_controls") {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SegmentedControl(
+                            options = ReportChartKind.entries.map { it.label },
+                            selectedIndex = state.reportChartKind.ordinal,
+                            onSelect = { onEvent(ActivityEvent.ReportChartKindSelected(ReportChartKind.entries[it])) },
+                            modifier = Modifier.width(204.dp),
+                            height = 40.dp,
+                            outerRadius = RupiKuTokens.Radius.Xl,
+                            innerRadius = 20.dp,
+                            fillWidth = false,
+                        )
                         MonthYearDropdownChip(
                             period = state.selectedPeriod,
                             availableYears = state.availableYears,
