@@ -81,6 +81,7 @@ import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
+import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.BudgetUi
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -204,7 +205,7 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             if (!state.isEmpty) {
                 Box(
                     Modifier.size(RupiKuTokens.Size.MinTouch)
-                        .clip(CircleShape).clickable(role = Role.Button, onClick = onToggleHidden),
+                        .clip(CircleShape).squishyClickable(isCircle = true, onClick = onToggleHidden),
                     contentAlignment = Alignment.Center,
                 ) {
                     AnimatedContent(
@@ -335,7 +336,7 @@ private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                     color = RupiKuColors.HeaderText,
                     modifier = Modifier
                         .heightIn(min = RupiKuTokens.Size.MinTouch)
-                        .clickable(role = Role.Button) { onEvent(HomeEvent.BudgetClicked) }
+                        .squishyClickable { onEvent(HomeEvent.BudgetClicked) }
                         .wrapContentHeight(Alignment.CenterVertically),
                 )
             }
@@ -397,7 +398,7 @@ private fun EmptyAssetCard(onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(cardShape)
             .background(RupiKuColors.EmptyCard)
-            .clickable(role = Role.Button, onClick = onClick)
+            .squishyClickable(onClick = onClick)
             .dashedBorder(RupiKuTokens.Radius.Xl, 1.5.dp)
             .padding(RupiKuTokens.Space.Xxl),
         horizontalAlignment = Alignment.CenterHorizontally,

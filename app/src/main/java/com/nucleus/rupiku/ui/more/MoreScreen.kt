@@ -3,6 +3,7 @@ package com.nucleus.rupiku.ui.more
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +54,8 @@ import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.ToggleRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
+import com.nucleus.rupiku.ui.components.squishyClickable
+import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -220,7 +224,7 @@ private fun DangerListRow(title: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = RupiKuTokens.Size.RowSingle)
-            .clickable(role = Role.Button, onClick = onClick),
+            .squishyClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
@@ -286,9 +290,14 @@ private fun DeleteAllDialog(onEvent: (MoreEvent) -> Unit) {
                 text = "Ekspor data dulu",
                 onClick = { onEvent(MoreEvent.ExportFirstClicked) },
             )
+            val cancelInteraction = remember { MutableInteractionSource() }
             TextButton(
                 onClick = { onEvent(MoreEvent.DeleteDismissed) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = RupiKuTokens.Size.MinTouch),
+                interactionSource = cancelInteraction,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = RupiKuTokens.Size.MinTouch)
+                    .squishyPress(cancelInteraction),
             ) {
                 Text("Batal", style = RupiKuText.Button16, color = RupiKuColors.Ink)
             }

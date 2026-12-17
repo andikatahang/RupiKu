@@ -70,6 +70,7 @@ import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
+import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.components.tiltLiftIcon
@@ -225,7 +226,7 @@ private fun MonthYearDropdownChip(
                 .height(RupiKuTokens.Size.IconButton)
                 .clip(CircleShape)
                 .background(RupiKuColors.IconBg)
-                .clickable(role = Role.Button, onClickLabel = "Pilih bulan dan tahun") { expanded = true }
+                .squishyClickable(onClickLabel = "Pilih bulan dan tahun") { expanded = true }
                 .padding(horizontal = RupiKuTokens.Space.Lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
@@ -256,7 +257,7 @@ private fun MonthYearDropdownChip(
                                 .height(36.dp)
                                 .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
                                 .background(if (selected) RupiKuColors.Ink else RupiKuColors.IconBg)
-                                .clickable(role = Role.Button) {
+                                .squishyClickable {
                                     onPeriodSelected(period.withYear(year))
                                 },
                             contentAlignment = Alignment.Center,
@@ -281,7 +282,7 @@ private fun MonthYearDropdownChip(
                                     .height(36.dp)
                                     .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
                                     .background(if (selected) RupiKuColors.Ink else RupiKuColors.Note)
-                                    .clickable(role = Role.Button) {
+                                    .squishyClickable {
                                         onPeriodSelected(period.withMonth(month))
                                         expanded = false
                                     },

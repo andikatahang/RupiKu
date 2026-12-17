@@ -1,63 +1,100 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.ui.theme.RupiKuColors
+import kotlinx.coroutines.launch
 
 /**
  * Efek tekan elastis (Squishy Elastic Bounce) untuk semua tombol di RupiKu.
- * Tombol lebar memipih lembut (0.97×0.91); tombol bulat sedikit melebar-memipih (1.06×0.88)
- * lalu memantul elastis saat dilepas.
+ * Menggunakan [Animatable] pada [PressInteraction] supaya tap cepat (<50ms) tetap menampilkan
+ * efek memipih & memantul elastis, bukan hanya saat ditekan lama.
  */
 fun Modifier.squishyPress(
     interactionSource: InteractionSource,
     isCircle: Boolean = false,
 ): Modifier = composed {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressSpec = tween<Float>(durationMillis = 80)
-    val releaseSpec = spring<Float>(dampingRatio = 0.46f, stiffness = Spring.StiffnessMediumLow)
+    val pressProgress = remember(interactionSource) { Animatable(0f) }
 
-    val scaleX by animateFloatAsState(
-        targetValue = when {
-            pressed && isCircle -> 1.06f
-            pressed -> 0.97f
-            else -> 1f
-        },
-        animationSpec = if (pressed) pressSpec else releaseSpec,
-        label = "squishy_scale_x",
-    )
-    val scaleY by animateFloatAsState(
-        targetValue = when {
-            pressed && isCircle -> 0.88f
-            pressed -> 0.91f
-            else -> 1f
-        },
-        animationSpec = if (pressed) pressSpec else releaseSpec,
-        label = "squishy_scale_y",
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = tween(durationMillis = if (pressed) 75 else 150),
-        label = "squishy_alpha",
-    )
+    LaunchedEffect(interactionSource) {
+        var pressJob: kotlinx.coroutines.Job? = null
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    pressJob?.cancel()
+                    pressJob = launch {
+                        pressProgress.animateTo(1f, animationSpec = tween(durationMillis = 70))
+                    }
+                }
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    pressJob?.cancel()
+                    pressJob = launch {
+                        if (pressProgress.value < 0.72f) {
+                            pressProgress.animateTo(0.88f, animationSpec = tween(durationMillis = 45))
+                        }
+                        pressProgress.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(
+                                dampingRatio = 0.44f,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     graphicsLayer {
-        this.scaleX = scaleX
-        this.scaleY = scaleY
-        this.alpha = alpha
+        val p = pressProgress.value
+        if (isCircle) {
+            scaleX = 1f + 0.06f * p
+            scaleY = 1f - 0.12f * p
+        } else {
+            scaleX = 1f - 0.03f * p
+            scaleY = 1f - 0.09f * p
+        }
+        alpha = (1f - 0.08f * p.coerceIn(0f, 1f)).coerceIn(0.85f, 1f)
     }
+}
+
+/** Pintasan clickable tanpa ripple bawaan dengan efek [squishyPress] otomatis. */
+fun Modifier.squishyClickable(
+    enabled: Boolean = true,
+    isCircle: Boolean = false,
+    onClickLabel: String? = null,
+    role: Role = Role.Button,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    this
+        .squishyPress(interactionSource, isCircle = isCircle)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClickLabel = onClickLabel,
+            role = role,
+            onClick = onClick,
+        )
 }
 
 /**
@@ -69,37 +106,62 @@ fun Modifier.tiltLiftCard(
     selected: Boolean,
     shape: Shape,
 ): Modifier = composed {
-    val pressed by interactionSource.collectIsPressedAsState()
     val density = LocalDensity.current
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = if (pressed) tween(80) else spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessMedium),
-        label = "card_tilt_scale",
+    val pressProgress = remember(interactionSource) { Animatable(0f) }
+
+    LaunchedEffect(interactionSource) {
+        var pressJob: kotlinx.coroutines.Job? = null
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    pressJob?.cancel()
+                    pressJob = launch {
+                        pressProgress.animateTo(1f, animationSpec = tween(durationMillis = 70))
+                    }
+                }
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    pressJob?.cancel()
+                    pressJob = launch {
+                        if (pressProgress.value < 0.72f) {
+                            pressProgress.animateTo(0.86f, animationSpec = tween(durationMillis = 45))
+                        }
+                        pressProgress.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(
+                                dampingRatio = 0.50f,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val selectedLift by animateDpAsState(
+        targetValue = if (selected) (-2).dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMedium),
+        label = "card_tilt_selected_y",
     )
-    val translateY by animateDpAsState(
-        targetValue = when {
-            pressed -> 2.dp
-            selected -> (-2).dp
-            else -> 0.dp
-        },
-        animationSpec = if (pressed) tween(80) else spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMedium),
-        label = "card_tilt_y",
-    )
-    val elevation by animateDpAsState(
-        targetValue = if (selected && !pressed) 8.dp else 0.dp,
+    val selectedElevation by animateDpAsState(
+        targetValue = if (selected) 8.dp else 0.dp,
         animationSpec = tween(durationMillis = 180),
         label = "card_tilt_elevation",
     )
 
     graphicsLayer {
-        this.scaleX = scale
-        this.scaleY = scale
-        this.translationY = with(density) { translateY.toPx() }
-        this.shadowElevation = with(density) { elevation.toPx() }
+        val p = pressProgress.value.coerceAtLeast(0f)
+        val s = 1f - 0.08f * pressProgress.value
+        scaleX = s
+        scaleY = s
+        val pressDropPx = with(density) { (2.dp * p).toPx() }
+        val liftPx = with(density) { selectedLift.toPx() } * (1f - p.coerceIn(0f, 1f))
+        translationY = pressDropPx + liftPx
+        shadowElevation = with(density) { selectedElevation.toPx() } * (1f - p.coerceIn(0f, 1f))
         this.shape = shape
-        this.clip = false
-        this.ambientShadowColor = RupiKuColors.Ink.copy(alpha = 0.22f)
-        this.spotShadowColor = RupiKuColors.Ink.copy(alpha = 0.26f)
+        clip = false
+        ambientShadowColor = RupiKuColors.Ink.copy(alpha = 0.22f)
+        spotShadowColor = RupiKuColors.Ink.copy(alpha = 0.26f)
     }
 }
 

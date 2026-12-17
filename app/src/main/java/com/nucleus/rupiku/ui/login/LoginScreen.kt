@@ -68,6 +68,7 @@ import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.WhiteSheetPanel
+import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -331,7 +332,7 @@ private fun LegalLinkText(label: String, onClick: () -> Unit) {
         Modifier
             .heightIn(min = RupiKuTokens.Size.MinTouch)
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-            .clickable(role = Role.Button, onClick = onClick)
+            .squishyClickable(onClick = onClick)
             .padding(horizontal = RupiKuTokens.Space.Xs),
         contentAlignment = Alignment.Center,
     ) {

@@ -183,8 +183,8 @@ fun SelectField(
         modifier
             .fillMaxWidth()
             .height(height)
+            .squishyClickable(onClick = onClick)
             .rupikuFieldContainer(focused = false, isError = isError)
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = RupiKuFieldDefaults.HorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),

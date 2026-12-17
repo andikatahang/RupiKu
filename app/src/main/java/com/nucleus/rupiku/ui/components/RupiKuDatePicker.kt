@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -7,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -21,6 +24,7 @@ fun RupiKuDatePicker(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: ()
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
+            val confirmInteraction = remember { MutableInteractionSource() }
             TextButton(
                 onClick = {
                     val millis = pickerState.selectedDateMillis
@@ -30,12 +34,19 @@ fun RupiKuDatePicker(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: ()
                         onDismiss()
                     }
                 },
+                interactionSource = confirmInteraction,
+                modifier = Modifier.squishyPress(confirmInteraction),
             ) {
                 Text("OK")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
+            val dismissInteraction = remember { MutableInteractionSource() }
+            TextButton(
+                onClick = onDismiss,
+                interactionSource = dismissInteraction,
+                modifier = Modifier.squishyPress(dismissInteraction),
+            ) { Text("Batal") }
         },
     ) {
         DatePicker(state = pickerState)

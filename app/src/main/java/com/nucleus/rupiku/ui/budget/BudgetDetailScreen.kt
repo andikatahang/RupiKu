@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.ui.budget
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -42,6 +44,7 @@ import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.TransactionRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
+import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -196,12 +199,22 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                 )
             },
             confirmButton = {
-                TextButton(onClick = { onEvent(BudgetDetailEvent.DeleteConfirmed) }) {
+                val confirmInteraction = remember { MutableInteractionSource() }
+                TextButton(
+                    onClick = { onEvent(BudgetDetailEvent.DeleteConfirmed) },
+                    interactionSource = confirmInteraction,
+                    modifier = Modifier.squishyPress(confirmInteraction),
+                ) {
                     Text("Hapus", style = RupiKuText.LabelStrong14, color = RupiKuColors.Error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { onEvent(BudgetDetailEvent.DeleteDismissed) }) {
+                val dismissInteraction = remember { MutableInteractionSource() }
+                TextButton(
+                    onClick = { onEvent(BudgetDetailEvent.DeleteDismissed) },
+                    interactionSource = dismissInteraction,
+                    modifier = Modifier.squishyPress(dismissInteraction),
+                ) {
                     Text("Batal", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
                 }
             },

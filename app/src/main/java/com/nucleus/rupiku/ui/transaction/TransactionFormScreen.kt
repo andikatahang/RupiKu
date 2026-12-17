@@ -78,6 +78,7 @@ import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
 import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.model.available
@@ -258,7 +259,7 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                 .fillMaxWidth()
                 .padding(top = RupiKuTokens.Space.Md)
                 .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
-                .clickable(role = Role.Button, onClickLabel = "Ubah nominal") {
+                .squishyClickable(onClickLabel = "Ubah nominal") {
                     onEvent(TransactionFormEvent.AmountClicked)
                 }
                 .padding(vertical = RupiKuTokens.Space.Sm),

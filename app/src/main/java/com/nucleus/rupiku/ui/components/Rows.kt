@@ -29,7 +29,7 @@ fun ListRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = if (subtitle == null) RupiKuTokens.Size.RowSingle else RupiKuTokens.Size.RowDouble)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.squishyClickable(onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {

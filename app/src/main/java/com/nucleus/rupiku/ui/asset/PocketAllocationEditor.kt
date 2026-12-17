@@ -29,6 +29,7 @@ import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.RupiKuTextField
+import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.home.dashedBorder
 import com.nucleus.rupiku.ui.model.PocketDraft
 import com.nucleus.rupiku.ui.model.UNALLOCATED
@@ -76,7 +77,7 @@ fun PocketAllocationEditor(
                 .fillMaxWidth()
                 .height(RupiKuTokens.Size.Control)
                 .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
-                .clickable(role = Role.Button, onClick = onAdd)
+                .squishyClickable(onClick = onAdd)
                 .dashedBorder(RupiKuTokens.Radius.Md, 1.5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm, Alignment.CenterHorizontally),

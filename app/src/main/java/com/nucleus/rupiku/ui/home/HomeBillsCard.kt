@@ -41,6 +41,7 @@ import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.fadeUpReveal
+import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.labelOf
@@ -86,7 +87,7 @@ fun HomeBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Mo
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = RupiKuTokens.Size.RowSingle)
-                    .clickable(role = Role.Button) { onEvent(HomeEvent.ManageSubscriptionsClicked) }
+                    .squishyClickable { onEvent(HomeEvent.ManageSubscriptionsClicked) }
                     .padding(horizontal = RupiKuTokens.Space.Lg),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,7 +169,7 @@ private fun UnpaidBillRow(bill: BillUi, today: LocalDate, assets: List<AssetUi>,
                 Modifier
                     .size(RupiKuTokens.Size.MinTouch)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "Bayar ${bill.name}", onClick = onPay),
+                    .squishyClickable(isCircle = true, onClickLabel = "Bayar ${bill.name}", onClick = onPay),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -249,7 +250,7 @@ fun PayBillSheet(state: HomeUiState, paying: BillUi, onEvent: (HomeEvent) -> Uni
                         Modifier
                             .defaultMinSize(minWidth = RupiKuTokens.Size.MinTouch, minHeight = RupiKuTokens.Size.MinTouch)
                             .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-                            .clickable(role = Role.Button) { onEvent(HomeEvent.PaySourceClicked) },
+                            .squishyClickable { onEvent(HomeEvent.PaySourceClicked) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
