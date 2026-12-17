@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Icon
@@ -46,9 +46,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
@@ -720,7 +722,17 @@ private fun StepSourceSelectionSheet(
         },
     ) {
         SummaryCard(
-            icon = { if (category != null) CategoryIcon(category) else IconCircle(Icons.Rounded.Payments) },
+            icon = {
+                if (category != null) {
+                    CategoryIcon(category)
+                } else {
+                    Image(
+                        painterResource(R.drawable.ic_pemasukan),
+                        contentDescription = null,
+                        modifier = Modifier.size(RupiKuTokens.Size.ListIcon),
+                    )
+                }
+            },
             title = "${category?.label ?: "Pemasukan"} · $dateLabel",
             amount = state.amountValue,
         )

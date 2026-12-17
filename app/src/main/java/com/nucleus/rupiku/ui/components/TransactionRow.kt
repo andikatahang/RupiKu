@@ -2,8 +2,6 @@ package com.nucleus.rupiku.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -61,7 +59,11 @@ fun TransactionRow(
                     contentDescription = null,
                     modifier = Modifier.size(RupiKuTokens.Size.ListIcon),
                 )
-                else -> IconCircle(Icons.Rounded.Payments)
+                else -> Image(
+                    painterResource(R.drawable.ic_pemasukan),
+                    contentDescription = null,
+                    modifier = Modifier.size(RupiKuTokens.Size.ListIcon),
+                )
             }
         },
         trailing = { Text(amount, style = RupiKuText.Body15, color = RupiKuColors.Ink) },
