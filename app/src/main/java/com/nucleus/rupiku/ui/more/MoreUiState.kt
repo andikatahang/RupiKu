@@ -8,6 +8,7 @@ data class MoreUiState(
     val budgetOverAlert: Boolean = true,
     val dailyReminder: Boolean = true,
     val confirmDelete: Boolean = false,
+    val confirmLogout: Boolean = false,
 )
 
 sealed interface MoreEvent {
@@ -23,6 +24,8 @@ sealed interface MoreEvent {
     data object DeleteDismissed : MoreEvent
     data object ExportFirstClicked : MoreEvent
     data object LogoutClicked : MoreEvent
+    data object LogoutConfirmed : MoreEvent
+    data object LogoutDismissed : MoreEvent
 }
 
 fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
@@ -31,6 +34,8 @@ fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
     is MoreEvent.ReminderToggled -> copy(dailyReminder = event.on)
     MoreEvent.DeleteAllClicked -> copy(confirmDelete = true)
     MoreEvent.DeleteDismissed, MoreEvent.ExportFirstClicked -> copy(confirmDelete = false)
+    MoreEvent.LogoutClicked -> copy(confirmLogout = true)
+    MoreEvent.LogoutDismissed -> copy(confirmLogout = false)
     MoreEvent.AssistantClicked, MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked,
-    MoreEvent.ExportClicked, MoreEvent.DeleteConfirmed, MoreEvent.LogoutClicked -> this
+    MoreEvent.ExportClicked, MoreEvent.DeleteConfirmed, MoreEvent.LogoutConfirmed -> this
 }

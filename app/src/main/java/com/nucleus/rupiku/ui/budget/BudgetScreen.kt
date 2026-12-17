@@ -32,6 +32,7 @@ import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.ListRow
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
@@ -109,9 +110,10 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
             title = "Bajet baru",
             onClose = { onEvent(BudgetEvent.CategoryPickerClosed) },
         ) {
+            val dismissSheet = LocalSheetDismiss.current
             FieldLabel("Pilih kategori")
             CategoryTileGrid(
-                onSelect = { onEvent(BudgetEvent.CategoryPicked(it)) },
+                onSelect = { category -> dismissSheet { onEvent(BudgetEvent.CategoryPicked(category)) } },
             )
         }
     }
@@ -121,6 +123,7 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
             title = "Bajet selesai (${state.finished.size})",
             onClose = { onEvent(BudgetEvent.FinishedClosed) },
         ) {
+            val dismissSheet = LocalSheetDismiss.current
             if (state.finished.isEmpty()) {
                 Text(
                     "Belum ada bajet yang selesai.",
@@ -134,7 +137,7 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
                     BudgetCard(
                         budget = budget,
                         assets = state.assets,
-                        onClick = { onEvent(BudgetEvent.BudgetClicked(budget.id)) },
+                        onClick = { dismissSheet { onEvent(BudgetEvent.BudgetClicked(budget.id)) } },
                     )
                 }
             }

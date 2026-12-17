@@ -38,6 +38,7 @@ import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
@@ -151,12 +152,13 @@ fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Uni
             primaryLabel = "Pilih",
             onPrimary = { onEvent(BudgetFormEvent.SourceChosen(state.source)) },
         ) {
+            val dismissSheet = LocalSheetDismiss.current
             FundSourcePicker(
                 assets = state.assets,
                 selected = state.source,
-                onSelect = { onEvent(BudgetFormEvent.SourceChosen(it)) },
+                onSelect = { source -> dismissSheet { onEvent(BudgetFormEvent.SourceChosen(source)) } },
                 noneLabel = "Tanpa sumber dana",
-                onSelectNone = { onEvent(BudgetFormEvent.SourceChosen(null)) },
+                onSelectNone = { dismissSheet { onEvent(BudgetFormEvent.SourceChosen(null)) } },
             )
         }
     }

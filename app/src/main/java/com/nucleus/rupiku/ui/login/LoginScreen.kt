@@ -57,16 +57,15 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.nucleus.rupiku.R
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.IntroCardBoundsTransform
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
 import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
 import com.nucleus.rupiku.ui.components.NoticeBox
-import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
+import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.WhiteSheetPanel
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
@@ -349,37 +348,25 @@ private fun LegalLinkText(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun LegalInfoDialog(doc: LegalDoc, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(RupiKuTokens.Radius.Xl))
-                .background(RupiKuColors.White)
-                .padding(RupiKuTokens.Space.Xxl),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
+    StepBottomSheet(
+        title = doc.title,
+        titleLeading = {
             IconCircle(
                 icon = doc.icon,
-                size = RupiKuTokens.Size.ListIconLarge,
+                size = 32.dp,
                 containerColor = RupiKuColors.Note,
                 contentColor = RupiKuColors.Ink,
             )
-            Text(
-                doc.title,
-                style = RupiKuText.Title20,
-                color = RupiKuColors.Ink,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                doc.body,
-                style = RupiKuText.Body15,
-                color = RupiKuColors.Secondary,
-            )
-            PrimaryButton(
-                text = "Mengerti",
-                onClick = onDismiss,
-            )
-        }
+        },
+        onClose = onDismiss,
+        primaryLabel = "Mengerti",
+        onPrimary = onDismiss,
+    ) {
+        Text(
+            doc.body,
+            style = RupiKuText.Body15,
+            color = RupiKuColors.Secondary,
+        )
     }
 }
 

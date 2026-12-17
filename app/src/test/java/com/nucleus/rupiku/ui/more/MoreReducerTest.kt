@@ -24,6 +24,12 @@ class MoreReducerTest {
         assertFalse(s.reduce(MoreEvent.ExportFirstClicked).confirmDelete)
     }
 
+    @Test fun `logout asks for confirmation`() {
+        val s = state.reduce(MoreEvent.LogoutClicked)
+        assertTrue(s.confirmLogout)
+        assertFalse(s.reduce(MoreEvent.LogoutDismissed).confirmLogout)
+    }
+
     @Test fun `unused categories exclude used ones and keep order`() {
         val unused = CategoryUiState(SampleData.categoryUsage).unused
         assertEquals(13, unused.size)

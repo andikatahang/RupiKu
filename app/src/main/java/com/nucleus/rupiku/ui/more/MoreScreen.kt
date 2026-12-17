@@ -2,8 +2,6 @@ package com.nucleus.rupiku.ui.more
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,30 +30,28 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.ListRow
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.OutlineButton
+import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
+import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.ToggleRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
-import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -168,7 +164,11 @@ fun MoreScreen(
     }
 
     if (state.confirmDelete) {
-        DeleteAllDialog(onEvent = onEvent)
+        DeleteAllSheet(onEvent = onEvent)
+    }
+
+    if (state.confirmLogout) {
+        LogoutConfirmSheet(email = state.user.email, onEvent = onEvent)
     }
 }
 
@@ -254,54 +254,69 @@ private fun RowDivider() {
 }
 
 @Composable
-private fun DeleteAllDialog(onEvent: (MoreEvent) -> Unit) {
-    Dialog(onDismissRequest = { onEvent(MoreEvent.DeleteDismissed) }) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(MoreCardShape)
-                .background(RupiKuColors.White)
-                .padding(RupiKuTokens.Space.Xxl),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
+private fun DeleteAllSheet(onEvent: (MoreEvent) -> Unit) {
+    StepBottomSheet(
+        title = "Hapus semua data?",
+        titleLeading = {
             IconCircle(
                 icon = Icons.Rounded.Delete,
-                size = RupiKuTokens.Size.ListIconLarge,
-                containerColor = RupiKuColors.Error.copy(alpha = 0.1f),
+                size = 32.dp,
+                containerColor = RupiKuColors.ErrorTint,
                 contentColor = RupiKuColors.Error,
             )
-            Text(
-                "Hapus semua data?",
-                style = RupiKuText.Title20,
-                color = RupiKuColors.Ink,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                "Semua data di HP ini akan dihapus permanen.",
-                style = RupiKuText.Body15,
-                color = RupiKuColors.Secondary,
-            )
+        },
+        onClose = { onEvent(MoreEvent.DeleteDismissed) },
+        secondary = {
+            val dismissSheet = LocalSheetDismiss.current
             DangerButton(
                 text = "Hapus semua data",
-                onClick = { onEvent(MoreEvent.DeleteConfirmed) },
+                onClick = { dismissSheet { onEvent(MoreEvent.DeleteConfirmed) } },
                 filled = true,
             )
             OutlineButton(
                 text = "Ekspor data dulu",
-                onClick = { onEvent(MoreEvent.ExportFirstClicked) },
+                onClick = { dismissSheet { onEvent(MoreEvent.ExportFirstClicked) } },
             )
-            val cancelInteraction = remember { MutableInteractionSource() }
-            TextButton(
-                onClick = { onEvent(MoreEvent.DeleteDismissed) },
-                interactionSource = cancelInteraction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = RupiKuTokens.Size.MinTouch)
-                    .squishyPress(cancelInteraction),
-            ) {
-                Text("Batal", style = RupiKuText.Button16, color = RupiKuColors.Ink)
-            }
-        }
+        },
+    ) {
+        Text(
+            "Semua catatan transaksi, aset, bajet, dan langganan di HP ini akan dihapus permanen dan tidak bisa dikembalikan.",
+            style = RupiKuText.Body15,
+            color = RupiKuColors.Secondary,
+        )
+    }
+}
+
+@Composable
+private fun LogoutConfirmSheet(email: String, onEvent: (MoreEvent) -> Unit) {
+    StepBottomSheet(
+        title = "Keluar dari akun?",
+        titleLeading = {
+            IconCircle(
+                icon = Icons.AutoMirrored.Rounded.Logout,
+                size = 32.dp,
+                containerColor = RupiKuColors.Note,
+                contentColor = RupiKuColors.Ink,
+            )
+        },
+        onClose = { onEvent(MoreEvent.LogoutDismissed) },
+        secondary = {
+            val dismissSheet = LocalSheetDismiss.current
+            PrimaryButton(
+                text = "Ya, keluar",
+                onClick = { dismissSheet { onEvent(MoreEvent.LogoutConfirmed) } },
+            )
+            OutlineButton(
+                text = "Batal",
+                onClick = { dismissSheet { onEvent(MoreEvent.LogoutDismissed) } },
+            )
+        },
+    ) {
+        Text(
+            "Kamu akan keluar dari $email. Kamu bisa masuk kembali kapan saja dengan akun Google yang sama.",
+            style = RupiKuText.Body15,
+            color = RupiKuColors.Secondary,
+        )
     }
 }
 

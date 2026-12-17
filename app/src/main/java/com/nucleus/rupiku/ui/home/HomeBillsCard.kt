@@ -37,6 +37,7 @@ import com.nucleus.rupiku.domain.subscription.BillingPeriod
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.FundSourcePicker
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.StepBottomSheet
@@ -200,7 +201,10 @@ fun PayBillSheet(state: HomeUiState, paying: BillUi, onEvent: (HomeEvent) -> Uni
         secondary = if (state.canPay) {
             null
         } else {
-            { OutlineButton("Pindah dana dulu", { onEvent(HomeEvent.PayTransferFirstClicked) }) }
+            {
+                val dismissSheet = LocalSheetDismiss.current
+                OutlineButton("Pindah dana dulu", { dismissSheet { onEvent(HomeEvent.PayTransferFirstClicked) } })
+            }
         },
     ) {
         val shortSource = state.payingSource
@@ -280,10 +284,11 @@ fun PayBillSheet(state: HomeUiState, paying: BillUi, onEvent: (HomeEvent) -> Uni
 
     if (state.payingSourcePickerOpen) {
         StepBottomSheet("Dari kantong", onClose = { onEvent(HomeEvent.PayClosed) }) {
+            val dismissSheet = LocalSheetDismiss.current
             FundSourcePicker(
                 assets = state.assets,
                 selected = state.payingSource,
-                onSelect = { onEvent(HomeEvent.PaySourceSelected(it)) },
+                onSelect = { source -> dismissSheet { onEvent(HomeEvent.PaySourceSelected(source)) } },
                 minAmount = paying.amount,
             )
         }

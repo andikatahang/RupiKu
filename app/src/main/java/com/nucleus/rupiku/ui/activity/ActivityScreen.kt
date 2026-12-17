@@ -66,6 +66,7 @@ import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
@@ -335,9 +336,10 @@ private fun FilterHistorySheet(state: ActivityUiState, draft: HistoryFilter, onE
         title = "Filter riwayat",
         onClose = { onEvent(ActivityEvent.FilterClosed) },
         secondary = {
+            val dismissSheet = LocalSheetDismiss.current
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
                 OutlineButton("Reset", { onEvent(ActivityEvent.FilterReset) }, Modifier.weight(1f))
-                PrimaryButton("Terapkan", { onEvent(ActivityEvent.FilterApplied) }, Modifier.weight(1f))
+                PrimaryButton("Terapkan", { dismissSheet { onEvent(ActivityEvent.FilterApplied) } }, Modifier.weight(1f))
             }
         },
     ) {

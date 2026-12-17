@@ -58,6 +58,7 @@ import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.KeypadFunction
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
@@ -114,10 +115,11 @@ internal fun TransactionFormSheets(
                 title = "Dari kantong",
                 onClose = { onEvent(TransactionFormEvent.CloseSheet) },
             ) {
+                val dismissSheet = LocalSheetDismiss.current
                 FundSourcePicker(
                     assets = state.assets,
                     selected = state.source,
-                    onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
+                    onSelect = { source -> dismissSheet { onEvent(TransactionFormEvent.SourceSelected(source)) } },
                     minAmount = state.amountValue,
                     extraAvailable = state::debitCredit,
                 )
@@ -127,10 +129,11 @@ internal fun TransactionFormSheets(
                 title = "Pilih kantong",
                 onClose = { onEvent(TransactionFormEvent.CloseSheet) },
             ) {
+                val dismissSheet = LocalSheetDismiss.current
                 FundSourcePicker(
                     assets = state.assets,
                     selected = state.source,
-                    onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
+                    onSelect = { source -> dismissSheet { onEvent(TransactionFormEvent.SourceSelected(source)) } },
                     minAmount = if (state.type == TransactionType.EXPENSE) state.amountValue else 0,
                     extraAvailable = state::debitCredit,
                 )
@@ -143,10 +146,11 @@ internal fun TransactionFormSheets(
             title = "Ke kantong",
             onClose = { onEvent(TransactionFormEvent.CloseSheet) },
         ) {
+            val dismissSheet = LocalSheetDismiss.current
             FundSourcePicker(
                 assets = state.assets,
                 selected = state.target,
-                onSelect = { onEvent(TransactionFormEvent.TargetSelected(it)) },
+                onSelect = { target -> dismissSheet { onEvent(TransactionFormEvent.TargetSelected(target)) } },
             )
         }
 
@@ -154,8 +158,9 @@ internal fun TransactionFormSheets(
             title = "Pilih kategori",
             onClose = { onEvent(TransactionFormEvent.CloseSheet) },
         ) {
+            val dismissSheet = LocalSheetDismiss.current
             CategoryTileGrid(
-                onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
+                onSelect = { category -> dismissSheet { onEvent(TransactionFormEvent.CategorySelected(category)) } },
                 isSelected = { it == state.category },
             )
         }
@@ -187,7 +192,10 @@ private fun VoiceInputSheet(
         primaryMorphOnClick = state.voiceStage == VoiceCaptureStage.REVIEW,
         onPrimary = { onEvent(TransactionFormEvent.SaveSmartDraft) },
         secondary = if (state.voiceStage == VoiceCaptureStage.REVIEW) {
-            { OutlineButton("Ubah detail", { onEvent(TransactionFormEvent.ApplyVoiceDraftAndEdit) }) }
+            {
+                val dismissSheet = LocalSheetDismiss.current
+                OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.ApplyVoiceDraftAndEdit) } })
+            }
         } else {
             null
         },
@@ -393,6 +401,7 @@ private fun CameraInputSheet(
             CameraCaptureStage.SCANNING -> null
         },
         primaryMorphOnClick = state.cameraStage == CameraCaptureStage.REVIEW,
+        dismissOnPrimary = state.cameraStage == CameraCaptureStage.REVIEW,
         onPrimary = {
             if (state.cameraStage == CameraCaptureStage.CAPTURE) {
                 onEvent(TransactionFormEvent.CameraStageChanged(CameraCaptureStage.SCANNING))
@@ -411,7 +420,10 @@ private fun CameraInputSheet(
                 }
             }
             CameraCaptureStage.REVIEW -> {
-                { OutlineButton("Ubah detail", { onEvent(TransactionFormEvent.ApplyCameraDraftAndEdit) }) }
+                {
+                    val dismissSheet = LocalSheetDismiss.current
+                    OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.ApplyCameraDraftAndEdit) } })
+                }
             }
             CameraCaptureStage.SCANNING -> null
         },
@@ -647,7 +659,10 @@ private fun StepSourceSelectionSheet(
         primaryMorphOnClick = true,
         onPrimary = { onEvent(TransactionFormEvent.SaveClicked) },
         secondary = if (showTransferFirst) {
-            { OutlineButton("Pindah dana dulu", { onEvent(TransactionFormEvent.TransferFirstClicked) }) }
+            {
+                val dismissSheet = LocalSheetDismiss.current
+                OutlineButton("Pindah dana dulu", { dismissSheet { onEvent(TransactionFormEvent.TransferFirstClicked) } })
+            }
         } else {
             null
         },

@@ -1,7 +1,6 @@
 package com.nucleus.rupiku.ui.budget
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -39,12 +35,15 @@ import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.IconCircle
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
+import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
+import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.TransactionRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
-import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -181,44 +180,36 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
     }
 
     if (state.confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { onEvent(BudgetDetailEvent.DeleteDismissed) },
-            containerColor = RupiKuColors.White,
-            title = {
-                Text(
-                    "Hapus bajet ${budget.name}?",
-                    style = RupiKuText.Title18,
-                    color = RupiKuColors.Ink,
+        StepBottomSheet(
+            title = "Hapus bajet ${budget.name}?",
+            titleLeading = {
+                IconCircle(
+                    icon = Icons.Rounded.Delete,
+                    size = 32.dp,
+                    containerColor = RupiKuColors.ErrorTint,
+                    contentColor = RupiKuColors.Error,
                 )
             },
-            text = {
-                Text(
-                    "Riwayat transaksi tetap tersimpan.",
-                    style = RupiKuText.Body15,
-                    color = RupiKuColors.Secondary,
+            onClose = { onEvent(BudgetDetailEvent.DeleteDismissed) },
+            secondary = {
+                val dismissSheet = LocalSheetDismiss.current
+                DangerButton(
+                    text = "Hapus bajet",
+                    onClick = { dismissSheet { onEvent(BudgetDetailEvent.DeleteConfirmed) } },
+                    filled = true,
+                )
+                OutlineButton(
+                    text = "Batal",
+                    onClick = { dismissSheet { onEvent(BudgetDetailEvent.DeleteDismissed) } },
                 )
             },
-            confirmButton = {
-                val confirmInteraction = remember { MutableInteractionSource() }
-                TextButton(
-                    onClick = { onEvent(BudgetDetailEvent.DeleteConfirmed) },
-                    interactionSource = confirmInteraction,
-                    modifier = Modifier.squishyPress(confirmInteraction),
-                ) {
-                    Text("Hapus", style = RupiKuText.LabelStrong14, color = RupiKuColors.Error)
-                }
-            },
-            dismissButton = {
-                val dismissInteraction = remember { MutableInteractionSource() }
-                TextButton(
-                    onClick = { onEvent(BudgetDetailEvent.DeleteDismissed) },
-                    interactionSource = dismissInteraction,
-                    modifier = Modifier.squishyPress(dismissInteraction),
-                ) {
-                    Text("Batal", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
-                }
-            },
-        )
+        ) {
+            Text(
+                "Riwayat transaksi yang sudah tercatat tetap tersimpan dengan aman.",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+            )
+        }
     }
 }
 

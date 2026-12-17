@@ -23,7 +23,7 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
                     MoreEvent.SubscriptionClicked -> navController.navigate(Routes.SUBSCRIPTION)
                     MoreEvent.CategoryClicked -> navController.navigate(Routes.CATEGORY)
                     // Fase 1: keluar dan hapus data kembali ke login; data sungguhan di Fase 4.
-                    MoreEvent.LogoutClicked, MoreEvent.DeleteConfirmed -> {
+                    MoreEvent.LogoutConfirmed, MoreEvent.DeleteConfirmed -> {
                         SampleSessionStore.setLoggedIn(context, false)
                         navController.navigate(Routes.LOGIN) {
                             popUpTo(0) { inclusive = true }
