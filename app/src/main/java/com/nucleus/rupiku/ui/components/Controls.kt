@@ -1,12 +1,18 @@
 package com.nucleus.rupiku.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,20 +32,30 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
+import kotlin.math.min
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -215,17 +231,212 @@ fun BudgetProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifi
     }
 }
 
-/** Garis langkah 72×4 (papan LoginF dan LoginF2). */
+/**
+ * Indikator halaman dot-pill dengan efek liquid morph elastis (kapsul memanjang meluncur ke dot target),
+ * opsional dilengkapi tombol panah mini ‹ › di kiri-kanan (seragam di Aset & Ringkasan Keuangan).
+ */
+@Composable
+fun MorphDotIndicator(
+    count: Int,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    showArrows: Boolean = false,
+    onPrev: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+    activeColor: Color = RupiKuColors.Ink,
+    inactiveColor: Color = RupiKuColors.Disabled,
+    dotSize: Dp = 6.dp,
+    activeWidth: Dp = 20.dp,
+    spacing: Dp = 6.dp,
+) {
+    if (count <= 1) return
+    val safeIndex = selectedIndex.coerceIn(0, count - 1)
+    val haptic = LocalHapticFeedback.current
+
+    val leadPos by animateFloatAsState(
+        targetValue = safeIndex.toFloat(),
+        animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing),
+        label = "morph_dot_lead",
+    )
+    val trailPos by animateFloatAsState(
+        targetValue = safeIndex.toFloat(),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 230f),
+        label = "morph_dot_trail",
+    )
+
+    val totalTrackWidth = dotSize * (count - 1) + activeWidth + spacing * (count - 1)
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showArrows) {
+            MorphMiniArrowButton(
+                icon = Icons.Rounded.ChevronLeft,
+                contentDescription = "Sebelumnya",
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (onPrev != null) onPrev() else onSelect((safeIndex - 1 + count) % count)
+                },
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .width(totalTrackWidth)
+                .height(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val dotPx = dotSize.toPx()
+                val activePx = activeWidth.toPx()
+                val gapPx = spacing.toPx()
+                val stepPx = dotPx + gapPx
+                val extraPx = activePx - dotPx
+                val cy = size.height / 2f
+                val radius = dotPx / 2f
+
+                val startPos = min(leadPos, trailPos)
+                val endPos = max(leadPos, trailPos)
+                val midPos = (leadPos + trailPos) / 2f
+
+                // Gambar dot non-aktif yang ikut bergeser halus memberi ruang kapsul morph
+                for (i in 0 until count) {
+                    val rightWeight = ((i - midPos).coerceIn(-0.5f, 0.5f) + 0.5f)
+                    val cx = i * stepPx + rightWeight * extraPx + radius
+                    drawCircle(
+                        color = inactiveColor,
+                        radius = radius,
+                        center = Offset(cx, cy),
+                    )
+                }
+
+                // Gambar kapsul aktif yang memanjang & menyusut elastis saat berpindah indeks
+                val pillLeft = (startPos * stepPx).coerceIn(0f, size.width - dotPx)
+                val pillRight = (endPos * stepPx + activePx).coerceIn(pillLeft + dotPx, size.width)
+                drawRoundRect(
+                    color = activeColor,
+                    topLeft = Offset(pillLeft, cy - radius),
+                    size = Size(width = (pillRight - pillLeft).coerceAtLeast(dotPx), height = dotPx),
+                    cornerRadius = CornerRadius(radius, radius),
+                )
+            }
+
+            // Area sentuh tiap dot tanpa ripple
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (i in 0 until count) {
+                    val isCurrent = i == safeIndex
+                    val slotW = if (isCurrent) activeWidth else dotSize
+                    val interaction = remember(i) { MutableInteractionSource() }
+                    Box(
+                        Modifier
+                            .width(slotW)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.Button,
+                                onClickLabel = "Halaman ${i + 1}",
+                                onClick = {
+                                    if (!isCurrent) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelect(i)
+                                    }
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+
+        if (showArrows) {
+            MorphMiniArrowButton(
+                icon = Icons.Rounded.ChevronRight,
+                contentDescription = "Berikutnya",
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (onNext != null) onNext() else onSelect((safeIndex + 1) % count)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MorphMiniArrowButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(RupiKuColors.White)
+            .border(1.dp, RupiKuColors.RowDivider, CircleShape)
+            .squishyClickable(isCircle = true, onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = RupiKuColors.Secondary,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+/** Garis langkah dengan animasi morph halus (papan LoginF dan LoginF2). */
 @Composable
 fun StepIndicator(count: Int, current: Int, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md, Alignment.CenterHorizontally)) {
-        repeat(count) { index ->
-            Box(
-                Modifier
-                    .width(72.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(if (index == current) RupiKuColors.Ink else RupiKuColors.Disabled),
+    if (count <= 0) return
+    val safeCurrent = current.coerceIn(0, count - 1)
+    val leadPos by animateFloatAsState(
+        targetValue = safeCurrent.toFloat(),
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "step_morph_lead",
+    )
+    val trailPos by animateFloatAsState(
+        targetValue = safeCurrent.toFloat(),
+        animationSpec = spring(dampingRatio = 0.74f, stiffness = 240f),
+        label = "step_morph_trail",
+    )
+    val segWidth = 72.dp
+    val gap = RupiKuTokens.Space.Md
+    val totalWidth = segWidth * count + gap * (count - 1)
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.width(totalWidth).height(4.dp)) {
+            val segPx = segWidth.toPx()
+            val gapPx = gap.toPx()
+            val stepPx = segPx + gapPx
+            val radius = size.height / 2f
+
+            for (i in 0 until count) {
+                drawRoundRect(
+                    color = RupiKuColors.Disabled,
+                    topLeft = Offset(i * stepPx, 0f),
+                    size = Size(segPx, size.height),
+                    cornerRadius = CornerRadius(radius, radius),
+                )
+            }
+
+            val left = (min(leadPos, trailPos) * stepPx).coerceIn(0f, size.width - segPx)
+            val right = (max(leadPos, trailPos) * stepPx + segPx).coerceIn(left + segPx, size.width)
+            drawRoundRect(
+                color = RupiKuColors.Ink,
+                topLeft = Offset(left, 0f),
+                size = Size(right - left, size.height),
+                cornerRadius = CornerRadius(radius, radius),
             )
         }
     }

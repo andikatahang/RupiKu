@@ -94,19 +94,19 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val ExpenseSlicePalette = listOf(
-    Color(0xFF3B82F6),
-    Color(0xFFE8B838),
-    Color(0xFFB85D66),
-    Color(0xFF8E4FA0),
-    Color(0xFF0177E6),
-    Color(0xFF1B6B40),
+    RupiKuColors.BlueLight,   // #0177E6
+    RupiKuColors.Yellow,      // #F9C23C
+    Color(0xFF38BDF8),        // Bright Sky Cyan
+    Color(0xFF22C57E),        // Bright Emerald
+    Color(0xFFFF6B7A),        // Bright Coral
+    Color(0xFFFF9F43),        // Warm Amber
 )
 
 private val IncomeSlicePalette = listOf(
-    RupiKuColors.BlueDark,
-    RupiKuColors.BlueLight,
-    Color(0xFFE8B838),
-    RupiKuColors.Safe,
+    RupiKuColors.BlueLight,   // #0177E6
+    Color(0xFF38BDF8),        // Bright Sky Cyan
+    RupiKuColors.Yellow,      // #F9C23C
+    Color(0xFF22C57E),        // Bright Emerald
 )
 
 private data class ReportSlice(

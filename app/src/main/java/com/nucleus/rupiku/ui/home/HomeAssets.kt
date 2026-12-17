@@ -13,6 +13,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,24 +21,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,8 +45,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -58,6 +56,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.MorphDotIndicator
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.model.AssetSource
@@ -68,30 +67,54 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private val DeckPeekStep = 64.dp
-private val AssetCardHeight = 172.dp
-private val SnapDpSpec = spring<Dp>(dampingRatio = 0.76f, stiffness = Spring.StiffnessMedium)
-private val SnapFloatSpec = spring<Float>(dampingRatio = 0.76f, stiffness = Spring.StiffnessMedium)
+private val DeckPeekStep = 44.dp
+private val AssetCardHeight = 168.dp
+private val SnapDpSpec = spring<Dp>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+private val SnapFloatSpec = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
 
 @Composable
 internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
-    // Saldo terkecil di belakang, terbesar awalnya di depan (papan BerandaFigma).
-    val ordered = remember(state.assets) { state.assets.sortedBy { it.balance } }
+    // Saldo terbesar di indeks 0 (paling depan & dot paling kiri), sehingga urutan dot & panah ‹ › selalu berurutan.
+    val ordered = remember(state.assets) { state.assets.sortedByDescending { it.balance } }
     if (ordered.isEmpty()) return
 
-    var frontId by rememberSaveable { mutableIntStateOf(ordered.last().id.toInt()) }
-    val frontIndex = ordered.indexOfFirst { it.id.toInt() == frontId }.takeIf { it >= 0 } ?: ordered.lastIndex
+    val orderedIds = remember(ordered) { ordered.map { it.id } }
+    // Urutan tumpukan visual dari paling belakang (slot 0) ke paling depan (slot terakhir).
+    var stackOrder by remember { mutableStateOf(orderedIds.reversed()) }
+
+    LaunchedEffect(orderedIds) {
+        val kept = stackOrder.filter { it in orderedIds }
+        val added = orderedIds.filterNot { it in kept }
+        val synced = if (kept.isEmpty()) orderedIds.reversed() else added + kept
+        if (synced != stackOrder) {
+            stackOrder = synced
+        }
+    }
+
+    val effectiveOrder = remember(stackOrder, orderedIds) {
+        val kept = stackOrder.filter { it in orderedIds }
+        val added = orderedIds.filterNot { it in kept }
+        if (kept.isEmpty()) orderedIds.reversed() else added + kept
+    }
+    val frontId = effectiveOrder.last()
+    val frontIndex = ordered.indexOfFirst { it.id == frontId }.takeIf { it >= 0 } ?: 0
     val count = ordered.size
     val lastSlot = count - 1
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val dragX = remember { Animatable(0f) }
-    val snapThresholdPx = with(density) { 64.dp.toPx() }
+    val snapThresholdPx = with(density) { 56.dp.toPx() }
 
-    fun rotateDeck(delta: Int) {
+    // Selalu memindahkan kartu paling depan ke paling belakang (slot 0) dan menaikkan kartu target ke paling depan.
+    fun bringToFront(targetIndex: Int) {
         if (count <= 1) return
-        val next = (frontIndex + delta + count) % count
-        frontId = ordered[next].id.toInt()
+        val safeIdx = ((targetIndex % count) + count) % count
+        val targetId = ordered[safeIdx].id
+        val currentFrontId = effectiveOrder.last()
+        if (targetId == currentFrontId) return
+        val middle = effectiveOrder.filter { it != currentFrontId && it != targetId }
+        stackOrder = listOf(currentFrontId) + middle + listOf(targetId)
     }
 
     val deckHeight = DeckPeekStep * lastSlot + AssetCardHeight
@@ -106,13 +129,17 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                 .height(deckHeight)
                 .then(
                     if (count > 1) {
-                        Modifier.pointerInput(count, frontIndex) {
+                        Modifier.pointerInput(count, frontIndex, effectiveOrder) {
                             detectHorizontalDragGestures(
                                 onDragEnd = {
                                     scope.launch {
                                         val current = dragX.value
                                         if (abs(current) >= snapThresholdPx) {
-                                            rotateDeck(if (current < 0f) -1 else 1)
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            // Geser kiri -> berikutnya (0 -> 1 -> 2), geser kanan -> sebelumnya (2 -> 1 -> 0);
+                                            // di kedua arah, kartu paling depan selalu pindah rapi ke paling belakang.
+                                            val delta = if (current < 0f) 1 else -1
+                                            bringToFront(frontIndex + delta)
                                         }
                                         dragX.animateTo(0f, SnapFloatSpec)
                                     }
@@ -132,10 +159,9 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                     },
                 ),
         ) {
-            ordered.forEachIndexed { index, asset ->
+            ordered.forEach { asset ->
                 key(asset.id) {
-                    // Slot siklik: 0 = paling belakang, lastSlot = paling depan (terbuka kantongnya).
-                    val slot = (index - frontIndex - 1 + count * 2) % count
+                    val slot = effectiveOrder.indexOf(asset.id).coerceAtLeast(0)
                     val isFront = slot == lastSlot
                     val depthFromFront = lastSlot - slot
 
@@ -145,7 +171,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                         label = "card_y_${asset.id}",
                     )
                     val scale by animateFloatAsState(
-                        targetValue = (1f - depthFromFront * 0.035f).coerceAtLeast(0.88f),
+                        targetValue = (1f - depthFromFront * 0.036f).coerceAtLeast(0.88f),
                         animationSpec = SnapFloatSpec,
                         label = "card_scale_${asset.id}",
                     )
@@ -170,7 +196,9 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                             if (isFront) {
                                 onEvent(HomeEvent.AssetClicked(asset.id))
                             } else {
-                                frontId = asset.id.toInt()
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                val idx = ordered.indexOfFirst { it.id == asset.id }
+                                if (idx >= 0) bringToFront(idx)
                             }
                         },
                     )
@@ -179,30 +207,15 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
         }
 
         if (count > 1) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ordered.forEachIndexed { index, asset ->
-                    val active = index == frontIndex
-                    val dotWidth by animateDpAsState(
-                        targetValue = if (active) 20.dp else 6.dp,
-                        animationSpec = SnapDpSpec,
-                        label = "deck_dot_${asset.id}",
-                    )
-                    Box(
-                        Modifier
-                            .height(6.dp)
-                            .width(dotWidth)
-                            .clip(CircleShape)
-                            .background(if (active) RupiKuColors.Ink else RupiKuColors.Disabled)
-                            .clickable(role = Role.Button, onClickLabel = "Tampilkan ${asset.name}") {
-                                frontId = asset.id.toInt()
-                            },
-                    )
-                }
-            }
+            MorphDotIndicator(
+                count = count,
+                selectedIndex = frontIndex,
+                onSelect = { bringToFront(it) },
+                showArrows = true,
+                onPrev = { bringToFront(frontIndex - 1) },
+                onNext = { bringToFront(frontIndex + 1) },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -227,9 +240,14 @@ internal fun AssetSource.cardColor(): Color = when (this) {
 private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val isCash = asset.source == AssetSource.CASH
     val content = if (isCash) RupiKuColors.Ink else RupiKuColors.White
-    val subAlpha = if (front) RupiKuTokens.Home.SubtitleAlphaFront else RupiKuTokens.Home.SubtitleAlphaBack
+    val subAlpha by animateFloatAsState(
+        targetValue = if (front) RupiKuTokens.Home.SubtitleAlphaFront else 0f,
+        animationSpec = SnapFloatSpec,
+        label = "asset_sub_alpha_${asset.id}",
+    )
     val chipBg = if (isCash) Color.Black.copy(alpha = 0.08f) else RupiKuColors.PocketChip
     val visiblePockets = asset.pockets.take(2)
+    val interaction = remember(asset.id) { MutableInteractionSource() }
     Column(
         modifier
             .fillMaxWidth()
@@ -237,11 +255,11 @@ private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, modifier
             .then(if (stacked) Modifier.shadow(RupiKuTokens.Home.CardShadow, cardShape) else Modifier)
             .clip(cardShape)
             .background(asset.source.cardColor())
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(
                 start = RupiKuTokens.Space.Screen,
                 end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Lg,
+                top = RupiKuTokens.Space.Md,
                 bottom = RupiKuTokens.Space.Lg,
             ),
     ) {

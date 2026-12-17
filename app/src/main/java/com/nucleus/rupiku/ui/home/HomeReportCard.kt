@@ -22,12 +22,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -46,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,8 +83,7 @@ import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
-import com.nucleus.rupiku.ui.components.PrimaryButton
-import com.nucleus.rupiku.ui.components.SegmentedControl
+import com.nucleus.rupiku.ui.components.MorphDotIndicator
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.AssetSource
@@ -96,10 +98,10 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private enum class HomeReportTab(val label: String) {
-    SPENDING("Pengeluaran"),
-    EARNING("Pemasukan"),
-    CASHFLOW("Arus kas"),
+private enum class HomeReportTab {
+    SPENDING,
+    EARNING,
+    CASHFLOW,
 }
 
 private data class HomeDonutSlice(
@@ -120,28 +122,29 @@ private data class HomeReportDataset(
 )
 
 private val HomeSpendingPalette = listOf(
-    Color(0xFF3B82F6),
-    Color(0xFFE8B838),
-    Color(0xFFB85D66),
-    Color(0xFF8E4FA0),
-    Color(0xFF0177E6),
-    Color(0xFF1B6B40),
+    RupiKuColors.BlueLight,   // #0177E6
+    RupiKuColors.Yellow,      // #F9C23C
+    Color(0xFF38BDF8),        // Bright Sky Cyan
+    Color(0xFF22C57E),        // Bright Emerald
+    Color(0xFFFF6B7A),        // Bright Coral
+    Color(0xFFFF9F43),        // Warm Amber
 )
 
 private val HomeEarningPalette = listOf(
-    RupiKuColors.BlueDark,
-    RupiKuColors.BlueLight,
-    Color(0xFFE8B838),
-    RupiKuColors.Safe,
+    RupiKuColors.BlueLight,   // #0177E6
+    Color(0xFF38BDF8),        // Bright Sky Cyan
+    RupiKuColors.Yellow,      // #F9C23C
+    Color(0xFF22C57E),        // Bright Emerald
 )
 
-private val CashflowInColor = Color(0xFF124E78)
-private val CashflowOutColor = Color(0xFFE07A82)
+private val CashflowInColor = RupiKuColors.BlueLight
+private val CashflowOutColor = Color(0xFFFF6B7A)
 
 /**
- * Section "Ringkasan Keuangan" di bawah kartu Aset pada Beranda (Opsi 2 revisi):
- * 3 tab circle chart (Pengeluaran, Pemasukan, Arus kas) dengan nominal default tersembunyi,
- * tombol mata Morph, irisan bisa diklik untuk menampilkan persentase, dan tombol "Lihat detail".
+ * Section "Ringkasan Keuangan" di panel putih Beranda (Opsi 3: Soft Tonal Surface + Mini Arrows):
+ * 3 subhalaman circle chart (Pengeluaran, Pemasukan, Arus kas) dengan navigasi geser / dot-pill morph + panah ‹ ›,
+ * palet cerah tanpa legend warna, nominal default tersembunyi + tombol mata Morph, persentase saat irisan ditekan,
+ * serta tautan "Lihat detail" bergaya sama seperti "Kelola".
  */
 @Composable
 internal fun HomeReportSummaryCard(
@@ -149,17 +152,32 @@ internal fun HomeReportSummaryCard(
     onViewDetail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tabs = HomeReportTab.entries
     var activeTab by rememberSaveable { mutableStateOf(HomeReportTab.SPENDING) }
+    var slideDirection by remember { mutableIntStateOf(1) }
     var selectedSliceKey by rememberSaveable { mutableStateOf<String?>(null) }
     var hidden by rememberSaveable { mutableStateOf(true) }
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val swipeThresholdPx = with(density) { 44.dp.toPx() }
+
+    fun navigateTo(index: Int, direction: Int) {
+        val safeIdx = ((index % tabs.size) + tabs.size) % tabs.size
+        val next = tabs[safeIdx]
+        if (next != activeTab) {
+            slideDirection = direction
+            activeTab = next
+            selectedSliceKey = null
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .fadeUpReveal(1),
+            .fadeUpReveal(2),
         verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
-        // Headline section + nama bulan berjalan
+        // Headline section sederhana + nama bulan berjalan
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -173,69 +191,95 @@ internal fun HomeReportSummaryCard(
             )
             Text(
                 IndoDate.monthName(state.today),
-                style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
-                color = RupiKuColors.Ink,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(RupiKuColors.Note)
-                    .padding(horizontal = RupiKuTokens.Space.Md, vertical = 5.dp),
+                style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Medium),
+                color = RupiKuColors.Secondary,
             )
         }
 
+        // Opsi 3: Soft Tonal Surface (#FAFAF8) tanpa border, dot-pill morph + panah ‹ ›, tautan "Lihat detail"
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .background(RupiKuColors.White)
-                .border(1.dp, RupiKuColors.Line, cardShape)
-                .padding(RupiKuTokens.Space.Lg),
+                .background(RupiKuColors.EmptyCard)
+                .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
         ) {
-            SegmentedControl(
-                options = HomeReportTab.entries.map { it.label },
-                selectedIndex = activeTab.ordinal,
-                onSelect = { index ->
-                    val next = HomeReportTab.entries[index]
-                    if (next != activeTab) {
-                        activeTab = next
-                        selectedSliceKey = null
-                    }
-                },
-            )
-
-            // Transisi slide horizontal ±25% + fade, sama seperti halaman Laporan & Aset <-> Tagihan.
-            AnimatedContent(
-                targetState = activeTab,
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val slideSpec = tween<IntOffset>(240, easing = FastOutSlowInEasing)
-                    val fadeSpec = tween<Float>(200)
-                    val enter = slideInHorizontally(slideSpec) { if (forward) it / 4 else -it / 4 } + fadeIn(fadeSpec)
-                    val exit = slideOutHorizontally(slideSpec) { if (forward) -it / 4 else it / 4 } + fadeOut(fadeSpec)
-                    (enter togetherWith exit).using(SizeTransform(clip = false))
-                },
-                label = "home_report_tab_switch",
-            ) { tab ->
-                val dataset = remember(tab, state.monthlyReport, state.monthlyIncomeTotal) {
-                    buildHomeReportDataset(state, tab)
-                }
-                val activeKey = if (tab == activeTab) selectedSliceKey else null
-                HomeInteractiveDonut(
-                    tab = tab,
-                    dataset = dataset,
-                    selectedKey = activeKey,
-                    hidden = hidden,
-                    onToggleHidden = { hidden = !hidden },
-                    onSelectSlice = { key ->
-                        selectedSliceKey = if (key == null || selectedSliceKey == key) null else key
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .pointerInput(activeTab) {
+                        var accumulated = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { accumulated = 0f },
+                            onHorizontalDrag = { _, dragAmount -> accumulated += dragAmount },
+                            onDragEnd = {
+                                if (abs(accumulated) >= swipeThresholdPx) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val dir = if (accumulated < 0f) 1 else -1
+                                    navigateTo(activeTab.ordinal + dir, dir)
+                                }
+                                accumulated = 0f
+                            },
+                            onDragCancel = { accumulated = 0f },
+                        )
                     },
-                )
+            ) {
+                // Transisi slide horizontal ±25% + fade, serasi dengan halaman Laporan.
+                AnimatedContent(
+                    targetState = activeTab,
+                    transitionSpec = {
+                        val forward = slideDirection >= 0
+                        val slideSpec = tween<IntOffset>(240, easing = FastOutSlowInEasing)
+                        val fadeSpec = tween<Float>(200)
+                        val enter = slideInHorizontally(slideSpec) { if (forward) it / 4 else -it / 4 } + fadeIn(fadeSpec)
+                        val exit = slideOutHorizontally(slideSpec) { if (forward) -it / 4 else it / 4 } + fadeOut(fadeSpec)
+                        (enter togetherWith exit).using(SizeTransform(clip = false))
+                    },
+                    label = "home_report_tab_switch",
+                ) { tab ->
+                    val dataset = remember(tab, state.monthlyReport, state.monthlyIncomeTotal) {
+                        buildHomeReportDataset(state, tab)
+                    }
+                    val activeKey = if (tab == activeTab) selectedSliceKey else null
+                    HomeInteractiveDonut(
+                        tab = tab,
+                        dataset = dataset,
+                        selectedKey = activeKey,
+                        hidden = hidden,
+                        onToggleHidden = { hidden = !hidden },
+                        onSelectSlice = { key ->
+                            selectedSliceKey = if (key == null || selectedSliceKey == key) null else key
+                        },
+                    )
+                }
             }
 
-            PrimaryButton(
-                text = "Lihat detail",
-                onClick = onViewDetail,
+            MorphDotIndicator(
+                count = tabs.size,
+                selectedIndex = activeTab.ordinal,
+                onSelect = { idx -> navigateTo(idx, if (idx >= activeTab.ordinal) 1 else -1) },
+                showArrows = true,
+                onPrev = { navigateTo(activeTab.ordinal - 1, -1) },
+                onNext = { navigateTo(activeTab.ordinal + 1, 1) },
+                modifier = Modifier.fillMaxWidth(),
             )
+
+            Box(
+                Modifier
+                    .defaultMinSize(minHeight = 32.dp)
+                    .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                    .squishyClickable(onClickLabel = "Lihat detail laporan", onClick = onViewDetail)
+                    .padding(horizontal = RupiKuTokens.Space.Sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Lihat detail",
+                    style = RupiKuText.LabelStrong14,
+                    color = RupiKuColors.BlueLight,
+                )
+            }
         }
     }
 }

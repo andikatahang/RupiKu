@@ -10,8 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,6 +64,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -79,8 +79,8 @@ import com.nucleus.rupiku.ui.components.BudgetProgressBar
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
-import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
+import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.BudgetUi
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -112,57 +112,77 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xxl),
         ) {
-            Row(
+            // Section 1: Aset
+            Column(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
             ) {
-                SegmentedControl(
-                    options = HomeTab.entries.map { it.label },
-                    selectedIndex = state.tab.ordinal,
-                    onSelect = { onEvent(HomeEvent.TabSelected(HomeTab.entries[it])) },
-                    modifier = Modifier.width(176.dp),
-                    height = 40.dp,
-                    outerRadius = RupiKuTokens.Radius.Xl,
-                    innerRadius = 20.dp,
-                    fillWidth = false,
-                )
-                if (state.tab == HomeTab.ASSETS && !state.isEmpty) {
-                    AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Aset",
+                        style = RupiKuText.Title16,
+                        color = RupiKuColors.Ink,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    if (!state.isEmpty) {
+                        AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
+                    }
+                }
+                if (state.isEmpty) {
+                    EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
+                } else {
+                    AssetSection(state, onEvent)
                 }
             }
-            Spacer(Modifier.height(RupiKuTokens.Space.Md))
-            AnimatedContent(
-                targetState = state.tab,
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(240, easing = FastOutSlowInEasing)
-                    val fadeSpec = tween<Float>(200)
-                    val enter = slideInHorizontally(slideSpec) { if (forward) it / 4 else -it / 4 } + fadeIn(fadeSpec)
-                    val exit = slideOutHorizontally(slideSpec) { if (forward) -it / 4 else it / 4 } + fadeOut(fadeSpec)
-                    enter togetherWith exit
-                },
-                label = "home_panel_tab",
-            ) { tab ->
-                when (tab) {
-                    HomeTab.ASSETS -> Column(
-                        Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xxl),
+
+            // Section 2: Tagihan
+            Column(
+                Modifier.fillMaxWidth().fadeUpReveal(1),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Tagihan",
+                        style = RupiKuText.Title16,
+                        color = RupiKuColors.Ink,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Box(
+                        Modifier
+                            .defaultMinSize(minHeight = 32.dp)
+                            .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                            .squishyClickable(onClickLabel = "Kelola langganan") {
+                                onEvent(HomeEvent.ManageSubscriptionsClicked)
+                            }
+                            .padding(horizontal = RupiKuTokens.Space.Xs),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        if (state.isEmpty) {
-                            EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
-                        } else {
-                            AssetSection(state, onEvent)
-                        }
-                        HomeReportSummaryCard(
-                            state = state,
-                            onViewDetail = { onEvent(HomeEvent.ReportClicked) },
+                        Text(
+                            "Kelola",
+                            style = RupiKuText.LabelStrong14,
+                            color = RupiKuColors.BlueLight,
                         )
                     }
-                    HomeTab.BILLS -> HomeBillsCard(state, onEvent)
                 }
+                HomeBillsCard(state, onEvent)
             }
+
+            // Section 3: Ringkasan Keuangan
+            HomeReportSummaryCard(
+                state = state,
+                onViewDetail = { onEvent(HomeEvent.ReportClicked) },
+            )
+
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
         }
     }
