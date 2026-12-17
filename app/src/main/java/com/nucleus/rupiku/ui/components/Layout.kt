@@ -44,6 +44,7 @@ fun HeaderSheetLayout(
     header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
+    headerBottomSpacing: Dp = RupiKuTokens.Space.Xxl,
     sheetModifier: Modifier = Modifier,
     sheetPadding: PaddingValues = PaddingValues(0.dp),
     sheetColor: Color = RupiKuColors.White,
@@ -62,7 +63,7 @@ fun HeaderSheetLayout(
                     ),
                 content = header,
             )
-            Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
+            Spacer(Modifier.height(headerBottomSpacing))
             WhiteSheetPanel(
                 sharedKey = sharedSheetKey,
                 modifier = sheetModifier.weight(1f).fillMaxWidth(),

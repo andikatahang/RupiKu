@@ -48,10 +48,14 @@ import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import java.time.LocalDate
 
-/** Kartu tagihan belum dibayar di panel kedua Beranda (selalu terbuka, tidak bisa disembunyikan). */
+private const val MaxHomeVisibleBills = 3
+
+/** Kartu tagihan belum dibayar di Beranda: maksimal 3 tagihan terdekat + tombol Lihat detail. */
 @Composable
 fun HomeBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     val unpaid = state.unpaidBills
+    val visibleBills = unpaid.take(MaxHomeVisibleBills)
+    val remainingCount = (unpaid.size - visibleBills.size).coerceAtLeast(0)
     Column(
         modifier
             .fillMaxWidth()
@@ -68,9 +72,14 @@ fun HomeBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Mo
                     .fillMaxWidth()
                     .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Xxl),
             )
+            CardDivider()
+            BillsViewDetailFooter(
+                label = "Lihat detail",
+                onClick = { onEvent(HomeEvent.ManageSubscriptionsClicked) },
+            )
         } else {
             BillsHeader(state.unpaidTotal)
-            unpaid.forEachIndexed { index, bill ->
+            visibleBills.forEachIndexed { index, bill ->
                 CardDivider()
                 UnpaidBillRow(
                     bill = bill,
@@ -80,7 +89,30 @@ fun HomeBillsCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Mo
                     modifier = Modifier.fadeUpReveal(index),
                 )
             }
+            CardDivider()
+            BillsViewDetailFooter(
+                label = if (remainingCount > 0) "Lihat detail (+$remainingCount lainnya)" else "Lihat detail",
+                onClick = { onEvent(HomeEvent.ManageSubscriptionsClicked) },
+            )
         }
+    }
+}
+
+@Composable
+private fun BillsViewDetailFooter(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 44.dp)
+            .squishyClickable(onClickLabel = "Lihat detail langganan", onClick = onClick)
+            .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = RupiKuText.LabelStrong14,
+            color = RupiKuColors.BlueLight,
+        )
     }
 }
 
@@ -89,6 +121,7 @@ private fun BillsHeader(total: Long) {
     Row(
         Modifier
             .fillMaxWidth()
+            .background(RupiKuColors.EmptyCard)
             .padding(RupiKuTokens.Space.Lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
@@ -99,7 +132,7 @@ private fun BillsHeader(total: Long) {
             modifier = Modifier.size(RupiKuTokens.Size.ListIcon),
         )
         Text(
-            "Tagihan belum dibayar",
+            "Tagihan terdekat",
             style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
             color = RupiKuColors.Ink,
             modifier = Modifier.weight(1f),

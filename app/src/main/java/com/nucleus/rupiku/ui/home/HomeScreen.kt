@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.ui.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,18 +11,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,12 +33,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Visibility
@@ -43,7 +46,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,15 +57,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -68,15 +81,17 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.budget.BudgetStatus
-import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.BudgetProgressBar
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.MorphDotIndicator
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
@@ -89,101 +104,206 @@ import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 
-/** Papan BerandaFigma (terisi) dan BerandaKosongF (belum ada aset). */
+/** Papan BerandaFigma (terisi) dan BerandaKosongF (belum ada aset) dengan collapsing header Gaya A + LazyColumn stagger. */
 @Composable
 fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     var hidden by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    var maxCollapsePx by remember { mutableFloatStateOf(0f) }
+    var collapseOffsetPx by remember { mutableFloatStateOf(0f) }
+    val collapseProgress = if (maxCollapsePx > 0f) (collapseOffsetPx / maxCollapsePx).coerceIn(0f, 1f) else 0f
+
+    val nestedScrollConnection = remember(listState) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val maxPx = maxCollapsePx
+                if (maxPx <= 0f) return Offset.Zero
+                val deltaY = available.y
+                // Scroll ke atas (user membaca bagian bawah): ciutkan header lebih dulu agar panel putih naik.
+                if (deltaY < 0f && collapseOffsetPx < maxPx) {
+                    val prev = collapseOffsetPx
+                    val next = (prev - deltaY).coerceIn(0f, maxPx)
+                    collapseOffsetPx = next
+                    return Offset(0f, -(next - prev))
+                }
+                // Scroll ke bawah saat daftar sudah di paling atas: lebarkan kembali header secara langsung.
+                if (deltaY > 0f && collapseOffsetPx > 0f &&
+                    listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+                ) {
+                    val prev = collapseOffsetPx
+                    val next = (prev - deltaY).coerceIn(0f, maxPx)
+                    collapseOffsetPx = next
+                    return Offset(0f, -(next - prev))
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                val maxPx = maxCollapsePx
+                if (maxPx <= 0f) return Offset.Zero
+                val deltaY = available.y
+                if (deltaY > 0f && collapseOffsetPx > 0f) {
+                    val prev = collapseOffsetPx
+                    val next = (prev - deltaY).coerceIn(0f, maxPx)
+                    collapseOffsetPx = next
+                    return Offset(0f, -(next - prev))
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    val headerBottomSpacing = lerp(RupiKuTokens.Space.Xxl, 10.dp, collapseProgress)
+
     HeaderSheetLayout(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(nestedScrollConnection),
+        headerBottomSpacing = headerBottomSpacing,
         header = {
-            HomeHeader(state, hidden, { hidden = !hidden }, onEvent)
-            Spacer(Modifier.height(RupiKuTokens.Space.Xxl))
-            AllowanceCard(state, onEvent)
+            HomeTopBar(
+                state = state,
+                hidden = hidden,
+                collapseProgress = collapseProgress,
+                onToggleHidden = { hidden = !hidden },
+                onEvent = onEvent,
+            )
+            // Bagian header yang menyusut halus (Total aset besar + kartu Jatah hari ini Opsi 2)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Int.MAX_VALUE))
+                        val fullH = placeable.height
+                        if (fullH > 0 && abs(maxCollapsePx - fullH.toFloat()) > 1f) {
+                            maxCollapsePx = fullH.toFloat()
+                            if (collapseOffsetPx > maxCollapsePx) collapseOffsetPx = maxCollapsePx
+                        }
+                        val visibleH = (fullH * (1f - collapseProgress)).roundToInt().coerceAtLeast(0)
+                        layout(placeable.width, visibleH) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    },
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    val balanceAlpha = (1f - collapseProgress * 1.55f).coerceIn(0f, 1f)
+                    val balanceScale = 1f - collapseProgress * 0.28f
+                    val cardAlpha = (1f - collapseProgress * 1.45f).coerceIn(0f, 1f)
+                    val cardScale = 1f - collapseProgress * 0.14f
+
+                    ExpandedBalanceBlock(
+                        state = state,
+                        hidden = hidden,
+                        onToggleHidden = { hidden = !hidden },
+                        modifier = Modifier.graphicsLayer {
+                            alpha = balanceAlpha
+                            scaleX = balanceScale
+                            scaleY = balanceScale
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                            translationY = -collapseProgress * 14.dp.toPx()
+                        },
+                    )
+                    Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                    AllowanceCard(
+                        state = state,
+                        onEvent = onEvent,
+                        modifier = Modifier.graphicsLayer {
+                            alpha = cardAlpha
+                            scaleX = cardScale
+                            scaleY = cardScale
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                            translationY = -collapseProgress * 16.dp.toPx()
+                        },
+                    )
+                }
+            }
         },
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = RupiKuTokens.Space.Screen,
+                end = RupiKuTokens.Space.Screen,
+                top = RupiKuTokens.Space.Xxl,
+            ),
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xxl),
         ) {
             // Section 1: Aset
-            Column(
-                Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-            ) {
-                Row(
+            item(key = "home_assets_section") {
+                Column(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                 ) {
-                    Text(
-                        "Aset",
-                        style = RupiKuText.Title16,
-                        color = RupiKuColors.Ink,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    if (!state.isEmpty) {
-                        AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
+                    Row(
+                        Modifier.fillMaxWidth().fadeUpReveal(0),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Aset",
+                            style = RupiKuText.Title16,
+                            color = RupiKuColors.Ink,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        if (!state.isEmpty) {
+                            AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
+                        }
                     }
-                }
-                if (state.isEmpty) {
-                    EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
-                } else {
-                    AssetSection(state, onEvent)
+                    if (state.isEmpty) {
+                        EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
+                    } else {
+                        AssetSection(state, onEvent)
+                    }
                 }
             }
 
-            // Section 2: Tagihan
-            Column(
-                Modifier.fillMaxWidth().fadeUpReveal(1),
-                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-            ) {
-                Row(
+            // Section 2: Tagihan (maksimal 3 tagihan terdekat + tombol Lihat detail)
+            item(key = "home_bills_section") {
+                Column(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                 ) {
-                    Text(
-                        "Tagihan",
-                        style = RupiKuText.Title16,
-                        color = RupiKuColors.Ink,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Box(
-                        Modifier
-                            .defaultMinSize(minHeight = 32.dp)
-                            .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-                            .squishyClickable(onClickLabel = "Kelola langganan") {
-                                onEvent(HomeEvent.ManageSubscriptionsClicked)
-                            }
-                            .padding(horizontal = RupiKuTokens.Space.Xs),
-                        contentAlignment = Alignment.Center,
+                    Row(
+                        Modifier.fillMaxWidth().fadeUpReveal(0),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "Kelola",
-                            style = RupiKuText.LabelStrong14,
-                            color = RupiKuColors.BlueLight,
+                            "Tagihan",
+                            style = RupiKuText.Title16,
+                            color = RupiKuColors.Ink,
+                            modifier = Modifier.semantics { heading() },
                         )
+                        if (state.unpaidBills.isNotEmpty()) {
+                            Text(
+                                "${state.unpaidBills.size} belum dibayar",
+                                style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Medium),
+                                color = RupiKuColors.Secondary,
+                            )
+                        }
                     }
+                    HomeBillsCard(state, onEvent, Modifier.fadeUpReveal(1))
                 }
-                HomeBillsCard(state, onEvent)
             }
 
             // Section 3: Ringkasan Keuangan
-            HomeReportSummaryCard(
-                state = state,
-                onViewDetail = { onEvent(HomeEvent.ReportClicked) },
-            )
+            item(key = "home_report_section") {
+                HomeReportSummaryCard(
+                    state = state,
+                    onViewDetail = { onEvent(HomeEvent.ReportClicked) },
+                )
+            }
 
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+            item(key = "home_bottom_clearance") {
+                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+            }
         }
     }
 
@@ -193,17 +313,71 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
 }
 
 @Composable
-private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -> Unit, onEvent: (HomeEvent) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Box(
-            Modifier
-                .size(RupiKuTokens.Size.Avatar)
-                .clip(CircleShape)
-                .background(RupiKuColors.GlassFill)
-                .border(1.dp, RupiKuColors.GlassBorder, CircleShape),
-            contentAlignment = Alignment.Center,
+private fun HomeTopBar(
+    state: HomeUiState,
+    hidden: Boolean,
+    collapseProgress: Float,
+    onToggleHidden: () -> Unit,
+    onEvent: (HomeEvent) -> Unit,
+) {
+    val compactAlpha = ((collapseProgress - 0.35f) / 0.55f).coerceIn(0f, 1f)
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
         ) {
-            Text(state.user.initial, style = RupiKuText.Title20.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.HeaderText)
+            Box(
+                Modifier
+                    .size(RupiKuTokens.Size.Avatar)
+                    .clip(CircleShape)
+                    .background(RupiKuColors.GlassFill)
+                    .border(1.dp, RupiKuColors.GlassBorder, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(state.user.initial, style = RupiKuText.Title20.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.HeaderText)
+            }
+            if (compactAlpha > 0.01f) {
+                val toggleInteraction = remember { MutableInteractionSource() }
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .graphicsLayer {
+                            alpha = compactAlpha
+                            translationY = (1f - compactAlpha) * 6.dp.toPx()
+                        }
+                        .then(
+                            if (!state.isEmpty && compactAlpha > 0.4f) {
+                                Modifier.clickable(
+                                    interactionSource = toggleInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClickLabel = if (hidden) "Tampilkan saldo" else "Sembunyikan saldo",
+                                    onClick = onToggleHidden,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    Text(
+                        "Total aset",
+                        style = RupiKuText.Small12,
+                        color = RupiKuColors.GlassText,
+                        maxLines = 1,
+                    )
+                    MorphingBalanceText(
+                        amountText = state.totalAssets.toRupiah(),
+                        hidden = hidden,
+                        textStyle = RupiKuText.Title16.copy(fontWeight = FontWeight.Bold),
+                        color = RupiKuColors.HeaderText,
+                    )
+                }
+            }
         }
         PillButton(
             text = "Tanya RupiKu",
@@ -218,7 +392,21 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             },
         )
     }
-    Column(Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Lg), horizontalAlignment = Alignment.CenterHorizontally) {
+}
+
+@Composable
+private fun ExpandedBalanceBlock(
+    state: HomeUiState,
+    hidden: Boolean,
+    onToggleHidden: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(top = RupiKuTokens.Space.Lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text("Total aset", style = RupiKuText.Body15, color = RupiKuColors.GlassText)
         Row(
             Modifier.padding(top = RupiKuTokens.Space.Xs),
@@ -231,8 +419,10 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             )
             if (!state.isEmpty) {
                 Box(
-                    Modifier.size(RupiKuTokens.Size.MinTouch)
-                        .clip(CircleShape).squishyClickable(isCircle = true, onClick = onToggleHidden),
+                    Modifier
+                        .size(RupiKuTokens.Size.MinTouch)
+                        .clip(CircleShape)
+                        .squishyClickable(isCircle = true, onClick = onToggleHidden),
                     contentAlignment = Alignment.Center,
                 ) {
                     AnimatedContent(
@@ -253,7 +443,12 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
             }
         }
         if (state.isEmpty) {
-            Text("Belum ada kantong", style = RupiKuText.Caption13, color = RupiKuColors.GlassText, modifier = Modifier.padding(top = RupiKuTokens.Space.Xs))
+            Text(
+                "Belum ada kantong",
+                style = RupiKuText.Caption13,
+                color = RupiKuColors.GlassText,
+                modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
+            )
         }
     }
 }
@@ -344,13 +539,36 @@ internal fun MorphingBalanceText(
     }
 }
 
+/**
+ * Kartu kaca Jatah hari ini ringkas (Opsi 2: Swipe Mini-Card):
+ * 1 bajet jatah harian per slide (geser/tap/dot-pill morph) + badge ringkas jumlah peringatan di pojok atas.
+ */
 @Composable
-private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
+private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     val ring = RupiKuTokens.Home.RingSize
     val stroke = RupiKuTokens.Home.RingStroke
     val offset = RupiKuTokens.Home.RingOffset
+    val allowances = state.allowances
+    val alertCount = state.alerts.size
+    val hasOver = state.alerts.any { it.status == BudgetStatus.OVER }
+    var slideIndex by rememberSaveable { mutableIntStateOf(0) }
+    var slideDirection by remember { mutableIntStateOf(1) }
+    val safeIndex = if (allowances.isEmpty()) 0 else slideIndex.coerceIn(0, allowances.lastIndex)
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val swipeThresholdPx = with(density) { 40.dp.toPx() }
+
+    fun goToSlide(target: Int, direction: Int) {
+        if (allowances.size <= 1) return
+        val next = ((target % allowances.size) + allowances.size) % allowances.size
+        if (next != safeIndex) {
+            slideDirection = direction
+            slideIndex = next
+        }
+    }
+
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(cardShape)
             .background(RupiKuColors.GlassFill)
@@ -363,62 +581,167 @@ private fun AllowanceCard(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                     style = Stroke(stroke.toPx()),
                 )
             }
-            .padding(start = RupiKuTokens.Space.Lg, end = RupiKuTokens.Space.Lg, top = if (state.isEmpty) RupiKuTokens.Space.Lg else 0.dp, bottom = if (state.isEmpty) RupiKuTokens.Space.Lg else RupiKuTokens.Space.Md),
+            .padding(
+                start = RupiKuTokens.Space.Lg,
+                end = RupiKuTokens.Space.Lg,
+                top = RupiKuTokens.Space.Md,
+                bottom = RupiKuTokens.Space.Md,
+            ),
+        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text("Jatah hari ini", style = RupiKuText.Label14, color = RupiKuColors.GlassText)
-            if (!state.isEmpty) {
-                Text(
-                    "Lihat budget",
-                    style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold),
-                    color = RupiKuColors.HeaderText,
-                    modifier = Modifier
-                        .heightIn(min = RupiKuTokens.Size.MinTouch)
-                        .squishyClickable { onEvent(HomeEvent.BudgetClicked) }
-                        .wrapContentHeight(Alignment.CenterVertically),
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+            ) {
+                if (alertCount > 0) {
+                    val badgeColor = if (hasOver) RupiKuColors.GlassOver else RupiKuColors.GlassWarning
+                    Text(
+                        "$alertCount peringatan",
+                        style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
+                        color = badgeColor,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(badgeColor.copy(alpha = 0.12f))
+                            .squishyClickable(onClickLabel = "Lihat peringatan bajet") {
+                                onEvent(HomeEvent.BudgetClicked)
+                            }
+                            .padding(horizontal = RupiKuTokens.Space.Sm, vertical = 3.dp),
+                    )
+                }
+                if (!state.isEmpty) {
+                    Text(
+                        "Lihat bajet",
+                        style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold),
+                        color = RupiKuColors.BlueLight,
+                        modifier = Modifier
+                            .heightIn(min = 30.dp)
+                            .squishyClickable { onEvent(HomeEvent.BudgetClicked) }
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
+                }
             }
         }
-        if (state.budgets.isEmpty()) {
-            Text("Belum ada bajet.", style = RupiKuText.Body15.copy(lineHeight = RupiKuText.Body15.fontSize * RupiKuTokens.Home.BodyLineHeight), color = RupiKuColors.HeaderText)
+
+        when {
+            state.budgets.isEmpty() -> {
+                Text(
+                    "Belum ada bajet.",
+                    style = RupiKuText.Body15.copy(lineHeight = RupiKuText.Body15.fontSize * RupiKuTokens.Home.BodyLineHeight),
+                    color = RupiKuColors.HeaderText,
+                )
+            }
+            allowances.isEmpty() -> {
+                Text(
+                    "Belum ada bajet dengan mode jatah harian aktif.",
+                    style = RupiKuText.Caption13,
+                    color = RupiKuColors.GlassText,
+                )
+            }
+            else -> {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (allowances.size > 1) {
+                                Modifier
+                                    .pointerInput(allowances.size, safeIndex) {
+                                        var dragSum = 0f
+                                        detectHorizontalDragGestures(
+                                            onDragStart = { dragSum = 0f },
+                                            onHorizontalDrag = { _, dragAmount -> dragSum += dragAmount },
+                                            onDragEnd = {
+                                                if (abs(dragSum) >= swipeThresholdPx) {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    val dir = if (dragSum < 0f) 1 else -1
+                                                    goToSlide(safeIndex + dir, dir)
+                                                }
+                                                dragSum = 0f
+                                            },
+                                            onDragCancel = { dragSum = 0f },
+                                        )
+                                    }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClickLabel = "Ganti bajet harian",
+                                    ) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        goToSlide(safeIndex + 1, 1)
+                                    }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    AnimatedContent(
+                        targetState = safeIndex,
+                        transitionSpec = {
+                            val forward = slideDirection >= 0
+                            val slideSpec = tween<IntOffset>(240, easing = FastOutSlowInEasing)
+                            val fadeSpec = tween<Float>(180)
+                            val enter = slideInHorizontally(slideSpec) { if (forward) it / 4 else -it / 4 } + fadeIn(fadeSpec)
+                            val exit = slideOutHorizontally(slideSpec) { if (forward) -it / 4 else it / 4 } + fadeOut(fadeSpec)
+                            (enter togetherWith exit).using(SizeTransform(clip = false))
+                        },
+                        label = "home_allowance_slide",
+                    ) { idx ->
+                        val budget = allowances[idx.coerceIn(0, allowances.lastIndex)]
+                        AllowanceSlideRow(budget)
+                    }
+                }
+
+                if (allowances.size > 1) {
+                    MorphDotIndicator(
+                        count = allowances.size,
+                        selectedIndex = safeIndex,
+                        onSelect = { idx -> goToSlide(idx, if (idx >= safeIndex) 1 else -1) },
+                        showArrows = false,
+                        activeColor = RupiKuColors.HeaderText,
+                        inactiveColor = RupiKuColors.HeaderText.copy(alpha = 0.22f),
+                        dotSize = 5.dp,
+                        activeWidth = 16.dp,
+                        spacing = 5.dp,
+                        modifier = Modifier.fillMaxWidth().height(12.dp),
+                    )
+                }
+            }
         }
-        state.allowances.forEach { AllowanceRow(it) }
-        state.alerts.forEach { AlertRow(it) }
     }
 }
 
 @Composable
-private fun AllowanceRow(budget: BudgetUi) {
-    Column(Modifier.padding(top = RupiKuTokens.Space.Sm)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(budget.name, style = RupiKuText.Body15, color = RupiKuColors.HeaderText)
+private fun AllowanceSlideRow(budget: BudgetUi) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                budget.name,
+                style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold),
+                color = RupiKuColors.HeaderText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = RupiKuTokens.Space.Sm),
+            )
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(budget.dailyAllowance.toRupiah(), style = RupiKuText.Title20, color = RupiKuColors.HeaderText)
-                Text(" / hari", style = RupiKuText.Caption13, color = RupiKuColors.GlassText)
+                Text(budget.dailyAllowance.toRupiah(), style = RupiKuText.Title18.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.HeaderText)
+                Text(" /hari", style = RupiKuText.Small12, color = RupiKuColors.GlassText)
             }
         }
         BudgetProgressBar(
-            (budget.percent / 100).toFloat(), budget.status.glassColor(),
-            Modifier.padding(top = RupiKuTokens.Space.Sm), trackColor = RupiKuColors.GlassTrack,
-        )
-    }
-}
-
-@Composable
-private fun AlertRow(budget: BudgetUi) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = RupiKuTokens.Space.Sm)
-            .drawBehind { drawLine(RupiKuColors.GlassDivider, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
-            .padding(top = RupiKuTokens.Space.Sm),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(budget.name, style = RupiKuText.Label14, color = RupiKuColors.HeaderText)
-        Text(
-            "${budget.status.label} · ${formatPercent(budget.percent)}",
-            style = RupiKuText.LabelStrong14,
-            color = budget.status.glassColor(),
+            (budget.percent / 100).toFloat(),
+            budget.status.glassColor(),
+            Modifier.padding(top = RupiKuTokens.Space.Sm),
+            trackColor = RupiKuColors.GlassTrack,
         )
     }
 }

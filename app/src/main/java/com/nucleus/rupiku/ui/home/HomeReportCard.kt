@@ -172,14 +172,12 @@ internal fun HomeReportSummaryCard(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .fadeUpReveal(2),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
         // Headline section sederhana + nama bulan berjalan
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().fadeUpReveal(0),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -200,6 +198,7 @@ internal fun HomeReportSummaryCard(
         Column(
             Modifier
                 .fillMaxWidth()
+                .fadeUpReveal(1)
                 .clip(cardShape)
                 .background(RupiKuColors.EmptyCard)
                 .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Lg),
