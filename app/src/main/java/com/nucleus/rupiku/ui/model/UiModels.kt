@@ -109,7 +109,14 @@ data class ReportUi(
     val changePercent: Double? get() = if (previousTotal == 0L) null else (total - previousTotal) * 100.0 / previousTotal
 }
 
-data class StreakUi(val days: Int, val earned: Set<Int>) {
+data class StreakUi(
+    /** Angka streak aktif (0 = belum menyala / tersembunyi; mulai dari 1 pada hari ke-2 berturut-turut). */
+    val days: Int,
+    val earned: Set<Int> = emptySet(),
+) {
+    /** Streak tampil sebagai apresiasi di Lainnya hanya ketika sudah menyala (hari ke-2 berturut-turut ke atas). */
+    val isLit: Boolean get() = days >= 1
+
     companion object {
         val MILESTONES = listOf(3, 7, 30)
     }

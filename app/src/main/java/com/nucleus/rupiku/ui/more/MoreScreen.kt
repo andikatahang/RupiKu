@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -133,7 +131,7 @@ fun MoreScreen(
                 )
                 RowDivider()
                 ToggleRow(
-                    title = "Pengingat mencatat, 20.00",
+                    title = "Pengingat jaga streak, 19.00",
                     checked = state.dailyReminder,
                     onCheckedChange = { onEvent(MoreEvent.ReminderToggled(it)) },
                 )
@@ -211,19 +209,23 @@ private fun MoreHeader(state: MoreUiState) {
             )
         }
     }
-    Spacer(Modifier.height(RupiKuTokens.Space.Lg))
-    MoreStreakStrip(streak = state.streak)
+    if (state.streak.isLit) {
+        Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+        MoreStreakStrip(streak = state.streak)
+    }
 }
 
-/** Strip kaca buram streak mencatat di bawah profil akun (Opsi 3), selaras gaya kartu Jatah Harian Beranda. */
+/**
+ * Strip apresiasi streak di bawah profil akun (tanpa progress bar).
+ * Hanya muncul saat streak menyala (mulai dari 1 pada hari ke-2 mencatat berturut-turut).
+ */
 @Composable
 private fun MoreStreakStrip(streak: StreakUi) {
-    val nextMilestone = StreakUi.MILESTONES.firstOrNull { it > streak.days } ?: StreakUi.MILESTONES.last()
-    val progress = (streak.days.toFloat() / nextMilestone.toFloat()).coerceIn(0f, 1f)
-    val targetLabel = if (streak.days >= StreakUi.MILESTONES.last()) {
-        "Target tercapai"
-    } else {
-        "${streak.days}/$nextMilestone hari"
+    val appreciationText = when {
+        streak.days >= 30 -> "Hebat banget! Kebiasaan mencatatmu sudah jadi rutinitas."
+        streak.days >= 7 -> "Luar biasa! Konsistensi mencatat keuanganmu makin mantap."
+        streak.days >= 3 -> "Konsisten mencatat! Teruskan kebiasaan baik ini ya."
+        else -> "Awal yang bagus! Pertahankan kebiasaan mencatat setiap hari."
     }
     val stripShape = RoundedCornerShape(18.dp)
 
@@ -233,13 +235,13 @@ private fun MoreStreakStrip(streak: StreakUi) {
             .clip(stripShape)
             .background(Color.White.copy(alpha = 0.42f))
             .border(1.dp, Color.White.copy(alpha = 0.75f), stripShape)
-            .padding(horizontal = RupiKuTokens.Space.Md, vertical = 10.dp),
+            .padding(horizontal = RupiKuTokens.Space.Md, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
         Box(
             Modifier
-                .size(36.dp)
+                .size(38.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.78f)),
             contentAlignment = Alignment.Center,
@@ -247,48 +249,23 @@ private fun MoreStreakStrip(streak: StreakUi) {
             Image(
                 painter = painterResource(R.drawable.ic_streak),
                 contentDescription = "Streak ${streak.days} hari",
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(23.dp),
             )
         }
         Column(
             Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Streak ${streak.days} hari",
-                    style = RupiKuText.LabelStrong14,
-                    color = RupiKuColors.HeaderText,
-                )
-                Text(
-                    targetLabel,
-                    style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
-                    color = RupiKuColors.Warning,
-                )
-            }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(RupiKuColors.GlassTrack),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(progress)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(RupiKuColors.Yellow, Color(0xFFF27D16)),
-                            ),
-                        ),
-                )
-            }
+            Text(
+                "Streak ${streak.days} hari",
+                style = RupiKuText.Title16,
+                color = RupiKuColors.HeaderText,
+            )
+            Text(
+                appreciationText,
+                style = RupiKuText.Caption13,
+                color = RupiKuColors.GlassText,
+            )
         }
     }
 }

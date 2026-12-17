@@ -116,7 +116,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-020** | Pengguna | Menyimpan pilihan notifikasi yang ingin diterima pengguna | Pengguna mengubah pengaturan notifikasi di menu Lainnya | Low | **M** |
 | **FR-021** | Pengguna | Mengekspor atau menghapus semua data milik pengguna, termasuk riwayat chat | Pengguna memilih Ekspor data atau Hapus semua data | Med | **M** |
 | **FR-022** | Pengguna | Keluar dari akun Google setelah mengonfirmasi pop-up bottom sheet keluar dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya lalu menekan Ya, keluar pada pop-up konfirmasi | Low | **M** |
-| **FR-023** | Pengguna | Menampilkan streak mencatat saat ini sebagai Glass Streak Strip (ikon api, jumlah hari, dan progress bar menuju milestone 3, 7, 30 hari) di bawah profil akun pada header halaman Lainnya | Pengguna membuka layar Lainnya | Low | **C** |
+| **FR-023** | Pengguna | Menampilkan apresiasi streak mencatat saat ini (ikon api, jumlah hari, dan pesan apresiasi, tanpa progress bar) di bawah profil akun pada header halaman Lainnya; hanya tampil saat streak menyala (mulai dari angka `1` pada hari ke-2 mencatat berturut-turut) | Pengguna membuka layar Lainnya ketika streak sedang menyala | Low | **C** |
 | **FR-024** | Pengguna | Mencadangkan dan menyinkronkan data ke akun Google | Ditunda sampai V1 selesai | Low | **W** |
 | **FR-038** | Pengguna | Mencatat transaksi melalui suara (mikrofon) dengan ucapan Bahasa Indonesia yang otomatis diterjemahkan menjadi draf transaksi (jenis, kategori, nominal, catatan, sumber dana) untuk ditinjau lalu disimpan atau diubah | Pengguna mengetuk ikon Mikrofon di header kanan halaman Catat transaksi | Med | **S** |
 
@@ -132,10 +132,10 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-030** | Sistem | Menandai bajet sebagai selesai dan memindahkannya ke daftar bajet selesai | Periode bajet berakhir dan toggle ulangi nonaktif | Med | **M** |
 | **FR-031** | Sistem | Menampilkan daftar lengkap tagihan belum dibayar bulan ini (atau sudah lewat) beserta aksi Bayar di Beranda (melalui switcher Aset / Tagihan, selalu terbuka dan menampilkan "Tidak ada tagihan dalam waktu dekat" jika kosong), tanpa proses latar belakang | Beranda dibuka | Med | **M** |
 | **FR-032** | Sistem | Mengirim notifikasi bajet hampir habis dan bajet terlampaui | Pemakaian bajet mencapai 80% dan melewati 100% | High | **M** |
-| **FR-033** | Sistem | Mengirim pengingat mencatat | Pukul 20.00 jika hari itu belum ada transaksi tercatat | Med | **M** |
+| **FR-033** | Sistem | Mengirim pengingat jaga streak menjelang pergantian tanggal (pukul 19.00) agar streak yang sedang menyala tidak padam | Pukul 19.00 jika streak sedang menyala (atau di hari toleransi) dan hari itu belum ada transaksi tercatat (`recorded_at`) | Med | **M** |
 | **FR-034** | Sistem | Mengirim hanya ringkasan angka ke layanan AI, tanpa nama aset, catatan pribadi, atau email pengguna | Setiap kali chatbot memanggil Gemini | High | **M** |
 | **FR-035** | Sistem | Memberi jawaban berbasis aturan dari hasil simulasi dan memberi tahu bahwa AI sedang tidak tersedia | Tidak ada internet atau panggilan Gemini gagal | Med | **S** |
-| **FR-036** | Sistem | Menghitung streak mencatat, yaitu jumlah hari berturut-turut yang memiliki minimal satu transaksi, dan mengembalikannya ke 0 jika ada hari tanpa transaksi | Setiap pergantian hari | Low | **C** |
+| **FR-036** | Sistem | Menghitung streak mencatat dari timestamp pencatatan sistem (`recorded_at`, bukan tanggal kejadian `date`): mulai menyala dengan angka `1` pada hari ke-2 berturut-turut, memberi toleransi 1 hari jika terlewat 1 hari penuh (mencatat pada hari toleransi otomatis melanjutkan streak), dan mereset ke 0 jika terlewat 2 hari penuh atau lebih | Setiap kali transaksi disimpan dan setiap pergantian hari | Low | **C** |
 | **FR-037** | Sistem | Memberikan badge konsistensi mencatat | Streak mencapai 3, 7, dan 30 hari | Low | **C** |
 | **FR-039** | Sistem | Mengekstrak draf transaksi terstruktur (jenis, kategori, nominal, catatan, tanggal, petunjuk kantong) dari transkrip suara atau foto struk lewat Gemini (Firebase AI Logic) dengan fallback parser offline (untuk suara) dan isi manual dengan struk terlampir (untuk foto) saat tidak ada internet atau kuota harian habis | Pengguna selesai berbicara di Mode Voice atau memilih/memotret gambar di Mode Kamera/Galeri | Med | **S** |
 
@@ -309,7 +309,7 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 | `budget/{budgetId}` | Detail bajet | Pemakaian, periode, transaksi kategori itu, hapus bajet (konfirmasi bottom sheet) |
 | `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah (pilih kategori halaman penuh dengan transisi shared white panel) |
 | `assistant` | Tanya RupiKu | Chat gelembung RupiKu Blue (input teks + tombol kirim), kartu simulasi, sisa kuota |
-| `more` | Lainnya | Profil + **Glass Streak Strip** (streak & progress milestone 3/7/30 hari), Langganan, Kategori, pengaturan notifikasi, Ekspor data, Hapus semua data (bottom sheet), Keluar (konfirmasi bottom sheet) |
+| `more` | Lainnya | Profil + **Glass Streak Strip** apresiasi (tanpa progress bar, muncul saat streak menyala mulai hari ke-2 dengan angka `1`), Langganan, Kategori, pengaturan notifikasi (pengingat jaga streak 19.00), Ekspor data, Hapus semua data (bottom sheet), Keluar (konfirmasi bottom sheet) |
 | `category` | Kategori | 16 kategori tetap dan pengeluaran bulan ini, tanpa tambah, ubah, atau hapus |
 
 Navigasi bawah memakai gaya **Split Pill +**: kapsul putih kiri berisi 4 tab (`Beranda`, `Aktivitas`, `Budget`, `Lainnya`) dengan indikator geser kontinu (bisa di-drag) + tombol `+` bulat hitam terpisah di kanan bawah (membuka `transaction_form` dengan transisi Radial Bloom).
@@ -357,7 +357,7 @@ UI dinyatakan final pada 15 Desember 2026.
 | Uang dan tanggal | `Long` Rupiah tanpa desimal; `LocalDate` disimpan sebagai teks `yyyy-MM-dd` |
 | Login | Firebase Authentication dengan Google lewat Credential Manager |
 | AI | Gemini lewat Firebase AI Logic dengan `responseSchema` JSON untuk chatbot Tanya RupiKu dan ekstraksi draf transaksi (suara & multimodal scan struk). Tidak memakai Retrofit karena tidak ada server sendiri |
-| Latar belakang | WorkManager hanya untuk notifikasi bajet dan pengingat pukul 20.00. Status tagihan dihitung saat layar dibuka |
+| Latar belakang | WorkManager hanya untuk notifikasi bajet dan pengingat jaga streak pukul 19.00. Status tagihan dihitung saat layar dibuka |
 | Permission | INTERNET, CAMERA, RECORD_AUDIO, POST_NOTIFICATIONS. Pilih dari galeri memakai Photo Picker tanpa izin tambahan |
 
 Syarat OOP dari lembar kerja PAB yang harus ada di kode:
