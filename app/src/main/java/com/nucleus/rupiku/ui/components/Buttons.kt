@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -106,6 +107,9 @@ fun CircleIconButton(
     }
 }
 
+/** Status animasi tombol simpan morph: IDLE → LOADING (spinner) → SUCCESS (✓ hijau) atau ERROR (× merah + getar lalu balik). */
+enum class SaveMorphStatus { IDLE, LOADING, SUCCESS, ERROR }
+
 /** Tombol utama kapsul penuh (Full Pill System) untuk aksi utama semua layar & pop-up. */
 @Composable
 fun PrimaryButton(
@@ -118,10 +122,14 @@ fun PrimaryButton(
     trailingIcon: ImageVector? = null,
     /** Tampak mati (papan LoginF2Tolak) tetapi tetap bisa diketuk. */
     muted: Boolean = false,
-    /** Jika true, tombol morph menjadi lingkaran loading lalu ceklis hijau (Opsi 1) sebelum mengeksekusi [onClick]. */
+    /** Jika true, tombol morph menjadi lingkaran loading lalu ceklis hijau (atau × merah jika gagal). */
     morphOnClick: Boolean = false,
+    /** Status eksternal opsional dari ViewModel (Fase 4); null memakai alur otomatis Fase 1. */
+    morphStatus: SaveMorphStatus? = null,
+    /** Dipanggil setelah lingkaran error (× merah) selesai bergetar dan kembali ke bentuk tombol awal. */
+    onMorphErrorSettled: () -> Unit = {},
 ) {
-    if (morphOnClick) {
+    if (morphOnClick || morphStatus != null) {
         MorphSavePrimaryButton(
             text = text,
             onClick = onClick,
@@ -131,6 +139,8 @@ fun PrimaryButton(
             containerColor = containerColor,
             trailingIcon = trailingIcon,
             muted = muted,
+            externalStatus = morphStatus,
+            onErrorSettled = onMorphErrorSettled,
         )
         return
     }
@@ -168,11 +178,10 @@ fun PrimaryButton(
     }
 }
 
-private enum class SaveMorphPhase { IDLE, LOADING, SUCCESS }
-
 /**
- * Tombol simpan dengan transisi Opsi 1 (Ink Morph → Emerald Success Check):
- * kapsul penuh → lingkaran loading berputar → membal hijau sukses (#1B6B40) + centang tergambar → jalankan aksi.
+ * Tombol simpan dengan transisi Opsi 1 (Ink Morph → Emerald Success Check / Error Red Cross):
+ * - Sukses: kapsul penuh → lingkaran loading → membal hijau (#1B6B40) + centang ✓ (tetap terkunci saat layar menutup).
+ * - Gagal: kapsul penuh → lingkaran loading → merah (#B3261E) + ikon × + getar horizontal → morph kembali ke kapsul awal.
  */
 @Composable
 private fun MorphSavePrimaryButton(
@@ -184,30 +193,47 @@ private fun MorphSavePrimaryButton(
     containerColor: Color = RupiKuColors.Ink,
     trailingIcon: ImageVector? = null,
     muted: Boolean = false,
+    externalStatus: SaveMorphStatus? = null,
+    onErrorSettled: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val latestOnClick by rememberUpdatedState(onClick)
+    val latestOnErrorSettled by rememberUpdatedState(onErrorSettled)
     val interactionSource = remember { MutableInteractionSource() }
-    var phase by remember { mutableStateOf(SaveMorphPhase.IDLE) }
+    var internalPhase by remember { mutableStateOf(SaveMorphStatus.IDLE) }
+    val controlled = externalStatus != null
+    val phase = externalStatus ?: internalPhase
 
     val popScale = remember { Animatable(1f) }
+    val shakeOffsetPx = remember { Animatable(0f) }
     val checkProgress = remember { Animatable(0f) }
+    val crossFirstProgress = remember { Animatable(0f) }
+    val crossSecondProgress = remember { Animatable(0f) }
     val haloScale = remember { Animatable(0.92f) }
     val haloAlpha = remember { Animatable(0f) }
 
-    LaunchedEffect(phase) {
+    LaunchedEffect(phase, controlled) {
         when (phase) {
-            SaveMorphPhase.IDLE -> {
+            SaveMorphStatus.IDLE -> {
                 popScale.snapTo(1f)
+                shakeOffsetPx.snapTo(0f)
                 checkProgress.snapTo(0f)
+                crossFirstProgress.snapTo(0f)
+                crossSecondProgress.snapTo(0f)
                 haloScale.snapTo(0.92f)
                 haloAlpha.snapTo(0f)
             }
-            SaveMorphPhase.LOADING -> {
-                delay(680L)
-                phase = SaveMorphPhase.SUCCESS
+            SaveMorphStatus.LOADING -> {
+                checkProgress.snapTo(0f)
+                crossFirstProgress.snapTo(0f)
+                crossSecondProgress.snapTo(0f)
+                if (!controlled) {
+                    delay(680L)
+                    internalPhase = SaveMorphStatus.SUCCESS
+                }
             }
-            SaveMorphPhase.SUCCESS -> {
+            SaveMorphStatus.SUCCESS -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 launch {
                     popScale.animateTo(1.10f, tween(140, easing = FastOutSlowInEasing))
@@ -223,36 +249,74 @@ private fun MorphSavePrimaryButton(
                     delay(50L)
                     checkProgress.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
                 }
-                delay(480L)
-                latestOnClick()
-                // Pertahankan lingkaran ceklis hijau selama transisi keluar halaman/sheet agar tidak melar balik ke bentuk tombol awal.
-                delay(1200L)
-                phase = SaveMorphPhase.IDLE
+                if (!controlled) {
+                    delay(480L)
+                    latestOnClick()
+                    // Pertahankan lingkaran ceklis hijau selama transisi keluar halaman/sheet agar tidak melar balik ke bentuk tombol awal.
+                    delay(1200L)
+                    internalPhase = SaveMorphStatus.IDLE
+                }
+            }
+            SaveMorphStatus.ERROR -> {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                val d7 = with(density) { 7.dp.toPx() }
+                val d6 = with(density) { 6.dp.toPx() }
+                val d4 = with(density) { 4.dp.toPx() }
+                val d3 = with(density) { 3.dp.toPx() }
+                launch {
+                    shakeOffsetPx.snapTo(0f)
+                    shakeOffsetPx.animateTo(-d7, tween(70, easing = FastOutSlowInEasing))
+                    shakeOffsetPx.animateTo(d6, tween(75, easing = FastOutSlowInEasing))
+                    shakeOffsetPx.animateTo(-d4, tween(75, easing = FastOutSlowInEasing))
+                    shakeOffsetPx.animateTo(d3, tween(70, easing = FastOutSlowInEasing))
+                    shakeOffsetPx.animateTo(0f, tween(70, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    haloScale.snapTo(0.94f)
+                    haloAlpha.snapTo(0.50f)
+                    launch { haloScale.animateTo(1.52f, tween(500, easing = FastOutSlowInEasing)) }
+                    haloAlpha.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    delay(40L)
+                    crossFirstProgress.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+                }
+                launch {
+                    delay(140L)
+                    crossSecondProgress.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+                }
+                delay(820L)
+                if (!controlled) {
+                    internalPhase = SaveMorphStatus.IDLE
+                }
+                latestOnErrorSettled()
             }
         }
     }
 
-    val isBusy = phase != SaveMorphPhase.IDLE
+    val isBusy = phase != SaveMorphStatus.IDLE
     val targetBg = when {
-        phase == SaveMorphPhase.SUCCESS -> RupiKuColors.Safe
+        phase == SaveMorphStatus.SUCCESS -> RupiKuColors.Safe
+        phase == SaveMorphStatus.ERROR -> RupiKuColors.Error
         !enabled || muted -> RupiKuColors.Disabled
         else -> containerColor
     }
+    val haloColor = if (phase == SaveMorphStatus.ERROR) RupiKuColors.Error else RupiKuColors.Safe
     val targetFg = if ((!enabled || muted) && !isBusy) RupiKuColors.Placeholder else RupiKuColors.White
 
     val animatedBg by animateColorAsState(
         targetValue = targetBg,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "save_morph_bg",
     )
     val labelAlpha by animateFloatAsState(
-        targetValue = if (phase == SaveMorphPhase.IDLE) 1f else 0f,
+        targetValue = if (phase == SaveMorphStatus.IDLE) 1f else 0f,
         animationSpec = tween(durationMillis = 140),
         label = "save_morph_label_alpha",
     )
     val spinnerAlpha by animateFloatAsState(
-        targetValue = if (phase == SaveMorphPhase.LOADING) 1f else 0f,
-        animationSpec = tween(durationMillis = 160, delayMillis = if (phase == SaveMorphPhase.LOADING) 120 else 0),
+        targetValue = if (phase == SaveMorphStatus.LOADING) 1f else 0f,
+        animationSpec = tween(durationMillis = 160, delayMillis = if (phase == SaveMorphStatus.LOADING) 120 else 0),
         label = "save_morph_spinner_alpha",
     )
 
@@ -292,7 +356,7 @@ private fun MorphSavePrimaryButton(
                         scaleY = haloScale.value
                         alpha = haloAlpha.value
                     }
-                    .border(2.dp, RupiKuColors.Safe, CircleShape),
+                    .border(2.dp, haloColor, CircleShape),
             )
         }
 
@@ -303,6 +367,7 @@ private fun MorphSavePrimaryButton(
                 .graphicsLayer {
                     scaleX = popScale.value
                     scaleY = popScale.value
+                    translationX = shakeOffsetPx.value
                 }
                 .then(if (!isBusy && enabled) Modifier.squishyPress(interactionSource) else Modifier)
                 .shadow(
@@ -321,14 +386,19 @@ private fun MorphSavePrimaryButton(
                     onClickLabel = text,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        phase = SaveMorphPhase.LOADING
+                        if (controlled) {
+                            latestOnClick()
+                        } else {
+                            internalPhase = SaveMorphStatus.LOADING
+                        }
                     },
                 )
                 .semantics {
                     contentDescription = when (phase) {
-                        SaveMorphPhase.IDLE -> text
-                        SaveMorphPhase.LOADING -> "Menyimpan"
-                        SaveMorphPhase.SUCCESS -> "Berhasil disimpan"
+                        SaveMorphStatus.IDLE -> text
+                        SaveMorphStatus.LOADING -> "Menyimpan"
+                        SaveMorphStatus.SUCCESS -> "Berhasil disimpan"
+                        SaveMorphStatus.ERROR -> "Gagal menyimpan"
                     }
                 },
             contentAlignment = Alignment.Center,
@@ -383,7 +453,7 @@ private fun MorphSavePrimaryButton(
                 }
             }
 
-            if (phase == SaveMorphPhase.SUCCESS && checkProgress.value > 0.01f) {
+            if (phase == SaveMorphStatus.SUCCESS && checkProgress.value > 0.01f) {
                 Canvas(Modifier.size(24.dp)) {
                     val u = size.minDimension / 24f
                     val fullPath = Path().apply {
@@ -403,6 +473,37 @@ private fun MorphSavePrimaryButton(
                             join = StrokeJoin.Round,
                         ),
                     )
+                }
+            }
+
+            if (phase == SaveMorphStatus.ERROR && (crossFirstProgress.value > 0.01f || crossSecondProgress.value > 0.01f)) {
+                Canvas(Modifier.size(22.dp)) {
+                    val u = size.minDimension / 24f
+                    val stroke = Stroke(
+                        width = 2.8.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    )
+                    if (crossFirstProgress.value > 0.01f) {
+                        val p1 = Path().apply {
+                            moveTo(7f * u, 7f * u)
+                            lineTo(17f * u, 17f * u)
+                        }
+                        val out1 = Path()
+                        val m1 = PathMeasure().apply { setPath(p1, false) }
+                        m1.getSegment(0f, m1.length * crossFirstProgress.value, out1, true)
+                        drawPath(out1, color = RupiKuColors.White, style = stroke)
+                    }
+                    if (crossSecondProgress.value > 0.01f) {
+                        val p2 = Path().apply {
+                            moveTo(17f * u, 7f * u)
+                            lineTo(7f * u, 17f * u)
+                        }
+                        val out2 = Path()
+                        val m2 = PathMeasure().apply { setPath(p2, false) }
+                        m2.getSegment(0f, m2.length * crossSecondProgress.value, out2, true)
+                        drawPath(out2, color = RupiKuColors.White, style = stroke)
+                    }
                 }
             }
         }

@@ -106,6 +106,8 @@ fun StepBottomSheet(
     primaryLabel: String? = null,
     primaryEnabled: Boolean = true,
     primaryMorphOnClick: Boolean = false,
+    primaryMorphStatus: SaveMorphStatus? = null,
+    onPrimaryMorphErrorSettled: () -> Unit = {},
     dismissOnPrimary: Boolean = true,
     onPrimary: () -> Unit = {},
     secondary: (@Composable ColumnScope.() -> Unit)? = null,
@@ -313,7 +315,7 @@ fun StepBottomSheet(
                                 PrimaryButton(
                                     text = primaryLabel,
                                     onClick = {
-                                        if (dismissOnPrimary) {
+                                        if (dismissOnPrimary && primaryMorphStatus == null) {
                                             dismissWith { latestOnPrimary() }
                                         } else {
                                             latestOnPrimary()
@@ -321,6 +323,8 @@ fun StepBottomSheet(
                                     },
                                     enabled = primaryEnabled,
                                     morphOnClick = primaryMorphOnClick,
+                                    morphStatus = primaryMorphStatus,
+                                    onMorphErrorSettled = onPrimaryMorphErrorSettled,
                                 )
                             }
                             secondary?.invoke(this)

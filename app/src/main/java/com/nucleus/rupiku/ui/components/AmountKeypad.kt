@@ -227,6 +227,8 @@ fun AmountKeypadSheet(
     modifier: Modifier = Modifier,
     primaryEnabled: Boolean = (expression.value ?: 0L) > 0L,
     primaryMorphOnClick: Boolean = false,
+    primaryMorphStatus: SaveMorphStatus? = null,
+    onPrimaryMorphErrorSettled: () -> Unit = {},
     titleLeading: (@Composable () -> Unit)? = null,
     amountLeading: (@Composable () -> Unit)? = null,
     amountCaption: String? = null,
@@ -241,6 +243,8 @@ fun AmountKeypadSheet(
         primaryLabel = primaryLabel,
         primaryEnabled = primaryEnabled,
         primaryMorphOnClick = primaryMorphOnClick,
+        primaryMorphStatus = primaryMorphStatus,
+        onPrimaryMorphErrorSettled = onPrimaryMorphErrorSettled,
         onPrimary = onPrimary,
         compact = true,
     ) {
