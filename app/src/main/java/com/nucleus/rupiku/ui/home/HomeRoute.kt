@@ -3,6 +3,7 @@ package com.nucleus.rupiku.ui.home
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.nav.BottomTab
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.navigateToTab
@@ -34,6 +35,10 @@ fun NavGraphBuilder.homeDestination(navController: NavController) {
                     HomeEvent.AddAssetClicked -> navController.navigate(Routes.ADD_ASSET)
                     is HomeEvent.AssetClicked -> navController.navigate(Routes.asset(event.assetId))
                     HomeEvent.ManageSubscriptionsClicked -> navController.navigate(Routes.SUBSCRIPTION)
+                    HomeEvent.ReportClicked -> navController.navigate(Routes.activity(ActivityTab.REPORT)) {
+                        popUpTo(Routes.HOME) { saveState = true }
+                        launchSingleTop = true
+                    }
                     HomeEvent.PayTransferFirstClicked -> {
                         dispatch(event)
                         navController.navigate(Routes.transactionForm())

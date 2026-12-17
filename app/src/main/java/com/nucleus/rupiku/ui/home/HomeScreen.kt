@@ -146,12 +146,19 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
                 label = "home_panel_tab",
             ) { tab ->
                 when (tab) {
-                    HomeTab.ASSETS -> Column(Modifier.fillMaxWidth()) {
+                    HomeTab.ASSETS -> Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xxl),
+                    ) {
                         if (state.isEmpty) {
                             EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
                         } else {
                             AssetSection(state, onEvent)
                         }
+                        HomeReportSummaryCard(
+                            state = state,
+                            onViewDetail = { onEvent(HomeEvent.ReportClicked) },
+                        )
                     }
                     HomeTab.BILLS -> HomeBillsCard(state, onEvent)
                 }
@@ -232,13 +239,24 @@ private fun HomeHeader(state: HomeUiState, hidden: Boolean, onToggleHidden: () -
 }
 
 @Composable
-private fun MorphingBalanceText(amountText: String, hidden: Boolean, modifier: Modifier = Modifier) {
+internal fun MorphingBalanceText(
+    amountText: String,
+    hidden: Boolean,
+    modifier: Modifier = Modifier,
+    textStyle: androidx.compose.ui.text.TextStyle = RupiKuText.Display36,
+    color: androidx.compose.ui.graphics.Color = RupiKuColors.HeaderText,
+) {
     val morph by animateFloatAsState(
         targetValue = if (hidden) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
         label = "balance_morph",
     )
-    val prefix = if (amountText.startsWith("Rp")) "Rp" else ""
+    val prefix = when {
+        amountText.startsWith("+Rp") -> "+Rp"
+        amountText.startsWith("-Rp") -> "-Rp"
+        amountText.startsWith("Rp") -> "Rp"
+        else -> ""
+    }
     val digits = amountText.removePrefix(prefix)
     val masked = "••••••"
     val clamped = morph.coerceIn(0f, 1f)
@@ -255,14 +273,14 @@ private fun MorphingBalanceText(amountText: String, hidden: Boolean, modifier: M
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (prefix.isNotEmpty()) {
-            Text(prefix, style = RupiKuText.Display36, color = RupiKuColors.HeaderText)
+            Text(if (hidden && (prefix == "+Rp" || prefix == "-Rp")) "Rp" else prefix, style = textStyle, color = color)
         }
         Layout(
             content = {
                 Text(
                     digits,
-                    style = RupiKuText.Display36,
-                    color = RupiKuColors.HeaderText,
+                    style = textStyle,
+                    color = color,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
@@ -276,8 +294,8 @@ private fun MorphingBalanceText(amountText: String, hidden: Boolean, modifier: M
                 )
                 Text(
                     masked,
-                    style = RupiKuText.Display36,
-                    color = RupiKuColors.HeaderText,
+                    style = textStyle,
+                    color = color,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
