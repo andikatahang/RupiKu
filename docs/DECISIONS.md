@@ -10,10 +10,12 @@ Daftar route PAB tidak diubah. Layar yang belum punya route ditempatkan sebagai 
 
 | Fitur | Ditempatkan di |
 | ----- | ----- |
-| Laporan mingguan/bulanan dan streak (FR-019, FR-023) | Tampilan Laporan di `activity?tab={tab}`, dibuka dari ikon Laporan di panel putih Aktivitas; streak tampil ringkas (ikon + angka) di kanan atas header Laporan |
-| Persetujuan Ketentuan Layanan (usia 18+) dan Kebijakan Privasi (FR-002) | Pemberitahuan "Dengan melanjutkan…" di `login` dengan dua tautan dialog; tanpa checkbox dan tanpa langkah kedua (diputuskan 15 Des 2026) |
+| App Intro & pengecekan sesi awal | Wrapper `AppIntroScreen` (3 detik) di `RupiKuNavHost`, bukan route ke-14 (daftar tetap 13 route). Mengecek status sesi login (`SampleSessionStore` di Fase 1 → `FirebaseAuth` + `UserPreferencesRepository` DataStore di Fase 3/4): jika belum login lanjut ke `login`, jika sudah login langsung ke `home` |
+| Laporan mingguan/bulanan (FR-019) | Tampilan Laporan di `activity?tab={tab}`, dibuka dari ikon Laporan di panel putih Aktivitas (tanpa badge streak) |
+| Streak mencatat (FR-023, FR-036) | Header halaman `more` (**Glass Streak Strip** di bawah profil akun: ikon api 3D, jumlah hari, progress bar target milestone 3/7/30 hari). Di Fase 4, **`MoreViewModel`** (bukan `ActivityViewModel`) yang mengobservasi streak dari `UserPreferencesRepository` / `StreakCalculator` |
+| Persetujuan Ketentuan Layanan (usia 18+) dan Kebijakan Privasi (FR-002) | Pemberitahuan "Dengan melanjutkan…" di `login` dengan dua tautan pop-up bottom sheet (`StepBottomSheet`); tanpa checkbox dan tanpa langkah kedua (diputuskan 15 Des 2026) |
 | Pindah dana (FR-005) | Jenis ketiga di `transaction_form`, setelah Pengeluaran dan Pemasukan |
-| Pengaturan notifikasi (FR-020) | `more` |
+| Pengaturan notifikasi (FR-020) & konfirmasi Keluar (FR-022) | `more`; tombol **Keluar** membuka pop-up konfirmasi bottom sheet (`LogoutConfirmSheet`) terlebih dahulu sebelum memanggil `signOut()` (`MoreEvent.LogoutConfirmed`) |
 
 ## 2. Bajet dan sumber dana
 
@@ -58,7 +60,8 @@ Menggantikan aturan `paidMonth` sebelumnya.
 | Kategori (FR-012) | Daftar tetap di kode (enum), bukan data pengguna; transaksi dan bajet menyimpan kunci kategorinya |
 | Kuota chat harian (FR-018) | `UserPreferencesRepository` (DataStore) |
 | Kuota input pintar harian (suara/scan struk, FR-038/FR-039) | `UserPreferencesRepository` (DataStore) |
-| Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) |
+| Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) — dibaca `MoreViewModel` untuk Glass Streak Strip di `more` |
+| Status sesi login / pernah masuk | `FirebaseAuth.currentUser` + `UserPreferencesRepository` (DataStore) — dibaca saat startup untuk routing `AppIntroScreen` → `home` vs `login` |
 | Riwayat chat | Room, tabel `CHAT_MESSAGES` di ERD, lewat repository chat, supaya ikut diekspor (FR-021) |
 
 ## 7. Package
@@ -100,4 +103,5 @@ Alur tambah transaksi, pemasukan, aset, bajet, dan langganan memakai komponen ya
 | `CategoryTileGrid`: kartu persegi 4 kolom (ikon 28, label 12, jarak 10), dengan status terpilih dan tanda centang opsional | Pilih kategori transaksi, bajet, langganan; filter riwayat (jenis, kategori, kantong) |
 | `AmountKeypadSheet`: kotak nominal + keypad kalkulator (angka, 000, +, −, hapus, satu tombol fungsi: tanggal atau C) | Nominal pengeluaran dan pemasukan, saldo aset, total tagihan langganan |
 | `FundSourcePicker`: kantong dikelompokkan per aset, pilihan per kantong termasuk Tak dialokasikan, kantong yang saldonya kurang dinonaktifkan | Sumber dana pengeluaran, kantong tujuan pemasukan, sumber dana bajet, sumber dana langganan |
-| `StepBottomSheet`: modal sheet maks 80% layar dengan header (tombol tutup X berwarna merah cancel) & footer aksi tetap terlihat, isi scrollable | Semua modal pilih kategori (`transaction_form`, `budget_form`, `Langganan baru`), filter riwayat, bayar tagihan, mode suara/kamera transaksi, serta langkah 2 dan 3 di atas |
+| `StepBottomSheet`: pop-up modal dari bawah seragam (maks 80% layar, transisi solid Ease-In 360ms masuk / Ease-Out 320ms keluar tanpa fade, header tombol X merah cancel & footer aksi sticky) | **Seluruh** pop-up aplikasi: pilih kategori bajet, filter riwayat, bayar tagihan, pilih tanggal (`RupiKuDatePicker`), mode suara/kamera transaksi, konfirmasi Keluar (`LogoutConfirmSheet`), Hapus semua data, Hapus bajet, info legal, serta langkah 2 dan 3 di atas |
+| `PrimaryButton(morphOnClick = true)`: tombol Full Pill dengan animasi morph lingkaran loading → ceklis hijau (`#1B6B40`) yang tetap terkunci saat halaman/sheet menutup | Semua tombol aksi simpan akhir (`Simpan pengeluaran/pemasukan`, `Pindahkan`, `Simpan perubahan`, `Simpan bajet`, `Simpan aset`, `Simpan` kantong, `Simpan langganan`, `Bayar`). **Implikasi Fase 4:** hubungkan fase `IDLE/LOADING/SUCCESS/ERROR` ke `SaveUiState` ViewModel agar menunggu operasi tulis Room selesai, mencegah double-submit, dan dapat kembali ke `IDLE` dengan pesan error bila gagal |

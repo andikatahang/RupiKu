@@ -6,7 +6,7 @@
 
 Aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kantong, bajet per kategori yang bisa dibagi per hari, dan chatbot AI untuk konsultasi pembelian.
 
-| Version | v2.10 \- Draft |
+| Version | v2.11 \- Draft |
 | :---- | :---- |
 | **Date** | 17 Desember 2026 |
 | **Team** | Nucleus |
@@ -102,7 +102,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-006** | Pengguna | Menyimpan pengeluaran (nominal, kategori, kantong, tanggal, catatan) dan mengurangi saldo kantong atau bagian Tak dialokasikan yang dipilih. Jika bajet kategori itu punya sumber dana, kantong terisi otomatis dengan sumber dana tersebut dan tetap bisa diganti; jika tidak, pengguna memilih kantong sendiri | Pengguna menekan Simpan di form pengeluaran | High | **M** |
 | **FR-007** | Pengguna | Menyimpan pemasukan (nominal, kantong tujuan, tanggal, catatan) dan menambah saldo kantong atau bagian Tak dialokasikan yang selalu dipilih pengguna | Pengguna menekan Simpan di form pemasukan | High | **M** |
 | **FR-008** | Pengguna | Menolak penyimpanan dan menawarkan dua pilihan: memakai kantong lain atau memindahkan dana dulu | Nominal pengeluaran melebihi saldo kantong yang dipilih | High | **M** |
-| **FR-009** | Pengguna | Melampirkan foto struk ke transaksi dari kamera atau galeri, serta memindai foto/gambar struk tersebut untuk mengisi otomatis draf transaksi (nominal, kategori, catatan, tanggal) sebelum disimpan | Pengguna mengetuk ikon Kamera di pop-up Catat transaksi atau tombol Foto struk di pop-up nominal | Med | **M** |
+| **FR-009** | Pengguna | Melampirkan foto struk ke transaksi dari kamera atau galeri, serta memindai foto/gambar struk tersebut untuk mengisi otomatis draf transaksi (nominal, kategori, catatan, tanggal) sebelum disimpan | Pengguna mengetuk ikon Kamera di header halaman Catat transaksi atau tombol Foto struk di pop-up nominal | Med | **M** |
 | **FR-010** | Pengguna | Memperbarui saldo kantong, pemakaian bajet, dan laporan sesuai perubahan, atau menolak perubahan dan menampilkan pesan penjelasan jika perubahan itu membuat saldo kantong mana pun minus | Pengguna mengubah atau menghapus transaksi atau pindah dana | High | **M** |
 | **FR-011** | Pengguna | Menampilkan riwayat semua transaksi dan pindah dana per tanggal dengan pilihan bulan dan tahun (dropdown) serta filter jenis, kategori, dan kantong | Pengguna membuka layar Aktivitas | High | **M** |
 | **FR-012** | Pengguna | Menyediakan 16 kategori pengeluaran tetap (Makanan, Minuman, Transportasi, Belanja, Hiburan, Kesehatan, Listrik, Air, Pulsa & Internet, Sewa, Kebutuhan Pribadi, Langganan, Pendidikan, Keluarga, Hadiah, Lainnya) yang tidak bisa ditambah, diubah, atau dihapus | Pengguna memilih kategori saat mencatat pengeluaran, membuat bajet, atau menambah langganan | Med | **M** |
@@ -115,10 +115,10 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-019** | Pengguna | Menampilkan laporan mingguan atau bulanan: total pengeluaran per kategori, persentasenya, kategori terbesar, dan perbandingan dengan periode sebelumnya | Pengguna mengetuk ikon Laporan di panel putih Aktivitas dan memilih mingguan atau bulanan | High | **M** |
 | **FR-020** | Pengguna | Menyimpan pilihan notifikasi yang ingin diterima pengguna | Pengguna mengubah pengaturan notifikasi di menu Lainnya | Low | **M** |
 | **FR-021** | Pengguna | Mengekspor atau menghapus semua data milik pengguna, termasuk riwayat chat | Pengguna memilih Ekspor data atau Hapus semua data | Med | **M** |
-| **FR-022** | Pengguna | Keluar dari akun Google dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya | Low | **M** |
-| **FR-023** | Pengguna | Menampilkan streak mencatat saat ini secara ringkas (ikon streak dan angka hari) di kanan atas header Laporan, sambil tetap mencatat koleksi badge milestone di penyimpanan lokal | Pengguna membuka tampilan Laporan di Aktivitas | Low | **C** |
+| **FR-022** | Pengguna | Keluar dari akun Google setelah mengonfirmasi pop-up bottom sheet keluar dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya lalu menekan Ya, keluar pada pop-up konfirmasi | Low | **M** |
+| **FR-023** | Pengguna | Menampilkan streak mencatat saat ini sebagai Glass Streak Strip (ikon api, jumlah hari, dan progress bar menuju milestone 3, 7, 30 hari) di bawah profil akun pada header halaman Lainnya | Pengguna membuka layar Lainnya | Low | **C** |
 | **FR-024** | Pengguna | Mencadangkan dan menyinkronkan data ke akun Google | Ditunda sampai V1 selesai | Low | **W** |
-| **FR-038** | Pengguna | Mencatat transaksi melalui suara (mikrofon) dengan ucapan Bahasa Indonesia yang otomatis diterjemahkan menjadi draf transaksi (jenis, kategori, nominal, catatan, sumber dana) untuk ditinjau lalu disimpan atau diubah | Pengguna mengetuk ikon Mikrofon di sebelah kiri tombol X pada pop-up Catat transaksi | Med | **S** |
+| **FR-038** | Pengguna | Mencatat transaksi melalui suara (mikrofon) dengan ucapan Bahasa Indonesia yang otomatis diterjemahkan menjadi draf transaksi (jenis, kategori, nominal, catatan, sumber dana) untuk ditinjau lalu disimpan atau diubah | Pengguna mengetuk ikon Mikrofon di header kanan halaman Catat transaksi | Med | **S** |
 
 ### **5.2  FR Table: Sistem (proses otomatis dan Asisten AI)**
 
@@ -228,7 +228,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 
 | \# | Step description |
 | :---: | ----- |
-| **1** | Pengguna mengetuk tombol tambah di tengah bottom navigation; pop-up `Catat transaksi` terbuka dengan tab Pengeluaran, Pemasukan, Pindah dana, serta pintasan ikon **Mikrofon** (suara) dan **Kamera** (foto/galeri struk) di sebelah kiri tombol tutup **X merah**. |
+| **1** | Pengguna mengetuk tombol tambah (`+`) bulat di kanan bawah bottom navigation; halaman penuh `Catat transaksi` terbuka dengan animasi morph Radial Bloom, menampilkan tab Pengeluaran, Pemasukan, Pindah dana, serta pintasan ikon **Mikrofon** (suara) dan **Kamera** (foto/galeri struk) di header kanan. |
 | **2** | Untuk jalur manual, pengguna memilih kategori Makanan dari daftar semua kategori; sistem membuka pop-up nominal. (Alternatif cepat: ketuk **Mikrofon** untuk mendikte transaksi atau **Kamera** untuk memotret/memilih struk, lalu tinjau draf hasil pembacaan untuk langsung Simpan atau Ubah detail.) |
 | **3** | Pengguna mengisi nominal Rp25.000 dengan keypad kalkulator (bisa + dan −), memilih tanggal, menulis catatan dengan keyboard bawaan, dan bila perlu melampirkan foto struk, lalu menekan Selesai. |
 | **4** | Sistem membuka pop-up sumber dana dengan BCA Utama terpilih otomatis karena itu sumber dana bajet Makanan; pengguna menekan Simpan dan sistem mengurangi saldo BCA Utama sebesar Rp25.000. |
@@ -298,21 +298,21 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 
 | Route | Layar | Isi |
 | ----- | ----- | ----- |
-| `login` (start) | Login | Masuk dengan Google dengan pemberitahuan persetujuan Ketentuan Layanan dan Kebijakan Privasi (dialog). Jika sudah login, langsung ke `home` |
+| `login` (start) | Login | Didahului `AppIntroScreen` (wrapper 3 detik di NavHost, bukan route ke-14). Masuk dengan Google dengan pemberitahuan persetujuan Ketentuan Layanan dan Kebijakan Privasi (pop-up bottom sheet). Jika sudah pernah login, dari Intro langsung ke `home` |
 | `home` | Beranda | Total aset (dengan efek Morph hide/un-hide), kartu jatah hari ini, tombol Tanya RupiKu, dan panel putih dengan switcher `Aset | Tagihan` (deck kartu aset interaktif Snap + daftar tagihan belum dibayar & aksi Bayar) |
 | `add_asset` | Tambah aset | 2 langkah: pilih sumber, pop-up nama & saldo, lalu langsung membuka `asset/{newAssetId}` |
 | `asset/{assetId}` | Detail aset | Kantong, Tak dialokasikan, transaksi aset, Pindah dana, Tambah/Atur kantong |
-| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Halaman penuh (`HeaderSheetLayout`, bukan modal) agar pop-up nominal/sumber dana/suara/kamera tidak bertumpuk: tab Pengeluaran, Pemasukan, Pindah dana (baris Dari ⇄ Ke + keypad langsung), serta pintasan ikon Mic & Kamera |
-| `activity?tab={tab}` | Aktivitas | Riwayat dengan dropdown Tahun/Bulan, quick filter ikon, ikon Laporan & Filter di panel putih; tampilan Laporan dengan badge streak (ikon + angka) di kanan atas |
-| `budget` | Budget | Half ring total bajet, kartu bajet aktif (bernama), daftar bajet selesai |
+| `transaction_form?transactionId={transactionId}` | Catat atau ubah transaksi | Halaman penuh (`HeaderSheetLayout`, bukan modal) agar pop-up nominal/sumber dana/suara/kamera tidak bertumpuk: tab Pengeluaran, Pemasukan, Pindah dana (baris Dari ⇄ Ke + keypad langsung), serta pintasan ikon Mic & Kamera di header kanan |
+| `activity?tab={tab}` | Aktivitas | Riwayat dengan dropdown Tahun/Bulan, quick filter ikon, ikon Laporan & Filter di panel putih; tampilan Laporan (mingguan/bulanan, tanpa streak) |
+| `budget` | Budget | Half ring total bajet, kartu bajet aktif (bernama, mini progress ring), daftar bajet selesai |
 | `budget_form?budgetId={budgetId}` | Bajet baru atau ubah | Halaman penuh isian bajet (nama bajet, sumber dana, batas Rupiah/Value, periode, Ulangi, Mode harian) setelah kategori dipilih dari pop-up di layar Budget |
-| `budget/{budgetId}` | Detail bajet | Pemakaian, periode, transaksi kategori itu |
-| `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah |
-| `assistant` | Tanya RupiKu | Chat, kartu simulasi, sisa kuota |
-| `more` | Lainnya | Langganan, Kategori, pengaturan notifikasi, Ekspor data, Hapus semua data, Keluar |
+| `budget/{budgetId}` | Detail bajet | Pemakaian, periode, transaksi kategori itu, hapus bajet (konfirmasi bottom sheet) |
+| `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah (pilih kategori halaman penuh dengan transisi shared white panel) |
+| `assistant` | Tanya RupiKu | Chat gelembung RupiKu Blue (input teks + tombol kirim), kartu simulasi, sisa kuota |
+| `more` | Lainnya | Profil + **Glass Streak Strip** (streak & progress milestone 3/7/30 hari), Langganan, Kategori, pengaturan notifikasi, Ekspor data, Hapus semua data (bottom sheet), Keluar (konfirmasi bottom sheet) |
 | `category` | Kategori | 16 kategori tetap dan pengeluaran bulan ini, tanpa tambah, ubah, atau hapus |
 
-Navigasi bawah: Beranda, Aktivitas, tombol tambah di tengah (membuka `transaction_form`), Budget, Lainnya.
+Navigasi bawah memakai gaya **Split Pill +**: kapsul putih kiri berisi 4 tab (`Beranda`, `Aktivitas`, `Budget`, `Lainnya`) dengan indikator geser kontinu (bisa di-drag) + tombol `+` bulat hitam terpisah di kanan bawah (membuka `transaction_form` dengan transisi Radial Bloom).
 
 ### **7.2  Alur bertahap**
 
@@ -343,7 +343,7 @@ UI dinyatakan final pada 15 Desember 2026.
 | `CategoryTileGrid` (kartu persegi 4 kolom) | Pilih kategori transaksi, bajet, langganan; filter riwayat |
 | `AmountKeypadSheet` (nominal + keypad kalkulator) | Pengeluaran, pemasukan, saldo aset, total langganan |
 | `FundSourcePicker` (kantong dikelompokkan per aset, termasuk Tak dialokasikan) | Sumber dana pengeluaran, bajet, langganan; kantong tujuan pemasukan |
-| `StepBottomSheet` (judul, tombol tutup, satu tombol utama) | Semua langkah 2 dan 3 |
+| `StepBottomSheet` (pop-up dari bawah seragam, solid Ease-In/Ease-Out, tombol X merah cancel) | Seluruh pop-up aplikasi (langkah 2 & 3, filter, bayar tagihan, pilih tanggal, suara/kamera, konfirmasi Logout, Hapus semua data, Hapus bajet, dan info legal) |
 
 # **9\.  Teknis**
 
@@ -425,4 +425,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.8 | 15 Des 2026 | Team | Login satu langkah: dua checkbox persetujuan diganti pemberitahuan "Dengan melanjutkan…" dengan tautan Ketentuan Layanan dan Kebijakan Privasi (FR-002, alur 6.1, route login) |
 | v2.9 | 16 Des 2026 | Team | Multi-bajet bernama per kategori (FR-013, alur 6.2); tagihan belum dibayar & aksi Bayar dipindah ke Beranda lewat switcher `Aset | Tagihan` (FR-031); tambah aset 2 langkah langsung ke Detail aset baru untuk Tambah kantong (FR-003, alur 6.1); Aktivitas dilengkapi dropdown Tahun/Bulan, ikon Laporan & Filter di panel putih, serta badge streak ringkas di kanan atas Laporan (FR-011, FR-019, FR-023); modal sheet 80% untuk semua panel pilih kategori |
 | v2.10 | 17 Des 2026 | Team | Tambah pintasan catat transaksi via suara (Mikrofon) dan foto/galeri struk (Kamera) di header pop-up Catat transaksi sebelah kiri tombol X merah cancel (FR-009, FR-038, FR-039, alur 6.3); tambah izin `RECORD_AUDIO`; pindahkan scan struk otomatis ke In Scope |
+| v2.11 | 17 Des 2026 | Team | Pindahkan Streak ke header **Lainnya** sebagai Glass Streak Strip (`MoreViewModel`, FR-023); tambah pop-up konfirmasi Logout (FR-022); seragamkan seluruh dialog/pop-up menjadi bottom sheet solid Ease-In/Ease-Out (`StepBottomSheet`); dokumentasikan alur `AppIntroScreen` berbasis sesi, navigasi Split Pill + dengan Radial Bloom, serta kontrak async tombol simpan morph loading → ceklis hijau untuk Fase 4 |
 

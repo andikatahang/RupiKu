@@ -148,11 +148,13 @@ Kuota chat (`tanggal` + `jumlah`, batas 20/hari), kuota input pintar suara/struk
 | `CategoryTileGrid(categories, selected, marked, onSelect)` | `LazyVerticalGrid` 4 kolom, ikon 28, label 12, jarak 10 |
 | `AmountKeypadSheet(expression, onExpressionChange, functionKey, onDone)` | Keypad 0–9, 000, +, −, hapus, satu tombol fungsi (tanggal atau C). Ekspresi dievaluasi oleh `KeypadExpression` (murni, teruji), hasil harus > 0 |
 | `FundSourcePicker(assets, selected, minAmount, onSelect)` | Kantong dikelompokkan per aset, termasuk Tak dialokasikan; kantong dengan saldo < minAmount dinonaktifkan |
-| `StepBottomSheet(title, onClose, titleLeading, titleActions, primaryLabel, primaryEnabled, onPrimary, secondary, content)` | `ModalBottomSheet` maks 80% tinggi layar dengan header (tombol tutup X berwarna merah cancel `#B3261E` di lingkaran `#FCEDEC`) & footer sticky serta isi scrollable |
+| `StepBottomSheet(title, onClose, titleLeading, titleActions, primaryLabel, primaryEnabled, primaryMorphOnClick, dismissOnPrimary, onPrimary, secondary, content)` | Pop-up modal dari bawah seragam (maks 80% tinggi layar, panel putih solid 100% dengan transisi Ease-In `360ms` masuk & Ease-Out `320ms` keluar, tombol tutup X merah cancel `#B3261E` di `#FCEDEC`, `LocalSheetDismiss` untuk aksi tutup di dalam konten, footer sticky). Dipakai juga untuk `RupiKuDatePicker`, `LogoutConfirmSheet`, `DeleteAllSheet`, hapus bajet, dan info legal |
+| `PrimaryButton(..., morphOnClick = true)` | Tombol Full Pill untuk semua aksi simpan akhir: morph menjadi lingkaran loading → ceklis hijau (`#1B6B40`) dan tetap terkunci selama halaman/sheet menutup. Di Fase 4, dihubungkan ke `SaveUiState` (`Idle`/`Saving`/`Success`/`Error`) dari ViewModel agar menunggu transaksi Room selesai dan mencegah double-submit |
+| `RupiKuTextField` & `SelectField` (`RupiKuFieldDefaults`) | Satu acuan gaya input di seluruh aplikasi: Full Pill (`CircleShape`), latar putih, border idle `#D6D6D2` (`1.2dp`), fokus `#181818` (`1.6dp`), error `#B3261E` dengan tint `#FCEDEC` |
 
 ### 6.3 Route
 
-Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `asset/{assetId}`, `transaction_form?transactionId=`, `activity?tab=`, `budget`, `budget_form?budgetId=`, `budget/{budgetId}`, `subscription`, `assistant`, `more`, `category`. Navigasi bawah: Beranda, Aktivitas, FAB tambah (membuka `transaction_form`), Budget, Lainnya. Kembali ke tab `home` memakai `popBackStack(Routes.HOME, inclusive = false, saveState = true)` agar tidak bentrok dengan `launchSingleTop`/`restoreState`. Semua 13 route memakai `composable(...)` penuh (`HeaderSheetLayout`) agar tidak pernah ada pop-up menimpa pop-up: di layar `budget`, tombol `+` membuka pop-up pilih kategori (`StepBottomSheet`) lalu menavigasi ke halaman penuh `budget_form` (dengan kategori terpilih); di `transaction_form`, langkah lanjutan (keypad nominal, pilih kantong, mode suara/kamera) terbuka sebagai satu pop-up tunggal di atas halaman. Jika pengguna sudah login dan sudah setuju, `login` langsung berpindah ke `home` dengan `popUpTo`.
+Sama dengan tabel route lembar kerja (tetap tepat **13 route**): `login` (start), `home`, `add_asset`, `asset/{assetId}`, `transaction_form?transactionId=`, `activity?tab=`, `budget`, `budget_form?budgetId=`, `budget/{budgetId}`, `subscription`, `assistant`, `more`, `category`. Sebelum `NavHost`, wrapper `AppIntroScreen` (3 detik, `Background - Light.png` untuk light mode; `Background - Dark.png` disiapkan untuk dark mode) mengecek status sesi login (`SampleSessionStore` di Fase 1 → `FirebaseAuth` + DataStore di Fase 3/4): jika belum login bertransisi shared-element ke `login`, jika sudah login langsung masuk ke `home`. Navigasi bawah memakai **Split Pill +**: kapsul putih kiri berisi 4 tab (`Beranda`, `Aktivitas`, `Budget`, `Lainnya`) dengan indikator geser kontinu (drag-hover) + tombol `+` bulat hitam terpisah di kanan bawah (membuka `transaction_form` dengan transisi morph Radial Bloom + Sheet Rise). Kembali ke tab `home` memakai `popBackStack(Routes.HOME, inclusive = false, saveState = true)` agar tidak bentrok dengan `launchSingleTop`/`restoreState`. Semua 13 route memakai `composable(...)` penuh (`HeaderSheetLayout`) agar tidak pernah ada pop-up menimpa pop-up: di layar `budget`, tombol `+` membuka pop-up pilih kategori (`StepBottomSheet`) lalu menavigasi ke halaman penuh `budget_form` (dengan kategori terpilih); di `transaction_form` dan `subscription`, pilih kategori tampil di halaman penuh sehingga langkah lanjutan (keypad nominal, pilih kantong, mode suara/kamera) terbuka sebagai satu pop-up tunggal di atas halaman. Detail bajet (`budget/{budgetId}`) dan ubah transaksi (`transaction_form?transactionId=...`) memakai transisi Soft Scale Zoom.
 
 ### 6.4 Layar ↔ papan canvas
 
@@ -184,9 +186,11 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 
 ### 7.2 Login (FR-001, FR-002, FR-022)
 
-`FirebaseAuthRepository` memakai Credential Manager (`GetGoogleIdOption` dengan `default_web_client_id`) lalu `signInWithCredential`. Nama dan email diambil dari `FirebaseUser`. Tanpa internet, layar login menampilkan pesan untuk menyambungkan internet. Keluar memanggil `signOut()` dan `clearCredentialState()`; data di HP tetap ada.
+`FirebaseAuthRepository` memakai Credential Manager (`GetGoogleIdOption` dengan `default_web_client_id`) lalu `signInWithCredential`. Nama dan email diambil dari `FirebaseUser` dan status sesi disimpan agar `AppIntroScreen` langsung mengarahkan ke `home` pada kunjungan berikutnya. Tanpa internet, layar login menampilkan pesan untuk menyambungkan internet. Di layar `more`, mengetuk **Keluar** membuka pop-up bottom sheet konfirmasi (`LogoutConfirmSheet`); setelah pengguna mengetuk **Ya, keluar** (`MoreEvent.LogoutConfirmed`), sistem memanggil `signOut()`, `clearCredentialState()`, dan mereset status sesi login sambil mempertahankan data lokal di HP.
 
 ### 7.3 Tanya RupiKu (FR-017, FR-018, FR-034, FR-035)
+
+Composer `Tanya RupiKu` memakai input teks `RupiKuFieldDefaults` dengan tombol kirim di dalamnya (tanpa ikon kamera/mikrofon; input suara & scan struk berada di halaman `Catat transaksi`).
 
 1. Cek kuota hari ini (< 20). Jika habis, pesan ditolak.
 2. `PurchaseParser` mengambil harga ("800rb", "1,2jt", "Rp800.000") dan kategori lewat kata kunci (sepatu → Belanja). Tanpa harga, chatbot menanyakan harga dan tidak memakai kuota.
@@ -197,7 +201,7 @@ Sama dengan tabel route lembar kerja: `login` (start), `home`, `add_asset`, `ass
 
 ### 7.4 Input Pintar Transaksi: Suara & Scan Struk (FR-009, FR-038, FR-039)
 
-Header kanan pop-up `Catat transaksi` (saat mode tambah baru) menampilkan ikon **Mikrofon** (`Icons.Rounded.Mic`) dan **Kamera** (`Icons.Rounded.PhotoCamera`) di sebelah kiri tombol **X merah cancel**. Kedua mode berjalan di dalam sheet `transaction_form` tanpa menambah route baru (`TxSheet.VOICE` dan `TxSheet.CAMERA`):
+Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombol kaca buram **Kamera** (`Icons.Rounded.PhotoCamera`) dan **Mikrofon** (`Icons.Rounded.Mic`). Kedua mode berjalan sebagai satu pop-up `StepBottomSheet` di atas halaman `transaction_form` tanpa menambah route baru (`TxSheet.VOICE` dan `TxSheet.CAMERA`):
 
 1. **Kontrak OOP (`ai/TransactionDraftParser.kt`):**
    - `data class TransactionDraft(val type: TransactionType, val category: Category?, val amount: Long?, val note: String, val date: LocalDate?, val sourceHint: String?, val receiptUri: String?, val inputSource: InputSource)`
@@ -222,7 +226,7 @@ Header kanan pop-up `Catat transaksi` (saat mode tambah baru) menampilkan ikon *
 
 ## 9. Foto struk, ekspor, dan hapus data
 
-- Foto struk & suara: `TakePicture` ke file di `filesDir/receipts` lewat FileProvider, atau `PickVisualMedia` yang hasilnya disalin ke folder yang sama. Izin `CAMERA` diminta saat tombol kamera diketuk; izin `RECORD_AUDIO` diminta saat ikon mikrofon diketuk di pop-up Catat transaksi. Batal memotret/merekam tidak menutup pop-up form transaksi.
+- Foto struk & suara: `TakePicture` ke file di `filesDir/receipts` lewat FileProvider, atau `PickVisualMedia` yang hasilnya disalin ke folder yang sama. Izin `CAMERA` diminta saat tombol kamera diketuk; izin `RECORD_AUDIO` diminta saat ikon mikrofon diketuk di header halaman Catat transaksi. Batal memotret/merekam tidak menutup halaman form transaksi.
 - Ekspor (FR-021): semua tabel dan preferensi ditulis ke satu file JSON yang lokasinya dipilih pengguna. Foto struk tidak ikut, hanya path-nya.
 - Hapus semua data (FR-021): setelah konfirmasi, semua tabel, DataStore, dan folder struk dihapus, pekerjaan WorkManager dibatalkan, lalu pengguna keluar ke layar login.
 
@@ -244,7 +248,7 @@ Setiap fase selesai jika build debug lulus, test fase itu lulus, dan hasilnya di
 | 1 | **UI** | Ganti package, minSdk 26, tema dan token, latar, ikon kategori, 4 komponen bersama, NavHost 13 route + navigasi bawah, dan semua layar dari papan canvas (termasuk bottom sheet setiap langkah) memakai `SampleData`. Tombol berpindah layar, tetapi belum menyimpan apa pun. Domain yang dibutuhkan UI ikut dibuat di sini: `Category`, `CurrencyFormat`, `IndoDate`, `KeypadExpression`, `BudgetPeriod`, `BudgetCalculator` | Unit test domain dan reducer layar; jalankan di emulator, bandingkan screenshot setiap layar dengan papan canvas |
 | 2 | **Database** | Entity, DAO (dengan Flow), Converters, `RupiKuDatabase`, `UserPreferencesRepository` (DataStore), `AppContainer`, `RupiKuApplication` | Instrumented test DAO dengan Room in-memory |
 | 3 | **Logika dan Repository** | Domain lainnya (DueDate, ReportCalculator, StreakCalculator), `BalanceLedger`, semua repository Room, `FirebaseAuthRepository`, AI (PurchaseParser, PurchaseSimulator, Offline dan Gemini untuk Tanya RupiKu & `TransactionDraftParser` suara/struk) | Unit test JUnit (TDD) + instrumented test ledger dan repository |
-| 4 | **ViewModel** | Semua ViewModel dengan UiState + StateFlow; layar disambungkan ke ViewModel dan `SampleData` hanya tersisa untuk `@Preview`. Termasuk login Google sungguhan, kamera/galeri + scan struk, input suara (`SpeechRecognizer`), ekspor dan hapus data | Alur PRD 6.1–6.4 dijalankan ujung ke ujung di emulator |
+| 4 | **ViewModel** | Semua ViewModel dengan UiState + StateFlow; layar disambungkan ke ViewModel dan `SampleData` hanya tersisa untuk `@Preview`. Termasuk login Google sungguhan & sesi `AppIntroScreen`, konfirmasi Logout, **`MoreViewModel` mengonsumsi streak** (`UserPreferencesRepository`/`StreakCalculator`, bukan `ActivityViewModel`), menghubungkan `PrimaryButton(morphOnClick)` ke `SaveUiState` async Room, kamera/galeri + scan struk, input suara (`SpeechRecognizer`), ekspor dan hapus data | Alur PRD 6.1–6.4 dijalankan ujung ke ujung di emulator |
 | 5 | **Sistem** | Notifikasi, `BudgetAlertWorker`, `DailyReminderWorker`, pengaturan notifikasi, streak dan badge, perapian animasi | Picu worker lewat test WorkManager dan cek notifikasi di emulator |
 
 Firebase (bagian 7.1) perlu siap sebelum Fase 3, karena `FirebaseAuthRepository` dan `GeminiFinanceAssistant` dibuat di sana.
