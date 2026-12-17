@@ -184,6 +184,7 @@ private fun VoiceInputSheet(
         title = "Catat dengan suara",
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
         primaryLabel = if (state.voiceStage == VoiceCaptureStage.REVIEW) "Simpan pengeluaran" else null,
+        primaryMorphOnClick = state.voiceStage == VoiceCaptureStage.REVIEW,
         onPrimary = { onEvent(TransactionFormEvent.SaveSmartDraft) },
         secondary = if (state.voiceStage == VoiceCaptureStage.REVIEW) {
             { OutlineButton("Ubah detail", { onEvent(TransactionFormEvent.ApplyVoiceDraftAndEdit) }) }
@@ -391,6 +392,7 @@ private fun CameraInputSheet(
             CameraCaptureStage.REVIEW -> "Simpan pengeluaran"
             CameraCaptureStage.SCANNING -> null
         },
+        primaryMorphOnClick = state.cameraStage == CameraCaptureStage.REVIEW,
         onPrimary = {
             if (state.cameraStage == CameraCaptureStage.CAPTURE) {
                 onEvent(TransactionFormEvent.CameraStageChanged(CameraCaptureStage.SCANNING))
@@ -642,6 +644,7 @@ private fun StepSourceSelectionSheet(
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
         primaryLabel = if (isIncome) "Simpan pemasukan" else "Simpan pengeluaran",
         primaryEnabled = state.canSave,
+        primaryMorphOnClick = true,
         onPrimary = { onEvent(TransactionFormEvent.SaveClicked) },
         secondary = if (showTransferFirst) {
             { OutlineButton("Pindah dana dulu", { onEvent(TransactionFormEvent.TransferFirstClicked) }) }

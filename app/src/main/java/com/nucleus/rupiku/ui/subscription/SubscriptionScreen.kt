@@ -384,6 +384,7 @@ private fun SubscriptionSourceSheet(
         onClose = { onEvent(SubscriptionEvent.CloseSheet) },
         primaryLabel = "Simpan langganan",
         primaryEnabled = form.canSave,
+        primaryMorphOnClick = true,
         onPrimary = { onEvent(SubscriptionEvent.SaveClicked) },
     ) {
         SummaryCard(

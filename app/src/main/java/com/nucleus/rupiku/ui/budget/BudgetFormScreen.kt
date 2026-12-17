@@ -137,6 +137,7 @@ fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Uni
                         text = if (state.editingId == null) "Simpan bajet" else "Simpan perubahan",
                         onClick = { onEvent(BudgetFormEvent.SaveClicked) },
                         enabled = state.canSave,
+                        morphOnClick = true,
                     )
                 }
             }

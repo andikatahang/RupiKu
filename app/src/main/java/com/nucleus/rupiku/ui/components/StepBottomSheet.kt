@@ -73,6 +73,7 @@ fun StepBottomSheet(
     titleActions: (@Composable RowScope.() -> Unit)? = null,
     primaryLabel: String? = null,
     primaryEnabled: Boolean = true,
+    primaryMorphOnClick: Boolean = false,
     onPrimary: () -> Unit = {},
     secondary: (@Composable ColumnScope.() -> Unit)? = null,
     compact: Boolean = false,
@@ -177,7 +178,14 @@ fun StepBottomSheet(
                         ),
                     verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                 ) {
-                    if (primaryLabel != null) PrimaryButton(primaryLabel, onPrimary, enabled = primaryEnabled)
+                    if (primaryLabel != null) {
+                        PrimaryButton(
+                            text = primaryLabel,
+                            onClick = onPrimary,
+                            enabled = primaryEnabled,
+                            morphOnClick = primaryMorphOnClick,
+                        )
+                    }
                     secondary?.invoke(this)
                 }
             }

@@ -133,6 +133,7 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
             onClose = { onEvent(AssetDetailEvent.CloseEditor) },
             primaryLabel = "Simpan",
             primaryEnabled = state.canSaveEditor,
+            primaryMorphOnClick = true,
             onPrimary = { onEvent(AssetDetailEvent.SavePocketsClicked) },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

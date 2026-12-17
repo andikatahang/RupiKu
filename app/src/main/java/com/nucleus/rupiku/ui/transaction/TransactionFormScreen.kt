@@ -188,7 +188,12 @@ fun TransactionFormScreen(
                                 bottom = RupiKuTokens.Space.Md,
                             ),
                     ) {
-                        PrimaryButton(text = tabPrimaryLabel, onClick = tabOnPrimary, enabled = tabPrimaryEnabled)
+                        PrimaryButton(
+                            text = tabPrimaryLabel,
+                            onClick = tabOnPrimary,
+                            enabled = tabPrimaryEnabled,
+                            morphOnClick = !isIncomeTab,
+                        )
                     }
                 }
             }
