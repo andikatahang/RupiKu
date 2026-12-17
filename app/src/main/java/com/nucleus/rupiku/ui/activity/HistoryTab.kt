@@ -69,10 +69,12 @@ fun LazyListScope.historyTabItems(state: ActivityUiState, onEvent: (ActivityEven
     } else {
         var revealIdx = 0
         state.history.forEach { group ->
-            val headerIdx = revealIdx++
+            // Header tanggal berbagi indeks dengan transaksi pertamanya agar tidak membuang jeda 50ms kosong.
+            val startIdx = revealIdx
+            revealIdx += group.items.size.coerceAtLeast(1)
             item(key = "day_${group.date}") {
                 Row(
-                    Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xs).fadeUpReveal(headerIdx),
+                    Modifier.fillMaxWidth().padding(top = RupiKuTokens.Space.Xs).fadeUpReveal(startIdx),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -82,8 +84,6 @@ fun LazyListScope.historyTabItems(state: ActivityUiState, onEvent: (ActivityEven
                     }
                 }
             }
-            val startIdx = revealIdx
-            revealIdx += group.items.size
             itemsIndexed(group.items, key = { _, it -> "tx_${it.id}" }) { index, tx ->
                 TransactionRow(
                     transaction = tx,

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,7 +25,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val DEFAULT_STAGGER_MS = 50L
+private const val PANEL_SYNC_WINDOW_MS = 450L
 private val StaggerBloomEasing = CubicBezierEasing(0.22f, 1.16f, 0.36f, 1f)
+
+/** Timestamp awal panel saat layar masuk, agar item LazyColumn tidak mengalami jeda stagger ganda. */
+val LocalRevealOriginMs = compositionLocalOf { 0L }
 
 /**
  * Efek Stagger Fade-Up + Micro Scale (Opsi 2, jeda 50ms per item):
@@ -43,20 +48,29 @@ fun Modifier.fadeUpReveal(
     val density = LocalDensity.current
     val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val offsetPx = with(density) { offsetY.toPx() }
-    val mountedAt = remember { SystemClock.uptimeMillis() }
+    val panelOriginMs = LocalRevealOriginMs.current
+    val originMs = remember {
+        val now = SystemClock.uptimeMillis()
+        if (panelOriginMs > 0L && now - panelOriginMs < PANEL_SYNC_WINDOW_MS) panelOriginMs else now
+    }
     var inView by remember { mutableStateOf(false) }
     val motion = remember { Animatable(0f) }
     val alphaAnim = remember { Animatable(0f) }
 
     LaunchedEffect(inView) {
         if (inView && alphaAnim.value == 0f) {
-            val isInitialPass = SystemClock.uptimeMillis() - mountedAt < 300L
-            val stagger = if (isInitialPass) (index.coerceIn(0, 12)) * staggerMillis else 0L
-            if (stagger > 0L) delay(stagger)
+            val elapsed = (SystemClock.uptimeMillis() - originMs).coerceAtLeast(0L)
+            val isInitialPass = elapsed < PANEL_SYNC_WINDOW_MS
+            val targetDelay = (index.coerceIn(0, 8)) * staggerMillis
+            val remainingDelay = if (isInitialPass) (targetDelay - elapsed).coerceAtLeast(0L) else 0L
+            if (remainingDelay > 0L) delay(remainingDelay)
             launch {
                 alphaAnim.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = (durationMillis * 0.74f).toInt().coerceAtLeast(180), easing = FastOutSlowInEasing),
+                    animationSpec = tween(
+                        durationMillis = (durationMillis * 0.74f).toInt().coerceAtLeast(180),
+                        easing = FastOutSlowInEasing,
+                    ),
                 )
             }
             motion.animateTo(

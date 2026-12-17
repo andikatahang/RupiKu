@@ -146,7 +146,7 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                     .groupBy { it.date }
                 var revealIdx = 0
                 grouped.forEach { (date, items) ->
-                    val groupIdx = revealIdx++
+                    val groupIdx = revealIdx
                     Column(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.fillMaxWidth().padding(bottom = RupiKuTokens.Space.Xs).fadeUpReveal(groupIdx),

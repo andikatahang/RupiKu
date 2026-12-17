@@ -2,6 +2,7 @@
 
 package com.nucleus.rupiku.ui.components
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterTransition
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,8 +109,10 @@ fun WhiteSheetPanel(
     val animatedScope = LocalAnimatedVisibilityScope.current
     val useShared = sharedKey != null && sharedScope != null && animatedScope != null
     val sizeModifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
+    val panelOriginMs = remember { SystemClock.uptimeMillis() }
 
-    Box(modifier = modifier) {
+    CompositionLocalProvider(LocalRevealOriginMs provides panelOriginMs) {
+        Box(modifier = modifier) {
         if (useShared) {
             with(sharedScope) {
                 Box(
@@ -163,6 +167,7 @@ fun WhiteSheetPanel(
                     SheetTopFade(topFadeHeight, containerColor, Modifier.align(Alignment.TopCenter))
                 }
             }
+        }
         }
     }
 }
