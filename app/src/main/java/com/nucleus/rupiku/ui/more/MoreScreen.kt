@@ -1,14 +1,15 @@
 package com.nucleus.rupiku.ui.more
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,12 +35,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nucleus.rupiku.R
 import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
@@ -52,6 +57,7 @@ import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.ToggleRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
+import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -204,6 +210,86 @@ private fun MoreHeader(state: MoreUiState) {
             )
         }
     }
+    Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+    MoreStreakStrip(streak = state.streak)
+}
+
+/** Strip kaca buram streak mencatat di bawah profil akun (Opsi 3), selaras gaya kartu Jatah Harian Beranda. */
+@Composable
+private fun MoreStreakStrip(streak: StreakUi) {
+    val nextMilestone = StreakUi.MILESTONES.firstOrNull { it > streak.days } ?: StreakUi.MILESTONES.last()
+    val progress = (streak.days.toFloat() / nextMilestone.toFloat()).coerceIn(0f, 1f)
+    val targetLabel = if (streak.days >= StreakUi.MILESTONES.last()) {
+        "Target tercapai"
+    } else {
+        "${streak.days}/$nextMilestone hari"
+    }
+    val stripShape = RoundedCornerShape(18.dp)
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(stripShape)
+            .background(Color.White.copy(alpha = 0.42f))
+            .border(1.dp, Color.White.copy(alpha = 0.75f), stripShape)
+            .padding(horizontal = RupiKuTokens.Space.Md, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+    ) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.78f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_streak),
+                contentDescription = "Streak ${streak.days} hari",
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Column(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Streak ${streak.days} hari",
+                    style = RupiKuText.LabelStrong14,
+                    color = RupiKuColors.HeaderText,
+                )
+                Text(
+                    targetLabel,
+                    style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
+                    color = RupiKuColors.Warning,
+                )
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(RupiKuColors.GlassTrack),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(progress)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(RupiKuColors.Yellow, Color(0xFFF27D16)),
+                            ),
+                        ),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -323,11 +409,11 @@ private fun LogoutConfirmSheet(email: String, onEvent: (MoreEvent) -> Unit) {
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun MoreScreenPreview() = RupiKuTheme {
-    MoreScreen(MoreUiState(user = SampleData.user), onEvent = {})
+    MoreScreen(MoreUiState(user = SampleData.user, streak = SampleData.streak), onEvent = {})
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun MoreDeleteDialogPreview() = RupiKuTheme {
-    MoreScreen(MoreUiState(user = SampleData.user, confirmDelete = true), onEvent = {})
+    MoreScreen(MoreUiState(user = SampleData.user, streak = SampleData.streak, confirmDelete = true), onEvent = {})
 }

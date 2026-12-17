@@ -1,9 +1,11 @@
 package com.nucleus.rupiku.ui.more
 
+import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.UserUi
 
 data class MoreUiState(
     val user: UserUi,
+    val streak: StreakUi = StreakUi(days = 0, earned = emptySet()),
     val budgetNearAlert: Boolean = true,
     val budgetOverAlert: Boolean = true,
     val dailyReminder: Boolean = true,

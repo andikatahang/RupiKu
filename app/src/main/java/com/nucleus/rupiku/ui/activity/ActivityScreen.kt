@@ -1,7 +1,6 @@
 package com.nucleus.rupiku.ui.activity
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
@@ -158,29 +155,6 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
             color = RupiKuColors.HeaderText,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        if (isReport) {
-            Row(
-                Modifier
-                    .height(RupiKuTokens.Size.PillSmall)
-                    .clip(CircleShape)
-                    .background(RupiKuColors.GlassFill)
-                    .border(1.dp, RupiKuColors.GlassBorder, CircleShape)
-                    .padding(horizontal = RupiKuTokens.Space.Md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
-            ) {
-                Image(
-                    painterResource(R.drawable.ic_streak),
-                    contentDescription = "Streak ${state.streak.days} hari",
-                    modifier = Modifier.size(22.dp),
-                )
-                Text(
-                    state.streak.days.toString(),
-                    style = RupiKuText.Title16,
-                    color = RupiKuColors.HeaderText,
-                )
-            }
-        }
     }
 }
 

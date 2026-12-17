@@ -15,7 +15,10 @@ import com.nucleus.rupiku.ui.sample.SampleSessionStore
 fun NavGraphBuilder.moreDestination(navController: NavController) {
     composable(Routes.MORE) {
         val context = LocalContext.current
-        val (state, dispatch) = rememberSampleState({ MoreUiState(user = SampleData.user) }, MoreUiState::reduce)
+        val (state, dispatch) = rememberSampleState(
+            { MoreUiState(user = SampleData.user, streak = SampleData.streak) },
+            MoreUiState::reduce,
+        )
         ProvideAnimatedVisibilityScope(this) {
             MoreScreen(state, onEvent = { event ->
                 when (event) {
