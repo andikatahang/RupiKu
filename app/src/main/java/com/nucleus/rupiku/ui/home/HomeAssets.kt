@@ -74,8 +74,9 @@ private val SnapFloatSpec = spring<Float>(dampingRatio = 0.78f, stiffness = Spri
 
 @Composable
 internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
-    // Saldo terbesar di indeks 0 (paling depan & dot paling kiri), sehingga urutan dot & panah ‹ › selalu berurutan.
-    val ordered = remember(state.assets) { state.assets.sortedByDescending { it.balance } }
+    // Urutan penambahan aset menentukan warna siklik tetap:
+    // aset 1 = Biru Gelap, aset 2 = Biru Muda, aset 3 = Kuning, aset 4 = Biru Gelap, dst.
+    val ordered = state.assets
     if (ordered.isEmpty()) return
 
     val orderedIds = remember(ordered) { ordered.map { it.id } }
@@ -159,7 +160,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                     },
                 ),
         ) {
-            ordered.forEach { asset ->
+            ordered.forEachIndexed { assetIndex, asset ->
                 key(asset.id) {
                     val slot = effectiveOrder.indexOf(asset.id).coerceAtLeast(0)
                     val isFront = slot == lastSlot
@@ -178,6 +179,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
 
                     AssetCard(
                         asset = asset,
+                        cardBg = assetCardColor(assetIndex),
                         front = isFront,
                         stacked = slot > 0,
                         modifier = Modifier
@@ -197,8 +199,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                                 onEvent(HomeEvent.AssetClicked(asset.id))
                             } else {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                val idx = ordered.indexOfFirst { it.id == asset.id }
-                                if (idx >= 0) bringToFront(idx)
+                                bringToFront(assetIndex)
                             }
                         },
                     )
@@ -230,6 +231,15 @@ internal fun AddAssetPill(onClick: () -> Unit) {
     )
 }
 
+private val AssetCardCycle = listOf(
+    RupiKuColors.BlueDark,  // Aset ke-1, 4, 7, ...
+    RupiKuColors.BlueLight, // Aset ke-2, 5, 8, ...
+    RupiKuColors.Yellow,    // Aset ke-3, 6, 9, ...
+)
+
+internal fun assetCardColor(index: Int): Color =
+    AssetCardCycle[((index % AssetCardCycle.size) + AssetCardCycle.size) % AssetCardCycle.size]
+
 internal fun AssetSource.cardColor(): Color = when (this) {
     AssetSource.CASH -> RupiKuColors.Yellow
     AssetSource.EWALLET -> RupiKuColors.BlueLight
@@ -237,15 +247,22 @@ internal fun AssetSource.cardColor(): Color = when (this) {
 }
 
 @Composable
-private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val isCash = asset.source == AssetSource.CASH
-    val content = if (isCash) RupiKuColors.Ink else RupiKuColors.White
+private fun AssetCard(
+    asset: AssetUi,
+    cardBg: Color,
+    front: Boolean,
+    stacked: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val isLightCard = cardBg == RupiKuColors.Yellow
+    val content = if (isLightCard) RupiKuColors.Ink else RupiKuColors.White
     val subAlpha by animateFloatAsState(
         targetValue = if (front) RupiKuTokens.Home.SubtitleAlphaFront else 0f,
         animationSpec = SnapFloatSpec,
         label = "asset_sub_alpha_${asset.id}",
     )
-    val chipBg = if (isCash) Color.Black.copy(alpha = 0.08f) else RupiKuColors.PocketChip
+    val chipBg = if (isLightCard) Color.Black.copy(alpha = 0.08f) else RupiKuColors.PocketChip
     val visiblePockets = asset.pockets.take(2)
     val interaction = remember(asset.id) { MutableInteractionSource() }
     Column(
@@ -254,7 +271,7 @@ private fun AssetCard(asset: AssetUi, front: Boolean, stacked: Boolean, modifier
             .height(AssetCardHeight)
             .then(if (stacked) Modifier.shadow(RupiKuTokens.Home.CardShadow, cardShape) else Modifier)
             .clip(cardShape)
-            .background(asset.source.cardColor())
+            .background(cardBg)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(
                 start = RupiKuTokens.Space.Screen,
