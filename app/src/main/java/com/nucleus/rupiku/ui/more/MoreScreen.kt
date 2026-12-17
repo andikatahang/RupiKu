@@ -1,5 +1,13 @@
 package com.nucleus.rupiku.ui.more
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,10 +39,15 @@ import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -216,56 +229,183 @@ private fun MoreHeader(state: MoreUiState) {
 }
 
 /**
- * Strip apresiasi streak di bawah profil akun (tanpa progress bar).
+ * Living Flame Glass Pill (Opsi 1): strip apresiasi streak beranimasi di bawah profil akun (tanpa progress bar).
  * Hanya muncul saat streak menyala (mulai dari 1 pada hari ke-2 mencatat berturut-turut).
  */
 @Composable
 private fun MoreStreakStrip(streak: StreakUi) {
     val appreciationText = when {
         streak.days >= 30 -> "Hebat banget! Kebiasaan mencatatmu sudah jadi rutinitas."
-        streak.days >= 7 -> "Luar biasa! Konsistensi mencatat keuanganmu makin mantap."
+        streak.days >= 7 -> "Luar biasa! Disiplin mencatat keuanganmu makin mantap."
         streak.days >= 3 -> "Konsisten mencatat! Teruskan kebiasaan baik ini ya."
         else -> "Awal yang bagus! Pertahankan kebiasaan mencatat setiap hari."
     }
-    val stripShape = RoundedCornerShape(18.dp)
+    val stripShape = RoundedCornerShape(20.dp)
+    val infinite = rememberInfiniteTransition(label = "streak_living_flame")
 
-    Row(
+    val flameScale by infinite.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.13f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "flame_scale",
+    )
+    val flameRotation by infinite.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "flame_rot",
+    )
+    val glowScale by infinite.animateFloat(
+        initialValue = 0.90f,
+        targetValue = 1.24f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "glow_scale",
+    )
+    val glowAlpha by infinite.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "glow_alpha",
+    )
+    val shimmerPhase by infinite.animateFloat(
+        initialValue = -0.35f,
+        targetValue = 2.15f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "shimmer_phase",
+    )
+
+    val warmGlassBrush = Brush.linearGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.72f),
+            Color(0xFFFFF4DA).copy(alpha = 0.68f),
+        ),
+    )
+
+    Box(
         Modifier
             .fillMaxWidth()
             .clip(stripShape)
-            .background(Color.White.copy(alpha = 0.42f))
-            .border(1.dp, Color.White.copy(alpha = 0.75f), stripShape)
-            .padding(horizontal = RupiKuTokens.Space.Md, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+            .background(warmGlassBrush)
+            .border(1.2.dp, Color.White.copy(alpha = 0.92f), stripShape),
     ) {
-        Box(
-            Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.78f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_streak),
-                contentDescription = "Streak ${streak.days} hari",
-                modifier = Modifier.size(23.dp),
-            )
+        // Kilau shimmer cahaya lembut melintas periodik
+        Canvas(Modifier.matchParentSize()) {
+            if (shimmerPhase in -0.3f..1.35f) {
+                val bandWidth = size.width * 0.28f
+                val centerX = size.width * shimmerPhase
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.52f),
+                            Color.Transparent,
+                        ),
+                        start = Offset(centerX - bandWidth, 0f),
+                        end = Offset(centerX + bandWidth, size.height),
+                    ),
+                )
+            }
         }
-        Column(
-            Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = RupiKuTokens.Space.Md, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
         ) {
-            Text(
-                "Streak ${streak.days} hari",
-                style = RupiKuText.Title16,
-                color = RupiKuColors.HeaderText,
-            )
-            Text(
-                appreciationText,
-                style = RupiKuText.Caption13,
-                color = RupiKuColors.GlassText,
-            )
+            // Medali api dengan aura bernapas & ikon api bergoyang halus
+            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .graphicsLayer {
+                            scaleX = glowScale
+                            scaleY = glowScale
+                            alpha = glowAlpha
+                        }
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    RupiKuColors.Yellow.copy(alpha = 0.78f),
+                                    Color(0xFFF27D16).copy(alpha = 0.24f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                            shape = CircleShape,
+                        ),
+                )
+                Box(
+                    Modifier
+                        .size(38.dp)
+                        .shadow(
+                            elevation = 4.dp,
+                            shape = CircleShape,
+                            ambientColor = Color(0xFFF27D16).copy(alpha = 0.22f),
+                            spotColor = Color(0xFFF27D16).copy(alpha = 0.22f),
+                        )
+                        .clip(CircleShape)
+                        .background(RupiKuColors.White),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_streak),
+                        contentDescription = "Streak ${streak.days} hari",
+                        modifier = Modifier
+                            .size(24.dp)
+                            .graphicsLayer {
+                                scaleX = flameScale
+                                scaleY = flameScale
+                                rotationZ = flameRotation
+                            },
+                    )
+                }
+            }
+
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+                ) {
+                    Text(
+                        "Streak ${streak.days} hari",
+                        style = RupiKuText.Title16.copy(fontWeight = FontWeight.ExtraBold),
+                        color = RupiKuColors.Ink,
+                    )
+                    Text(
+                        "Aktif",
+                        style = RupiKuText.Small12.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        color = Color(0xFF8A4B00),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(RupiKuColors.Yellow.copy(alpha = 0.35f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+                Text(
+                    appreciationText,
+                    style = RupiKuText.Caption13,
+                    color = Color(0xFF4A4A46),
+                )
+            }
         }
     }
 }
