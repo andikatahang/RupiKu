@@ -13,8 +13,8 @@ class SubscriptionReducerTest {
     private val list = SubscriptionUiState(today = SampleData.today, bills = SampleData.bills, assets = SampleData.assets)
 
     @Test fun `month totals`() {
-        assertEquals(394_000L, list.monthTotal)
-        assertEquals(379_000L, list.unpaidTotal)
+        assertEquals(918_000L, list.monthTotal)
+        assertEquals(723_000L, list.unpaidTotal)
     }
 
     @Test fun `add flow goes category, details, source`() {

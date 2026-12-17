@@ -32,7 +32,7 @@ class MoreReducerTest {
 
     @Test fun `unused categories exclude used ones and keep order`() {
         val unused = CategoryUiState(SampleData.categoryUsage).unused
-        assertEquals(13, unused.size)
+        assertEquals(8, unused.size)
         assertEquals(Category.LAINNYA, unused.last())
     }
 }

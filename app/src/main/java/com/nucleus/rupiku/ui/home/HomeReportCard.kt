@@ -308,9 +308,11 @@ private fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): Home
 
         HomeReportTab.EARNING -> {
             val slices = listOf(
-                HomeDonutSlice("home_ea_bca", "BCA", 2_500_000L, 77, HomeEarningPalette[0], assetSource = AssetSource.BANK),
-                HomeDonutSlice("home_ea_gopay", "GoPay", 500_000L, 15, HomeEarningPalette[1], assetSource = AssetSource.EWALLET),
-                HomeDonutSlice("home_ea_cash", "Dompet", 250_000L, 8, HomeEarningPalette[2], assetSource = AssetSource.CASH),
+                HomeDonutSlice("home_ea_bca", "BCA", 2_500_000L, 56, HomeEarningPalette[0], assetSource = AssetSource.BANK),
+                HomeDonutSlice("home_ea_mandiri", "Mandiri", 1_200_000L, 27, HomeEarningPalette[1], assetSource = AssetSource.BANK),
+                HomeDonutSlice("home_ea_ovo", "OVO", 450_000L, 10, HomeEarningPalette[2], assetSource = AssetSource.EWALLET),
+                HomeDonutSlice("home_ea_gopay", "GoPay", 180_000L, 4, HomeEarningPalette[3], assetSource = AssetSource.EWALLET),
+                HomeDonutSlice("home_ea_cash", "Dompet", 120_000L, 3, HomeSpendingPalette[4], assetSource = AssetSource.CASH),
             )
             HomeReportDataset(
                 title = "Total Pemasukan",

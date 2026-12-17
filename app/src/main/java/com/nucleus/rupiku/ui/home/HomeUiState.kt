@@ -21,7 +21,7 @@ data class HomeUiState(
     val payingSource: FundSource? = null,
     val payingSourcePickerOpen: Boolean = false,
     val monthlyReport: ReportUi = SampleData.reportMonthly,
-    val monthlyIncomeTotal: Long = 3_250_000L,
+    val monthlyIncomeTotal: Long = SampleData.monthlyIncomeTotal,
 ) {
     val isEmpty: Boolean get() = assets.isEmpty()
     val totalAssets: Long get() = assets.sumOf { it.balance }

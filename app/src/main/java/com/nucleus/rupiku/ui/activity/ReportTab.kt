@@ -73,9 +73,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
+import java.time.YearMonth
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.MorphDotIndicator
 import com.nucleus.rupiku.ui.components.TransactionRow
@@ -238,9 +240,12 @@ fun LazyListScope.reportTabItems(state: ActivityUiState, onEvent: (ActivityEvent
 }
 
 private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): ReportChartData {
+    val selectedMonth = state.selectedPeriod
     if (kind == ReportChartKind.EXPENSE) {
         val report = state.report
-        val expenseTxs = state.transactions.filter { it.type == TransactionType.EXPENSE }
+        val expenseTxs = state.transactions.filter {
+            it.type == TransactionType.EXPENSE && YearMonth.from(it.date) == selectedMonth
+        }
         val slices = report.items.mapIndexed { index, item ->
             val matched = expenseTxs.filter { it.category == item.category }
             ReportSlice(
@@ -264,9 +269,18 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
         )
     }
 
-    val realIncomes = state.transactions.filter { it.type == TransactionType.INCOME }
+    val realIncomes = state.transactions.filter {
+        it.type == TransactionType.INCOME && YearMonth.from(it.date) == selectedMonth
+    }
     if (realIncomes.isNotEmpty()) {
         val total = realIncomes.sumOf { it.amount }.coerceAtLeast(1L)
+        val prevMonth = selectedMonth.minusMonths(1)
+        val prevTotal = state.transactions
+            .filter { it.type == TransactionType.INCOME && YearMonth.from(it.date) == prevMonth }
+            .sumOf { it.amount }
+        val prevLabel = if (prevTotal > 0L) IndoDate.monthName(prevMonth.atDay(1)) else null
+        val changePct = if (prevTotal > 0L) ((total - prevTotal).toDouble() / prevTotal.toDouble()) * 100.0 else null
+
         val grouped = realIncomes.groupBy { it.source.assetId }
             .entries
             .sortedByDescending { entry -> entry.value.sumOf { it.amount } }
@@ -288,9 +302,9 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
             kind = kind,
             totalLabel = "Total Pemasukan",
             total = realIncomes.sumOf { it.amount },
-            previousLabel = null,
-            previousTotal = null,
-            changePercent = null,
+            previousLabel = prevLabel,
+            previousTotal = if (prevTotal > 0L) prevTotal else null,
+            changePercent = changePct,
             slices = slices,
         )
     }

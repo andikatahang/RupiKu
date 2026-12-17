@@ -22,20 +22,20 @@ class ActivityReducerTest {
     @Test fun `history groups by date, newest first, with expense totals`() {
         val groups = state.history
         assertEquals(LocalDate.of(2026, 12, 14), groups.first().date)
-        assertEquals(45_000L, groups.first().expenseTotal)
-        assertEquals(150_000L, groups[1].expenseTotal)
+        assertEquals(80_000L, groups.first().expenseTotal)
+        assertEquals(195_000L, groups[1].expenseTotal)
     }
 
     @Test fun `quick type filter keeps only that type`() {
-        assertEquals(listOf(4L), state.reduce(ActivityEvent.QuickTypeSelected(TransactionType.TRANSFER)).ids())
+        assertEquals(listOf(4L, 19L, 26L), state.reduce(ActivityEvent.QuickTypeSelected(TransactionType.TRANSFER)).ids())
     }
 
     @Test fun `filter draft applies only on apply and reset clears it`() {
         val open = state.reduce(ActivityEvent.FilterClicked).reduce(ActivityEvent.FilterCategoryToggled(Category.MAKANAN))
-        assertEquals(5, open.ids().size)
+        assertEquals(30, open.ids().size)
         val applied = open.reduce(ActivityEvent.FilterApplied)
         assertNull(applied.filterDraft)
-        assertEquals(listOf(1L), applied.ids())
+        assertEquals(listOf(1L, 8L, 13L, 17L, 27L, 30L), applied.ids())
         assertEquals(HistoryFilter(), applied.reduce(ActivityEvent.FilterClicked).reduce(ActivityEvent.FilterReset).filterDraft)
     }
 
@@ -43,10 +43,12 @@ class ActivityReducerTest {
         val s = state.reduce(ActivityEvent.FilterClicked)
             .reduce(ActivityEvent.FilterSourceToggled(SampleData.gopayUtama))
             .reduce(ActivityEvent.FilterApplied)
-        assertEquals(listOf(2L, 4L, 5L), s.ids())
+        assertEquals(listOf(2L, 4L, 11L, 5L, 25L), s.ids())
     }
 
     @Test fun `selecting another year filters history to that period`() {
+        val nov = state.reduce(ActivityEvent.PeriodSelected(YearMonth.of(2026, 11)))
+        assertEquals(6, nov.ids().size)
         val otherYear = state.reduce(ActivityEvent.PeriodSelected(YearMonth.of(2025, 12)))
         assertEquals(YearMonth.of(2025, 12), otherYear.selectedPeriod)
         assertEquals(emptyList<Long>(), otherYear.ids())
