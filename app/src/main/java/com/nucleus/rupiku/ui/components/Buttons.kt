@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,11 +49,20 @@ fun CircleIconButton(
     containerColor: Color = RupiKuColors.White,
     contentColor: Color = RupiKuColors.Ink,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(maxOf(size, RupiKuTokens.Size.MinTouch))
+            .squishyPress(interactionSource, isCircle = true)
             .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = contentDescription,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(size).clip(CircleShape).background(containerColor), contentAlignment = Alignment.Center) {
@@ -73,10 +84,15 @@ fun PrimaryButton(
     /** Tampak mati (papan LoginF2Tolak) tetapi tetap bisa diketuk. */
     muted: Boolean = false,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(ButtonHeight),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ButtonHeight)
+            .squishyPress(interactionSource),
         enabled = enabled,
+        interactionSource = interactionSource,
         shape = CircleShape,
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 2.dp,
@@ -112,10 +128,15 @@ fun OutlineButton(
     borderColor: Color = RupiKuColors.Disabled,
     leading: (@Composable () -> Unit)? = null,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(ButtonHeight),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ButtonHeight)
+            .squishyPress(interactionSource),
         enabled = enabled,
+        interactionSource = interactionSource,
         shape = CircleShape,
         border = BorderStroke(1.2.dp, borderColor),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = RupiKuColors.White, contentColor = RupiKuColors.Ink),
@@ -137,9 +158,14 @@ fun DangerButton(
     filled: Boolean = false,
     icon: ImageVector? = null,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(ButtonHeight),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ButtonHeight)
+            .squishyPress(interactionSource),
+        interactionSource = interactionSource,
         shape = CircleShape,
         border = if (filled) null else BorderStroke(1.dp, RupiKuColors.Error.copy(alpha = 0.14f)),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
@@ -169,6 +195,7 @@ fun PillButton(
     style: PillStyle = PillStyle.Light,
     height: Dp = RupiKuTokens.Size.Pill,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     val glass = style == PillStyle.Glass
     val content = if (glass) RupiKuColors.BlueDark else RupiKuColors.Ink
     val backgroundColor = if (glass) Color.White.copy(alpha = 0.46f) else RupiKuColors.Note
@@ -177,8 +204,20 @@ fun PillButton(
     Box(
         modifier
             .heightIn(min = RupiKuTokens.Size.MinTouch)
+            .then(if (onClick != null) Modifier.squishyPress(interactionSource) else Modifier)
             .clip(CircleShape)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Row(

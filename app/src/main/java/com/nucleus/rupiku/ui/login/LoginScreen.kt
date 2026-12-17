@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.WhiteSheetPanel
+import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
@@ -270,10 +272,15 @@ private fun SignInSheet(
     onOpenLegal: (LegalDoc) -> Unit,
 ) {
     state.errorMessage?.let { NoticeBox(it, color = RupiKuColors.Error) }
+    val googleInteraction = remember { MutableInteractionSource() }
     Button(
         onClick = { onEvent(LoginEvent.SignInClicked) },
-        modifier = Modifier.fillMaxWidth().height(50.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .squishyPress(googleInteraction),
         enabled = !state.isSigningIn,
+        interactionSource = googleInteraction,
         shape = CircleShape,
         border = BorderStroke(1.2.dp, RupiKuColors.Disabled),
         elevation = ButtonDefaults.buttonElevation(

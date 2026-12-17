@@ -3,6 +3,7 @@ package com.nucleus.rupiku.ui.assistant
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.fadeUpReveal
+import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.components.rupikuFieldContainer
 import com.nucleus.rupiku.ui.model.ChatMessageUi
 import com.nucleus.rupiku.ui.model.ChatRole
@@ -415,12 +417,20 @@ private fun AssistantInputBar(
         }
 
         // Inline Send button inside the input field
+        val sendInteraction = remember { MutableInteractionSource() }
         Box(
             Modifier
                 .size(36.dp)
+                .squishyPress(sendInteraction, isCircle = true)
                 .clip(CircleShape)
                 .background(if (canSend) RupiKuColors.BlueLight else RupiKuColors.Disabled)
-                .clickable(enabled = canSend, role = Role.Button, onClickLabel = "Kirim pesan") {
+                .clickable(
+                    interactionSource = sendInteraction,
+                    indication = null,
+                    enabled = canSend,
+                    role = Role.Button,
+                    onClickLabel = "Kirim pesan",
+                ) {
                     onEvent(AssistantEvent.SendClicked)
                 },
             contentAlignment = Alignment.Center,

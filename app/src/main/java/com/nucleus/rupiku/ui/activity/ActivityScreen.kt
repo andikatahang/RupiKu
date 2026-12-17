@@ -5,6 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +70,9 @@ import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
+import com.nucleus.rupiku.ui.components.squishyPress
+import com.nucleus.rupiku.ui.components.tiltLiftCard
+import com.nucleus.rupiku.ui.components.tiltLiftIcon
 import com.nucleus.rupiku.ui.model.fundSourceOptions
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -303,12 +308,14 @@ private fun PanelIconButton(
     active: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         Modifier
             .size(RupiKuTokens.Size.IconButton)
+            .squishyPress(interactionSource, isCircle = true)
             .clip(CircleShape)
             .background(if (active) RupiKuColors.Ink else RupiKuColors.IconBg)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -366,20 +373,33 @@ private fun FilterHistorySheet(state: ActivityUiState, draft: HistoryFilter, onE
                 val selected = option.source in draft.sources
                 val shape = CircleShape
                 val fg = if (selected) RupiKuColors.White else RupiKuColors.Ink
+                val chipInteraction = remember { MutableInteractionSource() }
+                val chipPressed by chipInteraction.collectIsPressedAsState()
                 Row(
                     Modifier
                         .heightIn(min = RupiKuTokens.Size.MinTouch)
+                        .tiltLiftCard(interactionSource = chipInteraction, selected = selected, shape = shape)
                         .clip(shape)
-                        .background(if (selected) RupiKuColors.Ink else Color.Transparent)
+                        .background(if (selected) RupiKuColors.Ink else RupiKuColors.White)
                         .border(1.5.dp, if (selected) RupiKuColors.Ink else RupiKuColors.TileBorder, shape)
-                        .toggleable(value = selected, role = Role.Checkbox) {
+                        .toggleable(
+                            value = selected,
+                            interactionSource = chipInteraction,
+                            indication = null,
+                            role = Role.Checkbox,
+                        ) {
                             onEvent(ActivityEvent.FilterSourceToggled(option.source))
                         }
                         .padding(horizontal = RupiKuTokens.Space.Md, vertical = RupiKuTokens.Space.Sm),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
                 ) {
-                    Icon(asset.source.icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+                    Icon(
+                        asset.source.icon,
+                        contentDescription = null,
+                        tint = fg,
+                        modifier = Modifier.size(18.dp).tiltLiftIcon(selected = selected, pressed = chipPressed),
+                    )
                     Text(
                         "${asset.name} · ${option.name}",
                         style = RupiKuText.Label14.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
@@ -402,18 +422,32 @@ private fun TypeChip(
 ) {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Md)
     val fg = if (selected) RupiKuColors.White else RupiKuColors.Ink
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     Column(
         modifier
             .heightIn(min = RupiKuTokens.Size.RowDouble)
+            .tiltLiftCard(interactionSource = interactionSource, selected = selected, shape = shape)
             .clip(shape)
-            .background(if (selected) RupiKuColors.Ink else Color.Transparent)
+            .background(if (selected) RupiKuColors.Ink else RupiKuColors.White)
             .border(1.5.dp, if (selected) RupiKuColors.Ink else RupiKuColors.TileBorder, shape)
-            .selectable(selected = selected, role = if (type == null) Role.RadioButton else Role.Checkbox, onClick = onClick)
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = if (type == null) Role.RadioButton else Role.Checkbox,
+                onClick = onClick,
+            )
             .padding(horizontal = RupiKuTokens.Space.Xs, vertical = RupiKuTokens.Space.Sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs, Alignment.CenterVertically),
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier.size(20.dp).tiltLiftIcon(selected = selected, pressed = pressed),
+        )
         Text(
             label,
             style = RupiKuText.Small12.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),

@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +78,8 @@ import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SelectField
 import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.squishyPress
+import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.model.available
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -277,11 +281,19 @@ private fun GlassHeaderActionButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         Modifier
             .size(RupiKuTokens.Size.MinTouch)
+            .squishyPress(interactionSource, isCircle = true)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = contentDescription,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -361,13 +373,20 @@ private fun TransferKeypadBody(
             onClick = { onEvent(TransactionFormEvent.SourceClicked) },
             modifier = Modifier.weight(1f),
         )
+        val swapInteraction = remember { MutableInteractionSource() }
         Box(
             Modifier
                 .size(RupiKuTokens.Size.CloseButton)
+                .squishyPress(swapInteraction, isCircle = true)
                 .clip(CircleShape)
                 .background(RupiKuColors.Note)
                 .border(1.dp, RupiKuColors.TileBorder, CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Tukar kantong asal dan tujuan") {
+                .clickable(
+                    interactionSource = swapInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = "Tukar kantong asal dan tujuan",
+                ) {
                     onEvent(TransactionFormEvent.SwapTransferSources)
                 },
             contentAlignment = Alignment.Center,
@@ -435,12 +454,14 @@ private fun TransferPocketChip(
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
     val bg = if (isError) RupiKuColors.ErrorTint else RupiKuColors.White
     val borderColor = if (isError) RupiKuColors.Error else RupiKuColors.TileBorder
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier
+            .tiltLiftCard(interactionSource = interactionSource, selected = false, shape = shape)
             .clip(shape)
             .background(bg)
             .border(1.dp, borderColor, shape)
-            .clickable(role = Role.Button, onClickLabel = caption, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClickLabel = caption, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -261,6 +263,7 @@ fun RupiKuBottomBar(
         }
 
         // Right detached circular '+' button
+        val fabInteraction = remember { MutableInteractionSource() }
         Box(
             Modifier
                 .size(DetachedFabSize)
@@ -268,6 +271,7 @@ fun RupiKuBottomBar(
                     val radius = coords.size.width / 2f
                     if (radius > 0f) onFabPositioned(coords.boundsInRoot().center, radius)
                 }
+                .squishyPress(fabInteraction, isCircle = true)
                 .shadow(
                     elevation = 14.dp,
                     shape = CircleShape,
@@ -277,7 +281,13 @@ fun RupiKuBottomBar(
                 .clip(CircleShape)
                 .background(RupiKuColors.Ink)
                 .semantics { contentDescription = "Catat transaksi" }
-                .clickable(role = Role.Button, onClickLabel = "Catat transaksi", onClick = onAdd),
+                .clickable(
+                    interactionSource = fabInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = "Catat transaksi",
+                    onClick = onAdd,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.size(22.dp)) {

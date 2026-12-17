@@ -1,7 +1,11 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +23,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,8 +43,8 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 private val TileGap = 10.dp
 
 /**
- * Grid kategori 4 kolom. Tidak bisa di-scroll sendiri dan tingginya dibatasi, jadi aman dipakai
- * di dalam kolom yang sudah bisa di-scroll (lembar atau bottom sheet).
+ * Grid kategori 4 kolom dengan efek Micro-Tilt & Soft Lift saat ditekan dan dipilih.
+ * Tidak bisa di-scroll sendiri dan tingginya dibatasi, jadi aman dipakai di dalam kolom scrollable.
  */
 @Composable
 fun CategoryTileGrid(
@@ -64,18 +70,36 @@ fun CategoryTileGrid(
 @Composable
 private fun CategoryTile(category: Category, selected: Boolean, marked: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Md)
-    val fill = when {
-        selected -> RupiKuColors.Ink
-        marked -> RupiKuColors.Note
-        else -> Color.Transparent
-    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val fill by animateColorAsState(
+        targetValue = when {
+            selected -> RupiKuColors.Ink
+            marked -> RupiKuColors.Note
+            else -> RupiKuColors.White
+        },
+        animationSpec = tween(160),
+        label = "category_tile_fill",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) RupiKuColors.Ink else RupiKuColors.TileBorder,
+        animationSpec = tween(160),
+        label = "category_tile_border",
+    )
     Box(
         Modifier
             .aspectRatio(1f)
+            .tiltLiftCard(interactionSource = interactionSource, selected = selected, shape = shape)
             .clip(shape)
             .background(fill)
-            .border(1.5.dp, if (selected) RupiKuColors.Ink else RupiKuColors.TileBorder, shape)
-            .selectable(selected = selected, role = Role.Button, onClick = onClick)
+            .border(1.5.dp, borderColor, shape)
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { if (marked) stateDescription = "Sudah ada bajet" },
     ) {
         Column(
@@ -83,7 +107,11 @@ private fun CategoryTile(category: Category, selected: Boolean, marked: Boolean,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            CategoryIcon(category, size = 28.dp)
+            CategoryIcon(
+                category,
+                size = 28.dp,
+                modifier = Modifier.tiltLiftIcon(selected = selected, pressed = pressed),
+            )
             Text(
                 category.label,
                 style = RupiKuText.Small12.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),

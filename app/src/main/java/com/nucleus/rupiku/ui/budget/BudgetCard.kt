@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +39,7 @@ import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.color
+import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BudgetUi
 import com.nucleus.rupiku.ui.model.labelOf
@@ -75,13 +78,15 @@ fun BudgetCard(
         listOfNotNull(sourceLabel, "${budget.daysLeft} hari lagi").joinToString(" · ")
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier
             .fillMaxWidth()
+            .tiltLiftCard(interactionSource = interactionSource, selected = false, shape = BudgetCardShape)
             .clip(BudgetCardShape)
             .background(RupiKuColors.White)
             .border(1.dp, RupiKuColors.Line, BudgetCardShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = RupiKuTokens.Space.Lg, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
