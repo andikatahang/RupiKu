@@ -1,7 +1,15 @@
 package com.nucleus.rupiku.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +29,20 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +56,7 @@ import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+import kotlinx.coroutines.delay
 
 /** Tombol fungsi di pojok kanan atas keypad: tanggal (transaksi) atau C (aset, langganan). */
 sealed interface KeypadFunction {
@@ -91,10 +110,10 @@ fun AmountKeypad(
             IconKey(Icons.Rounded.Remove, "Kurang") { onKey(KeypadKey.Minus) }
             when (function) {
                 KeypadFunction.Clear -> TextKey("C") { onKey(KeypadKey.Clear) }
-                is KeypadFunction.Date -> KeyCell(onClick = function.onClick, label = "Pilih tanggal, ${function.label}") {
+                is KeypadFunction.Date -> KeyCell(onClick = function.onClick, label = "Pilih tanggal, ${function.label}") { contentColor ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp), tint = RupiKuColors.Ink)
-                        Text(function.label, style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
+                        Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp), tint = contentColor)
+                        Text(function.label, style = RupiKuText.LabelStrong14, color = contentColor)
                     }
                 }
             }
@@ -116,27 +135,80 @@ private fun KeyRow(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun RowScope.KeyCell(onClick: () -> Unit, label: String, content: @Composable () -> Unit) {
+private fun RowScope.KeyCell(onClick: () -> Unit, label: String, content: @Composable (Color) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    var tapCount by remember { mutableIntStateOf(0) }
+    var isTapFlashing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(tapCount) {
+        if (tapCount > 0) {
+            isTapFlashing = true
+            delay(95L)
+            isTapFlashing = false
+        }
+    }
+
+    val active = isPressed || isTapFlashing
+    val scale by animateFloatAsState(
+        targetValue = if (active) 0.95f else 1f,
+        animationSpec = if (active) {
+            tween(durationMillis = 55, easing = FastOutSlowInEasing)
+        } else {
+            spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow)
+        },
+        label = "keypad_key_scale",
+    )
+    val bgColor by animateColorAsState(
+        targetValue = if (active) RupiKuColors.Ink else RupiKuColors.Note,
+        animationSpec = tween(durationMillis = if (active) 45 else 145, easing = FastOutSlowInEasing),
+        label = "keypad_key_bg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (active) RupiKuColors.White else RupiKuColors.Ink,
+        animationSpec = tween(durationMillis = if (active) 45 else 145, easing = FastOutSlowInEasing),
+        label = "keypad_key_fg",
+    )
+
     Box(
         Modifier
             .weight(1f)
             .height(KEY_HEIGHT)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(RoundedCornerShape(10.dp))
-            .background(RupiKuColors.Note)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .background(bgColor)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = label,
+                onClick = {
+                    tapCount++
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+            )
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { content() }
+    ) { content(contentColor) }
 }
 
 @Composable
 private fun RowScope.TextKey(text: String, onClick: () -> Unit) {
-    KeyCell(onClick, text) { Text(text, style = RupiKuText.Button16.copy(fontSize = 18.sp), color = RupiKuColors.Ink) }
+    KeyCell(onClick, text) { contentColor ->
+        Text(text, style = RupiKuText.Button16.copy(fontSize = 18.sp), color = contentColor)
+    }
 }
 
 @Composable
 private fun RowScope.IconKey(icon: ImageVector, description: String, onClick: () -> Unit) {
-    KeyCell(onClick, description) { Icon(icon, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(20.dp)) }
+    KeyCell(onClick, description) { contentColor ->
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(20.dp))
+    }
 }
 
 private val KEY_HEIGHT = 40.dp
