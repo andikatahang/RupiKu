@@ -24,7 +24,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 fun TransactionRow(
     transaction: TransactionUi,
     assets: List<AssetUi>,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     showDate: Boolean = false,
 ) {

@@ -121,10 +121,10 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SegmentedControl(
-                            options = ReportChartKind.entries.map { it.label },
-                            selectedIndex = state.reportChartKind.ordinal,
-                            onSelect = { onEvent(ActivityEvent.ReportChartKindSelected(ReportChartKind.entries[it])) },
-                            modifier = Modifier.width(204.dp),
+                            options = ReportRange.entries.map { it.label },
+                            selectedIndex = state.reportRange.ordinal,
+                            onSelect = { onEvent(ActivityEvent.ReportRangeSelected(ReportRange.entries[it])) },
+                            modifier = Modifier.width(184.dp),
                             height = 40.dp,
                             outerRadius = RupiKuTokens.Radius.Xl,
                             innerRadius = 20.dp,

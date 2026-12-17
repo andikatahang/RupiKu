@@ -20,6 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -75,7 +77,7 @@ import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
-import com.nucleus.rupiku.ui.components.SegmentedControl
+import com.nucleus.rupiku.ui.components.MorphDotIndicator
 import com.nucleus.rupiku.ui.components.TransactionRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
@@ -130,46 +132,106 @@ private data class ReportChartData(
     val slices: List<ReportSlice>,
 )
 
-/** Isi tab Laporan pada LazyColumn Aktivitas (papan LaporanF) dengan dua Circle Chart interaktif. */
+/** Isi tab Laporan pada LazyColumn Aktivitas (papan LaporanF) dengan dua Circle Chart interaktif (read-only). */
 fun LazyListScope.reportTabItems(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit) {
-    item(key = "report_range") {
-        SegmentedControl(
-            options = ReportRange.entries.map { it.label },
-            selectedIndex = state.reportRange.ordinal,
-            onSelect = { onEvent(ActivityEvent.ReportRangeSelected(ReportRange.entries[it])) },
-        )
-    }
     item(key = "report_interactive_stage") {
-        // Transisi Pengeluaran <-> Pemasukan sama persis dengan Aset <-> Tagihan di Beranda.
-        AnimatedContent(
-            targetState = state.reportChartKind,
-            transitionSpec = {
-                val forward = targetState.ordinal > initialState.ordinal
-                val slideSpec = tween<IntOffset>(240, easing = FastOutSlowInEasing)
-                val fadeSpec = tween<Float>(200)
-                val enter = slideInHorizontally(slideSpec) { if (forward) it / 4 else -it / 4 } + fadeIn(fadeSpec)
-                val exit = slideOutHorizontally(slideSpec) { if (forward) -it / 4 else it / 4 } + fadeOut(fadeSpec)
-                (enter togetherWith exit).using(SizeTransform(clip = false))
-            },
-            label = "report_chart_kind_switch",
-        ) { kind ->
-            val data = remember(
-                kind,
-                state.reportRange,
-                state.report,
-                state.transactions,
-                state.assets,
-                state.today,
-            ) {
-                buildChartData(state, kind)
+        val kinds = ReportChartKind.entries
+        var slideDirection by remember { mutableIntStateOf(1) }
+        val haptic = LocalHapticFeedback.current
+        val density = LocalDensity.current
+        val swipeThresholdPx = with(density) { 44.dp.toPx() }
+
+        fun selectKind(index: Int, direction: Int) {
+            val safeIdx = ((index % kinds.size) + kinds.size) % kinds.size
+            val next = kinds[safeIdx]
+            if (next != state.reportChartKind) {
+                slideDirection = direction
+                onEvent(ActivityEvent.ReportChartKindSelected(next))
             }
-            val activeKey = if (kind == state.reportChartKind) state.selectedReportSliceKey else null
-            ReportChartStage(
-                data = data,
+        }
+
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+        ) {
+            // Area chart bisa digeser kiri/kanan, diikuti dot-pill morph + panah ‹ › yang tetap diam di tempat.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .pointerInput(state.reportChartKind) {
+                        var accumulated = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { accumulated = 0f },
+                            onHorizontalDrag = { _, dragAmount -> accumulated += dragAmount },
+                            onDragEnd = {
+                                if (abs(accumulated) >= swipeThresholdPx) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val dir = if (accumulated < 0f) 1 else -1
+                                    selectKind(state.reportChartKind.ordinal + dir, dir)
+                                }
+                                accumulated = 0f
+                            },
+                            onDragCancel = { accumulated = 0f },
+                        )
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+            ) {
+                AnimatedContent(
+                    targetState = state.reportChartKind,
+                    transitionSpec = {
+                        val forward = slideDirection >= 0
+                        val slideSpec = tween<IntOffset>(240, easing = FastOutSlowInEasing)
+                        val fadeSpec = tween<Float>(200)
+                        val enter = slideInHorizontally(slideSpec) { if (forward) it / 4 else -it / 4 } + fadeIn(fadeSpec)
+                        val exit = slideOutHorizontally(slideSpec) { if (forward) -it / 4 else it / 4 } + fadeOut(fadeSpec)
+                        (enter togetherWith exit).using(SizeTransform(clip = false))
+                    },
+                    label = "report_chart_kind_switch",
+                ) { kind ->
+                    val data = remember(
+                        kind,
+                        state.reportRange,
+                        state.report,
+                        state.transactions,
+                        state.assets,
+                        state.today,
+                    ) {
+                        buildChartData(state, kind)
+                    }
+                    val activeKey = if (kind == state.reportChartKind) state.selectedReportSliceKey else null
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+                    ) {
+                        ReportComparisonBanner(data)
+                        InteractiveReportDonut(
+                            data = data,
+                            range = state.reportRange,
+                            selectedKey = activeKey,
+                            onSelectSlice = { onEvent(ActivityEvent.ReportSliceSelected(it)) },
+                        )
+                    }
+                }
+
+                MorphDotIndicator(
+                    count = kinds.size,
+                    selectedIndex = state.reportChartKind.ordinal,
+                    onSelect = { idx -> selectKind(idx, if (idx >= state.reportChartKind.ordinal) 1 else -1) },
+                    showArrows = true,
+                    onPrev = { selectKind(state.reportChartKind.ordinal - 1, -1) },
+                    onNext = { selectKind(state.reportChartKind.ordinal + 1, 1) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            ReportBreakdownContent(
                 state = state,
-                selectedKey = activeKey,
+                kind = state.reportChartKind,
+                selectedKey = state.selectedReportSliceKey,
+                slideDirection = slideDirection,
                 onSelectSlice = { onEvent(ActivityEvent.ReportSliceSelected(it)) },
-                onTransactionClick = { onEvent(ActivityEvent.TransactionClicked(it)) },
             )
         }
     }
@@ -319,65 +381,65 @@ private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): Repor
 }
 
 @Composable
-private fun ReportChartStage(
-    data: ReportChartData,
+private fun ReportBreakdownContent(
     state: ActivityUiState,
+    kind: ReportChartKind,
     selectedKey: String?,
+    slideDirection: Int,
     onSelectSlice: (String?) -> Unit,
-    onTransactionClick: (Long) -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-    ) {
-        ReportComparisonBanner(data)
-
-        InteractiveReportDonut(
-            data = data,
-            range = state.reportRange,
-            selectedKey = selectedKey,
-            onSelectSlice = onSelectSlice,
-        )
-
-        // Transisi halus saat berpindah kategori atau kembali ke ringkasan semua kategori.
-        AnimatedContent(
-            targetState = selectedKey,
-            transitionSpec = {
-                val prevIdx = data.slices.indexOfFirst { it.key == initialState }
-                val nextIdx = data.slices.indexOfFirst { it.key == targetState }
-                val horizontal = prevIdx >= 0 && nextIdx >= 0
-                val enter = if (horizontal) {
-                    val forward = nextIdx > prevIdx
-                    slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { if (forward) it / 6 else -it / 6 } +
-                        fadeIn(tween(200))
-                } else {
-                    slideInVertically(tween(240, easing = FastOutSlowInEasing)) { 18 } + fadeIn(tween(200))
-                }
-                val exit = if (horizontal) {
-                    val forward = nextIdx > prevIdx
-                    slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { if (forward) -it / 6 else it / 6 } +
-                        fadeOut(tween(140))
-                } else {
-                    slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { -14 } + fadeOut(tween(130))
-                }
-                (enter togetherWith exit).using(SizeTransform(clip = false))
-            },
-            label = "report_slice_detail_list",
-        ) { targetKey ->
-            val targetSlice = data.slices.firstOrNull { it.key == targetKey }
-            if (targetSlice != null) {
-                ReportSliceDetailSection(
-                    slice = targetSlice,
-                    state = state,
-                    onShowAll = { onSelectSlice(null) },
-                    onTransactionClick = onTransactionClick,
-                )
+    // Transisi halus saat berpindah kategori, berganti chart, atau kembali ke ringkasan semua kategori.
+    AnimatedContent(
+        targetState = Pair(kind, selectedKey),
+        transitionSpec = {
+            val switchingKind = initialState.first != targetState.first
+            val sameKindSlices = if (!switchingKind) {
+                buildChartData(state, targetState.first).slices
             } else {
-                ReportSliceSummaryList(
-                    slices = data.slices,
-                    onSelectSlice = { onSelectSlice(it) },
-                )
+                emptyList()
             }
+            val prevIdx = sameKindSlices.indexOfFirst { it.key == initialState.second }
+            val nextIdx = sameKindSlices.indexOfFirst { it.key == targetState.second }
+            val horizontal = switchingKind || (prevIdx >= 0 && nextIdx >= 0)
+            val forward = if (switchingKind) slideDirection >= 0 else nextIdx > prevIdx
+            val enter = if (horizontal) {
+                slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { if (forward) it / 6 else -it / 6 } +
+                    fadeIn(tween(200))
+            } else {
+                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { 18 } + fadeIn(tween(200))
+            }
+            val exit = if (horizontal) {
+                slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { if (forward) -it / 6 else it / 6 } +
+                    fadeOut(tween(140))
+            } else {
+                slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { -14 } + fadeOut(tween(130))
+            }
+            (enter togetherWith exit).using(SizeTransform(clip = false))
+        },
+        label = "report_slice_detail_list",
+    ) { (targetKind, targetKey) ->
+        val data = remember(
+            targetKind,
+            state.reportRange,
+            state.report,
+            state.transactions,
+            state.assets,
+            state.today,
+        ) {
+            buildChartData(state, targetKind)
+        }
+        val targetSlice = data.slices.firstOrNull { it.key == targetKey }
+        if (targetSlice != null) {
+            ReportSliceDetailSection(
+                slice = targetSlice,
+                state = state,
+                onShowAll = { onSelectSlice(null) },
+            )
+        } else {
+            ReportSliceSummaryList(
+                slices = data.slices,
+                onSelectSlice = { onSelectSlice(it) },
+            )
         }
     }
 }
@@ -388,19 +450,23 @@ private fun ReportComparisonBanner(data: ReportChartData) {
     val prevLabel = data.previousLabel ?: return
     val prevTotal = data.previousTotal ?: return
     val increased = change > 0
-    val good = if (data.kind == ReportChartKind.INCOME) increased else !increased
-    val statusColor = if (good) RupiKuColors.Safe else RupiKuColors.Error
+    val statusColor = when {
+        change > 0 -> RupiKuColors.Safe
+        change < 0 -> RupiKuColors.Error
+        else -> RupiKuColors.Secondary
+    }
     val icon = if (increased) Icons.AutoMirrored.Rounded.TrendingUp else Icons.AutoMirrored.Rounded.TrendingDown
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs, Alignment.CenterHorizontally),
     ) {
         Icon(icon, contentDescription = null, tint = statusColor, modifier = Modifier.size(16.dp))
         Text(
             "${formatPercent(abs(change), 1)} dari $prevLabel (${prevTotal.toRupiah()})",
-            style = RupiKuText.Caption13,
+            style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Medium),
             color = statusColor,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -738,7 +804,6 @@ private fun ReportSliceDetailSection(
     slice: ReportSlice,
     state: ActivityUiState,
     onShowAll: () -> Unit,
-    onTransactionClick: (Long) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
         Row(
@@ -789,7 +854,7 @@ private fun ReportSliceDetailSection(
                 )
             }
         } else {
-            val isSampleIncome = slice.transactions.any { it.id >= 900L }
+            // Halaman Laporan hanya baca-saja (read-only) dari riwayat Aktivitas; tidak membuka form Ubah transaksi.
             Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
                 slice.transactions.forEachIndexed { index, tx ->
                     val shape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
@@ -805,7 +870,7 @@ private fun ReportSliceDetailSection(
                         TransactionRow(
                             transaction = tx,
                             assets = state.assets,
-                            onClick = { if (!isSampleIncome) onTransactionClick(tx.id) },
+                            onClick = null,
                             showDate = true,
                         )
                     }
