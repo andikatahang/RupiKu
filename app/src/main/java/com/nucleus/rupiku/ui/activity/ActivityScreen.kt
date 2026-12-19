@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
@@ -350,6 +351,7 @@ private fun FilterHistorySheet(state: ActivityUiState, draft: HistoryFilter, onE
 
         FieldLabel("Kategori")
         CategoryTileGrid(
+            categories = Category.entries,
             onSelect = { onEvent(ActivityEvent.FilterCategoryToggled(it)) },
             isSelected = { it in draft.categories },
         )

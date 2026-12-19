@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -147,18 +146,12 @@ fun TransactionFormScreen(
                 },
                 label = "transaction_type_body",
             ) { type ->
-                val isIncomeTab = type == TransactionType.INCOME
                 val tabPrimaryLabel = when (type) {
-                    TransactionType.INCOME -> "Selesai"
                     TransactionType.TRANSFER -> "Pindahkan"
-                    TransactionType.EXPENSE -> null
+                    TransactionType.EXPENSE, TransactionType.INCOME -> null
                 }
-                val tabPrimaryEnabled = if (isIncomeTab) state.amountValue > 0 else state.canSave
-                val tabOnPrimary: () -> Unit = if (isIncomeTab) {
-                    { onEvent(TransactionFormEvent.AmountDone) }
-                } else {
-                    { onEvent(TransactionFormEvent.SaveClicked) }
-                }
+                val tabPrimaryEnabled = state.canSave
+                val tabOnPrimary: () -> Unit = { onEvent(TransactionFormEvent.SaveClicked) }
 
                 Column(Modifier.fillMaxSize()) {
                     Column(
@@ -178,7 +171,7 @@ fun TransactionFormScreen(
                         when (type) {
                             TransactionType.TRANSFER -> TransferKeypadBody(state, dateLabel, onEvent)
                             TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
-                            TransactionType.INCOME -> IncomeBody(state, dateLabel, onEvent)
+                            TransactionType.INCOME -> IncomeCategoryBody(state, onEvent)
                         }
                         if (tabPrimaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
                     }
@@ -198,7 +191,7 @@ fun TransactionFormScreen(
                                 text = tabPrimaryLabel,
                                 onClick = tabOnPrimary,
                                 enabled = tabPrimaryEnabled,
-                                morphOnClick = !isIncomeTab,
+                                morphOnClick = true,
                             )
                         }
                     }
@@ -303,75 +296,19 @@ private fun GlassHeaderActionButton(
 private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
     FieldLabel("Pilih kategori")
     CategoryTileGrid(
+        categories = Category.expenseEntries,
         onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
         isSelected = { it == state.category },
     )
 }
 
 @Composable
-private fun IncomeBody(state: TransactionFormUiState, dateLabel: String, onEvent: (TransactionFormEvent) -> Unit) {
-    val isTransfer = state.category == Category.TRANSFER
-    AmountDisplay(
-        expression = state.amount,
-        leading = {
-            CircleIconButton(
-                Icons.Rounded.PhotoCamera,
-                "Foto struk",
-                { onEvent(TransactionFormEvent.ReceiptClicked) },
-                size = RupiKuTokens.Size.CloseButton,
-            )
-        },
-    )
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-    ) {
-        Text("Kategori", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
-        val chipInteraction = remember { MutableInteractionSource() }
-        Row(
-            Modifier
-                .tiltLiftCard(interactionSource = chipInteraction, selected = isTransfer, shape = CircleShape)
-                .clip(CircleShape)
-                .background(if (isTransfer) RupiKuColors.Ink else RupiKuColors.White)
-                .border(1.5.dp, if (isTransfer) RupiKuColors.Ink else RupiKuColors.TileBorder, CircleShape)
-                .clickable(
-                    interactionSource = chipInteraction,
-                    indication = null,
-                    role = Role.Checkbox,
-                    onClickLabel = "Kategori Transfer",
-                    onClick = { onEvent(TransactionFormEvent.IncomeTransferToggled) },
-                )
-                .padding(horizontal = RupiKuTokens.Space.Md, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
-        ) {
-            CategoryIcon(Category.TRANSFER, size = 20.dp)
-            Text(
-                Category.TRANSFER.label,
-                style = RupiKuText.Label14.copy(fontWeight = if (isTransfer) FontWeight.Bold else FontWeight.Medium),
-                color = if (isTransfer) RupiKuColors.White else RupiKuColors.Ink,
-            )
-            if (isTransfer) {
-                Icon(
-                    Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = RupiKuColors.White,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-    }
-    RupiKuTextField(
-        value = state.note,
-        onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
-        placeholder = "Catatan",
-        trailingIcon = Icons.Rounded.Edit,
-        height = 44.dp,
-    )
-    AmountKeypad(
-        onKey = { onEvent(TransactionFormEvent.KeypadPressed(it)) },
-        function = KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) },
+private fun IncomeCategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
+    FieldLabel("Pilih kategori")
+    CategoryTileGrid(
+        categories = Category.incomeEntries,
+        onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
+        isSelected = { it == state.category },
     )
 }
 
@@ -668,17 +605,12 @@ private fun EditTransactionPageBody(
                             }
 
                             TransactionType.INCOME -> {
-                                val isTransfer = state.category == Category.TRANSFER
                                 EditDetailRow(
                                     label = "Kategori",
-                                    value = if (isTransfer) Category.TRANSFER.label else "Pemasukan umum",
-                                    placeholder = !isTransfer,
-                                    leading = if (isTransfer) {
-                                        { CategoryIcon(Category.TRANSFER, size = 22.dp) }
-                                    } else {
-                                        null
-                                    },
-                                    onClick = { onEvent(TransactionFormEvent.IncomeTransferToggled) },
+                                    value = state.category?.label ?: "Pilih kategori",
+                                    placeholder = state.category == null,
+                                    leading = state.category?.let { { CategoryIcon(it, size = 22.dp) } },
+                                    onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
                                 )
                                 EditDetailDivider()
                                 EditDetailRow(

@@ -85,7 +85,7 @@ internal fun TransactionFormSheets(
 ) {
     when (state.sheet) {
         TxSheet.AMOUNT -> {
-            val sheetCategory = state.category.takeIf { state.type == TransactionType.EXPENSE }
+            val sheetCategory = state.category.takeIf { state.type != TransactionType.TRANSFER }
             AmountKeypadSheet(
                 title = if (state.isEditing) "Ubah nominal" else (sheetCategory?.label ?: "Nominal"),
                 onClose = { onEvent(TransactionFormEvent.CloseSheet) },
@@ -116,7 +116,7 @@ internal fun TransactionFormSheets(
                         RupiKuTextField(
                             value = state.note,
                             onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
-                            placeholder = "Catatan",
+                            placeholder = "Keterangan (opsional)",
                             trailingIcon = Icons.Rounded.Edit,
                             height = 44.dp,
                         )
@@ -175,6 +175,7 @@ internal fun TransactionFormSheets(
         ) {
             val dismissSheet = LocalSheetDismiss.current
             CategoryTileGrid(
+                categories = Category.forType(state.type),
                 onSelect = { category -> dismissSheet { onEvent(TransactionFormEvent.CategorySelected(category)) } },
                 isSelected = { it == state.category },
             )

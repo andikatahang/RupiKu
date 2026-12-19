@@ -98,7 +98,7 @@ object SampleData {
         TransactionUi(6, TransactionType.EXPENSE, 32_000, today, Category.MINUMAN, "Es kopi susu aren", ovoJajan),
 
         // --- 13 Des 2026 ---
-        TransactionUi(7, TransactionType.INCOME, 120_000, today.minusDays(1), null, "Uang saku tambahan", dompetHarian),
+        TransactionUi(7, TransactionType.INCOME, 120_000, today.minusDays(1), Category.PEMASUKAN_LAINNYA, "Uang saku tambahan", dompetHarian),
         TransactionUi(8, TransactionType.EXPENSE, 85_000, today.minusDays(1), Category.MAKANAN, "Makan malam bareng tim proyek", ovoJajan),
         TransactionUi(9, TransactionType.EXPENSE, 110_000, today.minusDays(1), Category.BELANJA, "Beli bahan masak & perlengkapan mandi bulanan", mandiriGaji),
 
@@ -108,7 +108,7 @@ object SampleData {
         TransactionUi(10, TransactionType.EXPENSE, 35_000, today.minusDays(2), Category.MINUMAN, "Matcha latte sore", ovoJajan),
 
         // --- 11 Des 2026 ---
-        TransactionUi(11, TransactionType.INCOME, 180_000, today.minusDays(3), null, "Refund patungan cetak modul", gopayUtama),
+        TransactionUi(11, TransactionType.INCOME, 180_000, today.minusDays(3), Category.TRANSFER, "Refund patungan cetak modul", gopayUtama),
         TransactionUi(12, TransactionType.EXPENSE, 65_000, today.minusDays(3), Category.HIBURAN, "Tiket bioskop malam minggu", bcaUtama),
         TransactionUi(13, TransactionType.EXPENSE, 22_000, today.minusDays(3), Category.MAKANAN, "Bubur ayam & gorengan sarapan", dompetHarian),
 
@@ -117,7 +117,7 @@ object SampleData {
         TransactionUi(15, TransactionType.EXPENSE, 45_000, LocalDate.of(2026, 12, 10), Category.TRANSPORTASI, "Isi bensin Pertamax full tank", dompetHarian),
 
         // --- 9 Des 2026 ---
-        TransactionUi(16, TransactionType.INCOME, 450_000, LocalDate.of(2026, 12, 9), null, "Freelance desain antarmuka mobile", ovoJajan),
+        TransactionUi(16, TransactionType.INCOME, 450_000, LocalDate.of(2026, 12, 9), Category.GAJI, "Freelance desain antarmuka mobile", ovoJajan),
         TransactionUi(17, TransactionType.EXPENSE, 54_000, LocalDate.of(2026, 12, 9), Category.MAKANAN, "Nasi padang & lauk tambahan", bcaUtama),
         TransactionUi(18, TransactionType.EXPENSE, 28_000, LocalDate.of(2026, 12, 9), Category.MINUMAN, "Boba brown sugar", ovoJajan),
 
@@ -131,7 +131,7 @@ object SampleData {
         TransactionUi(23, TransactionType.EXPENSE, 60_000, LocalDate.of(2026, 12, 7), Category.HIBURAN, "Main bowling bareng teman kos", ovoJajan),
 
         // --- 5 Des 2026 ---
-        TransactionUi(24, TransactionType.INCOME, 1_200_000, LocalDate.of(2026, 12, 5), null, "Honor asisten praktikum semester", mandiriGaji),
+        TransactionUi(24, TransactionType.INCOME, 1_200_000, LocalDate.of(2026, 12, 5), Category.GAJI, "Honor asisten praktikum semester", mandiriGaji),
         TransactionUi(5, TransactionType.EXPENSE, 15_000, LocalDate.of(2026, 12, 5), Category.LANGGANAN, "iCloud+ 50GB", gopayUtama),
         TransactionUi(25, TransactionType.EXPENSE, 75_000, LocalDate.of(2026, 12, 5), Category.PULSA_INTERNET, "Perpanjangan paket data bulanan", gopayUtama),
 
@@ -141,12 +141,12 @@ object SampleData {
         TransactionUi(28, TransactionType.EXPENSE, 50_000, LocalDate.of(2026, 12, 4), Category.MINUMAN, "Stok kopi biji & susu UHT", bcaUtama),
 
         // --- 1 Des 2026 ---
-        TransactionUi(29, TransactionType.INCOME, 2_500_000, LocalDate.of(2026, 12, 1), null, "Kiriman bulanan orang tua", bcaUtama),
+        TransactionUi(29, TransactionType.INCOME, 2_500_000, LocalDate.of(2026, 12, 1), Category.TRANSFER, "Kiriman bulanan orang tua", bcaUtama),
         TransactionUi(30, TransactionType.EXPENSE, 91_000, LocalDate.of(2026, 12, 1), Category.MAKANAN, "Belanja lauk & beras awal bulan", bcaUtama),
 
         // --- November 2026 (untuk menguji dropdown filter bulan lalu & pembanding tren) ---
-        TransactionUi(31, TransactionType.INCOME, 2_500_000, LocalDate.of(2026, 11, 2), null, "Kiriman bulanan November", bcaUtama),
-        TransactionUi(32, TransactionType.INCOME, 1_350_000, LocalDate.of(2026, 11, 14), null, "Honor asisten & proyek web", mandiriGaji),
+        TransactionUi(31, TransactionType.INCOME, 2_500_000, LocalDate.of(2026, 11, 2), Category.TRANSFER, "Kiriman bulanan November", bcaUtama),
+        TransactionUi(32, TransactionType.INCOME, 1_350_000, LocalDate.of(2026, 11, 14), Category.GAJI, "Honor asisten & proyek web", mandiriGaji),
         TransactionUi(33, TransactionType.EXPENSE, 380_000, LocalDate.of(2026, 11, 20), Category.MAKANAN, "Makan bulanan & jajan", bcaUtama),
         TransactionUi(34, TransactionType.EXPENSE, 320_000, LocalDate.of(2026, 11, 18), Category.BELANJA, "Perlengkapan kuliah & buku", mandiriGaji),
         TransactionUi(35, TransactionType.EXPENSE, 240_000, LocalDate.of(2026, 11, 12), Category.TRANSPORTASI, "Bensin & ojek online", ovoTransport),

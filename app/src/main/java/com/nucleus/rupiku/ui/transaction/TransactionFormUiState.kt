@@ -75,8 +75,7 @@ data class TransactionFormUiState(
 
     val canSave: Boolean
         get() = amountValue > 0 && source != null && isSourceSufficient && when (type) {
-            TransactionType.EXPENSE -> category != null
-            TransactionType.INCOME -> true
+            TransactionType.EXPENSE, TransactionType.INCOME -> category != null
             TransactionType.TRANSFER -> target != null && target != source
         }
 }
@@ -85,7 +84,6 @@ sealed interface TransactionFormEvent {
     data object Back : TransactionFormEvent
     data class TypeSelected(val type: TransactionType) : TransactionFormEvent
     data class CategorySelected(val category: Category) : TransactionFormEvent
-    data object IncomeTransferToggled : TransactionFormEvent
     data class KeypadPressed(val key: KeypadKey) : TransactionFormEvent
     data class NoteChanged(val note: String) : TransactionFormEvent
     data object DateClicked : TransactionFormEvent
@@ -116,34 +114,26 @@ sealed interface TransactionFormEvent {
 }
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
-    is TransactionFormEvent.TypeSelected -> when (event.type) {
-        TransactionType.EXPENSE -> copy(type = event.type, sheet = null)
-        TransactionType.INCOME -> {
-            // Pemasukan opsional memakai kategori Transfer (FR-007); kategori lain dan kantong otomatis bajet dibuang.
-            val keptCategory = category.takeIf { it == Category.TRANSFER }
-            copy(
-                type = event.type,
-                sheet = null,
-                category = keptCategory,
-                source = if (!isEditing && category != null && source == budgetSources[category]) null else source,
-            )
-        }
-        TransactionType.TRANSFER -> copy(
+    is TransactionFormEvent.TypeSelected -> {
+        val allowed = Category.forType(event.type)
+        val keptCategory = category?.takeIf { it in allowed }
+        val dropAutoSource = !isEditing && event.type != TransactionType.EXPENSE &&
+            category != null && source == budgetSources[category]
+        copy(
             type = event.type,
             sheet = null,
-            category = null,
-            source = if (!isEditing && category != null && source == budgetSources[category]) null else source,
+            category = keptCategory,
+            source = if (dropAutoSource) null else source,
         )
-    }
-    TransactionFormEvent.IncomeTransferToggled -> if (type == TransactionType.INCOME) {
-        copy(category = if (category == Category.TRANSFER) null else Category.TRANSFER)
-    } else {
-        this
     }
     is TransactionFormEvent.CategorySelected -> copy(
         category = event.category,
-        // Mode ubah tidak mengganti kantong pilihan pengguna.
-        source = if (isEditing) source else budgetSources[event.category],
+        // Mode ubah tidak mengganti kantong pilihan pengguna; auto-fill bajet hanya untuk pengeluaran.
+        source = when {
+            isEditing -> source
+            type == TransactionType.EXPENSE -> budgetSources[event.category]
+            else -> null
+        },
         sheet = if (isEditing) null else TxSheet.AMOUNT,
     )
     is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key))
@@ -191,7 +181,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source)
     TransactionFormEvent.TransferFirstClicked -> copy(type = TransactionType.TRANSFER, target = source, source = null, sheet = null)
     TransactionFormEvent.CloseSheet -> copy(
-        sheet = if (sheet == TxSheet.SOURCE && !isEditing && type == TransactionType.EXPENSE) TxSheet.AMOUNT else null,
+        sheet = if (sheet == TxSheet.SOURCE && !isEditing && type != TransactionType.TRANSFER) TxSheet.AMOUNT else null,
     )
     TransactionFormEvent.DeleteClicked -> copy(confirmDelete = true)
     TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)

@@ -50,7 +50,7 @@ private val TileGap = 10.dp
 fun CategoryTileGrid(
     onSelect: (Category) -> Unit,
     modifier: Modifier = Modifier,
-    categories: List<Category> = Category.entries,
+    categories: List<Category> = Category.expenseEntries,
     isSelected: (Category) -> Boolean = { false },
     isMarked: (Category) -> Boolean = { false },
 ) {

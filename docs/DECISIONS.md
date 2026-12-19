@@ -70,17 +70,20 @@ Nama package: `com.nucleus.rupiku`.
 
 ## 8. Kategori tetap
 
-Kategori transaksi **tetap** dan tidak bisa ditambah, diubah, atau dihapus pengguna. Daftarnya (17), diurutkan dari yang paling sering dipakai sehari-hari dengan **Lainnya** selalu terakhir:
+Kategori transaksi **tetap** dan tidak bisa ditambah, diubah, atau dihapus pengguna:
 
-Makanan, Minuman, Transportasi, Transfer, Belanja, Pulsa & Internet, Kebutuhan Pribadi, Hiburan, Langganan, Listrik, Air, Kesehatan, Pendidikan, Sewa, Keluarga, Hadiah, Lainnya.
+- **Pengeluaran (17)**, diurutkan dari yang paling sering dipakai sehari-hari dengan **Lainnya** selalu terakhir:
+  Makanan, Minuman, Transportasi, Transfer, Belanja, Pulsa & Internet, Kebutuhan Pribadi, Hiburan, Langganan, Listrik, Air, Kesehatan, Pendidikan, Sewa, Keluarga, Hadiah, Lainnya.
+- **Pemasukan (6)**:
+  Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya.
 
-- Kategori **Transfer** dipakai untuk mencatat pengeluaran maupun pemasukan yang dilakukan lewat transfer (berbeda dengan jenis **Pindah dana** yang hanya memindahkan saldo antar kantong milik sendiri).
-- Route `category` tetap ada karena termasuk daftar route PAB, tetapi isinya hanya daftar kategori beserta pengeluaran bulan ini, tanpa tombol tambah, ubah, atau hapus.
-- Pilihan kategori ditampilkan sebagai kartu persegi dalam grid 4 kolom, dengan Lainnya di posisi terakhir.
+- Kategori **Transfer** dipakai bersama untuk mencatat pengeluaran maupun pemasukan yang dilakukan lewat transfer (berbeda dengan jenis **Pindah dana** yang hanya memindahkan saldo antar kantong milik sendiri).
+- Route `category` tetap ada karena termasuk daftar route PAB, tetapi isinya hanya daftar kategori pengeluaran beserta pengeluaran bulan ini, tanpa tombol tambah, ubah, atau hapus.
+- Pilihan kategori ditampilkan sebagai kartu persegi dalam grid 4 kolom, dengan Lainnya / Pemasukan Lainnya di posisi terakhir.
 
 ## 9. Alur catat pengeluaran dan pemasukan
 
-- Pengeluaran dicatat bertahap: (1) pilih kategori dari daftar semua 17 kategori (terurut dari yang paling sering digunakan), (2) pop-up nominal, tanggal, dan catatan, (3) pop-up pilih sumber dana, lalu Simpan.
+- Pengeluaran dicatat bertahap: (1) pilih kategori dari daftar semua 17 kategori pengeluaran (terurut dari yang paling sering digunakan), (2) pop-up nominal, tanggal, dan keterangan (opsional), (3) pop-up pilih sumber dana, lalu Simpan.
 - Layar `transaction_form` disajikan sebagai **halaman penuh** (`HeaderSheetLayout`) — bukan modal sheet — agar langkah berikutnya (pop-up keypad nominal, pilih sumber dana, mode suara, dan mode kamera/galeri) tampil sebagai satu pop-up tunggal tanpa menumpuk pop-up di atas pop-up.
 - Di header kanan halaman `Catat transaksi` (mode tambah baru, bukan ubah), tersedia ikon **Mikrofon** (catat via suara) dan **Kamera** (foto struk / pilih gambar dari galeri). Tombol tutup **X** pada `StepBottomSheet` berwarna **merah cancel** (`Error` `#B3261E` di lingkaran `ErrorTint` `#FCEDEC`) agar jelas dibedakan dari tombol aksi lainnya.
   - **Mode Voice (Suara):** memakai Android `SpeechRecognizer` (`id-ID`, izin `RECORD_AUDIO`) untuk transkripsi langsung, lalu `TransactionDraftParser` (Gemini `responseSchema` JSON dengan fallback offline `OfflineTransactionParser`) mengisi draf transaksi (jenis, kategori, nominal, catatan, tanggal, dan rekomendasi kantong). Pengguna melihat kartu **Review Draft** untuk langsung **Simpan** atau mengetuk **Ubah detail** ke form normal.
@@ -88,7 +91,7 @@ Makanan, Minuman, Transportasi, Transfer, Belanja, Pulsa & Internet, Kebutuhan P
   - Tabel `transactions` menyimpan kolom `input_source` (`MANUAL` / `VOICE` / `RECEIPT`, default `MANUAL`) untuk mencatat sumber input, serta **`recorded_at`** (`Long` epoch millis saat sistem menyimpan transaksi, terpisah dari `date`) sebagai sumber kebenaran perhitungan streak mencatat (`StreakCalculator`).
 - Nominal diisi dengan keypad kalkulator di dalam aplikasi (angka, 000, +, −, hapus). Catatan memakai keyboard Android bawaan. Tombol kamera di pop-up nominal juga tetap tersedia untuk melampirkan/mengganti foto struk (FR-009).
 - Pop-up sumber dana memilih otomatis sumber dana bajet kategori itu jika ada (FR-006). Kantong yang saldonya tidak cukup tidak bisa dipilih, dan tersedia tombol Pindah dana dulu (FR-008).
-- Pemasukan tidak mewajibkan kategori (FR-007), jadi langsung ke keypad nominal (dengan opsi chip kategori **Transfer** bila pemasukan diterima via transfer) lalu pop-up kantong tujuan.
+- Pemasukan mengikuti alur bertahap yang sama seperti pengeluaran (FR-007): (1) pilih kategori dari 6 kategori pemasukan (Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya), (2) pop-up nominal, tanggal, dan keterangan (opsional), (3) pop-up pilih kantong tujuan, lalu Simpan.
 - Pindah dana memakai tampilan ringkas satu halaman: baris **Dari ⇄ Ke** dengan tombol tukar cepat, kotak nominal, catatan, keypad kalkulator langsung, dan tombol **Pindahkan** tetap di footer.
 - Menambah aset memakai 2 langkah: (1) pilih sumber dari parent card Bank (BCA, BRI, Mandiri, BNI, BSI, Lainnya), Dompet digital (GoPay, ShopeePay, DANA, OVO, Lainnya), atau Tunai (kartu tunggal tanpa child card); tinggi parent card mengikuti jumlah baris child card; (2) pop-up nama aset dan saldo dengan keypad kalkulator. Saat Simpan aset ditekan, aset langsung tersimpan (seluruh saldo berstatus Tak dialokasikan) dan aplikasi langsung membuka halaman Detail aset baru (`asset/{newAssetId}`) untuk opsi **Tambah kantong** (bukan pop-up yang bisa dilewati).
 - Menambah bajet memakai 2 tahap tanpa pop-up bertumpuk: (1) ketuk `+` di layar Budget membuka **pop-up** pilih kategori (`StepBottomSheet`), lalu (2) setelah kategori dipilih, langsung berpindah ke **halaman penuh** `budget_form` (`HeaderSheetLayout`) berisi **nama bajet** (wajib diisi agar setiap bajet punya nama tersendiri), sumber dana (opsional, membuka satu pop-up `FundSourcePicker`), batas Rupiah atau Value, periode, Ulangi, dan Mode harian.

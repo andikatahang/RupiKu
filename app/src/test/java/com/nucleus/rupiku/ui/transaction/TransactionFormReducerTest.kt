@@ -44,12 +44,16 @@ class TransactionFormReducerTest {
         assertFalse(s.canSave)
     }
 
-    @Test fun `income starts on amount and closing source returns to amount`() {
+    @Test fun `income follows category then amount then source and closing source returns to amount`() {
         val s = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
         assertNull(s.sheet)
-        val src = s.type(1).reduce(TransactionFormEvent.AmountDone)
+        val picked = s.reduce(TransactionFormEvent.CategorySelected(Category.GAJI))
+        assertEquals(Category.GAJI, picked.category)
+        assertEquals(TxSheet.AMOUNT, picked.sheet)
+        assertNull(picked.source)
+        val src = picked.type(1).reduce(TransactionFormEvent.AmountDone)
         assertEquals(TxSheet.SOURCE, src.sheet)
-        assertNull(src.reduce(TransactionFormEvent.CloseSheet).sheet)
+        assertEquals(TxSheet.AMOUNT, src.reduce(TransactionFormEvent.CloseSheet).sheet)
     }
 
     @Test fun `transfer first switches to transfer keeping amount and target`() {
@@ -117,9 +121,9 @@ class TransactionFormReducerTest {
     }
 
     @Test fun `lowering an income below what the pocket can give back is blocked`() {
-        assertTrue(editing(TransactionType.INCOME, 300_000).isSourceSufficient)
-        assertTrue(editing(TransactionType.INCOME, 300_000, 250_000).isSourceSufficient)
-        assertFalse(editing(TransactionType.INCOME, 300_000, 100_000).isSourceSufficient)
+        assertTrue(editing(TransactionType.INCOME, 300_000).copy(category = Category.GAJI).isSourceSufficient)
+        assertTrue(editing(TransactionType.INCOME, 300_000, 250_000).copy(category = Category.GAJI).isSourceSufficient)
+        assertFalse(editing(TransactionType.INCOME, 300_000, 100_000).copy(category = Category.GAJI).isSourceSufficient)
     }
 
     @Test fun `moving an income to another pocket needs the full original back`() {
@@ -173,12 +177,16 @@ class TransactionFormReducerTest {
         assertEquals("struk_17des.jpg", editedCam.receiptUri)
     }
 
-    @Test fun `income can toggle Transfer category and preserves it when switching from expense`() {
-        val income = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
-        assertNull(income.category)
-        val toggledOn = income.reduce(TransactionFormEvent.IncomeTransferToggled)
-        assertEquals(Category.TRANSFER, toggledOn.category)
-        assertNull(toggledOn.reduce(TransactionFormEvent.IncomeTransferToggled).category)
+    @Test fun `income requires category and preserves shared Transfer category across expense and income`() {
+        val noCat = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
+            .type(5)
+            .reduce(TransactionFormEvent.SourceSelected(SampleData.bcaUtama))
+        assertFalse(noCat.canSave)
+        val withCat = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
+            .reduce(TransactionFormEvent.CategorySelected(Category.CASHBACK))
+            .type(5)
+            .reduce(TransactionFormEvent.SourceSelected(SampleData.bcaUtama))
+        assertTrue(withCat.canSave)
 
         val fromExpenseTransfer = base.reduce(TransactionFormEvent.CategorySelected(Category.TRANSFER))
             .reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
