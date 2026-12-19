@@ -172,4 +172,19 @@ class TransactionFormReducerTest {
         assertEquals(32_000L, editedCam.amountValue)
         assertEquals("struk_17des.jpg", editedCam.receiptUri)
     }
+
+    @Test fun `income can toggle Transfer category and preserves it when switching from expense`() {
+        val income = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
+        assertNull(income.category)
+        val toggledOn = income.reduce(TransactionFormEvent.IncomeTransferToggled)
+        assertEquals(Category.TRANSFER, toggledOn.category)
+        assertNull(toggledOn.reduce(TransactionFormEvent.IncomeTransferToggled).category)
+
+        val fromExpenseTransfer = base.reduce(TransactionFormEvent.CategorySelected(Category.TRANSFER))
+            .reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
+        assertEquals(Category.TRANSFER, fromExpenseTransfer.category)
+
+        val toPindahDana = fromExpenseTransfer.reduce(TransactionFormEvent.TypeSelected(TransactionType.TRANSFER))
+        assertNull(toPindahDana.category)
+    }
 }

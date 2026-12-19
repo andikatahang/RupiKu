@@ -43,7 +43,7 @@ com.nucleus.rupiku/
 │   ├── balance/    BalanceLedger.kt, InsufficientBalanceException.kt
 │   └── prefs/UserPreferencesRepository.kt
 ├── domain/
-│   ├── Category.kt                        enum 16 kategori + companion fromKey
+│   ├── Category.kt                        enum 17 kategori + companion fromKey
 │   ├── budget/BudgetPeriod.kt             abstract + WeeklyPeriod, MonthlyPeriod, YearlyPeriod
 │   ├── budget/BudgetCalculator.kt
 │   ├── subscription/DueDate.kt            majukan jatuh tempo
@@ -115,7 +115,7 @@ Kuota chat (`tanggal` + `jumlah`, batas 20/hari), kuota input pintar suara/struk
 
 ## 5. Logika domain
 
-- **Category**: 16 nilai tetap (DECISIONS §8) dengan `key`, label, dan drawable `ic_cat_<key>`; Lainnya selalu terakhir. `laundry.png` tidak dipakai.
+- **Category**: 17 nilai tetap (DECISIONS §8) dengan `key`, label, dan drawable `ic_cat_<key>`, diurutkan dari paling sering digunakan; Lainnya selalu terakhir. Kategori `Transfer` juga opsional pada Pemasukan. `laundry.png` tidak dipakai.
 - **BudgetPeriod** (abstract): `start(today)`, `end(today)`, `next(start)`, `remainingDays(today, end)` termasuk hari ini. Weekly = Senin–Minggu, Monthly = tanggal 1–akhir bulan, Yearly = 1 Jan–31 Des. Bajet yang dibuat di tengah periode tetap memakai periode kalender.
 - **BudgetCalculator**:
   - `limitFromValue(value, saldo)` = `floor(value × saldo)`; value harus 0 < value ≤ 1.

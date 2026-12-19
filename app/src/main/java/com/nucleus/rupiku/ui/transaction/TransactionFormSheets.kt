@@ -698,7 +698,7 @@ private fun StepSourceSelectionSheet(
     onEvent: (TransactionFormEvent) -> Unit,
 ) {
     val isIncome = state.type == TransactionType.INCOME
-    val category = state.category.takeUnless { isIncome }
+    val category = state.category
     val hasSufficientOption = state.assets.any { asset ->
         asset.fundSourceOptions().any { it.balance >= state.amountValue }
     }
@@ -742,7 +742,11 @@ private fun StepSourceSelectionSheet(
             onSelect = { onEvent(TransactionFormEvent.SourceSelected(it)) },
             minAmount = if (isIncome) 0 else state.amountValue,
             noteFor = { source ->
-                category?.takeIf { source == state.budgetSources[it] }?.let { "Bajet ${it.label}" }
+                if (!isIncome) {
+                    category?.takeIf { source == state.budgetSources[it] }?.let { "Bajet ${it.label}" }
+                } else {
+                    null
+                }
             },
         )
     }

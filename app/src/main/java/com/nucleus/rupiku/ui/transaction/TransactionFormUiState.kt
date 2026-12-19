@@ -85,6 +85,7 @@ sealed interface TransactionFormEvent {
     data object Back : TransactionFormEvent
     data class TypeSelected(val type: TransactionType) : TransactionFormEvent
     data class CategorySelected(val category: Category) : TransactionFormEvent
+    data object IncomeTransferToggled : TransactionFormEvent
     data class KeypadPressed(val key: KeypadKey) : TransactionFormEvent
     data class NoteChanged(val note: String) : TransactionFormEvent
     data object DateClicked : TransactionFormEvent
@@ -115,14 +116,29 @@ sealed interface TransactionFormEvent {
 }
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
-    is TransactionFormEvent.TypeSelected -> if (event.type == TransactionType.EXPENSE) {
-        copy(type = event.type, sheet = null)
-    } else {
-        // Pemasukan dan pindah dana tanpa kategori (FR-007); kantong isian otomatis dari bajet ikut dibuang.
-        copy(
-            type = event.type, sheet = null, category = null,
+    is TransactionFormEvent.TypeSelected -> when (event.type) {
+        TransactionType.EXPENSE -> copy(type = event.type, sheet = null)
+        TransactionType.INCOME -> {
+            // Pemasukan opsional memakai kategori Transfer (FR-007); kategori lain dan kantong otomatis bajet dibuang.
+            val keptCategory = category.takeIf { it == Category.TRANSFER }
+            copy(
+                type = event.type,
+                sheet = null,
+                category = keptCategory,
+                source = if (!isEditing && category != null && source == budgetSources[category]) null else source,
+            )
+        }
+        TransactionType.TRANSFER -> copy(
+            type = event.type,
+            sheet = null,
+            category = null,
             source = if (!isEditing && category != null && source == budgetSources[category]) null else source,
         )
+    }
+    TransactionFormEvent.IncomeTransferToggled -> if (type == TransactionType.INCOME) {
+        copy(category = if (category == Category.TRANSFER) null else Category.TRANSFER)
+    } else {
+        this
     }
     is TransactionFormEvent.CategorySelected -> copy(
         category = event.category,

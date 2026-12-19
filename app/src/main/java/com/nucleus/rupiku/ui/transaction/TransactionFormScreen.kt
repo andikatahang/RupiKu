@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -309,6 +310,7 @@ private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (Transac
 
 @Composable
 private fun IncomeBody(state: TransactionFormUiState, dateLabel: String, onEvent: (TransactionFormEvent) -> Unit) {
+    val isTransfer = state.category == Category.TRANSFER
     AmountDisplay(
         expression = state.amount,
         leading = {
@@ -320,6 +322,46 @@ private fun IncomeBody(state: TransactionFormUiState, dateLabel: String, onEvent
             )
         },
     )
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+    ) {
+        Text("Kategori", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
+        val chipInteraction = remember { MutableInteractionSource() }
+        Row(
+            Modifier
+                .tiltLiftCard(interactionSource = chipInteraction, selected = isTransfer, shape = CircleShape)
+                .clip(CircleShape)
+                .background(if (isTransfer) RupiKuColors.Ink else RupiKuColors.White)
+                .border(1.5.dp, if (isTransfer) RupiKuColors.Ink else RupiKuColors.TileBorder, CircleShape)
+                .clickable(
+                    interactionSource = chipInteraction,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onClickLabel = "Kategori Transfer",
+                    onClick = { onEvent(TransactionFormEvent.IncomeTransferToggled) },
+                )
+                .padding(horizontal = RupiKuTokens.Space.Md, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
+        ) {
+            CategoryIcon(Category.TRANSFER, size = 20.dp)
+            Text(
+                Category.TRANSFER.label,
+                style = RupiKuText.Label14.copy(fontWeight = if (isTransfer) FontWeight.Bold else FontWeight.Medium),
+                color = if (isTransfer) RupiKuColors.White else RupiKuColors.Ink,
+            )
+            if (isTransfer) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = RupiKuColors.White,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
     RupiKuTextField(
         value = state.note,
         onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
@@ -626,6 +668,19 @@ private fun EditTransactionPageBody(
                             }
 
                             TransactionType.INCOME -> {
+                                val isTransfer = state.category == Category.TRANSFER
+                                EditDetailRow(
+                                    label = "Kategori",
+                                    value = if (isTransfer) Category.TRANSFER.label else "Pemasukan umum",
+                                    placeholder = !isTransfer,
+                                    leading = if (isTransfer) {
+                                        { CategoryIcon(Category.TRANSFER, size = 22.dp) }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = { onEvent(TransactionFormEvent.IncomeTransferToggled) },
+                                )
+                                EditDetailDivider()
                                 EditDetailRow(
                                     label = "Masuk ke",
                                     value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",

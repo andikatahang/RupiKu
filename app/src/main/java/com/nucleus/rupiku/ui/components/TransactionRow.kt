@@ -28,8 +28,8 @@ fun TransactionRow(
 ) {
     val source = assets.labelOf(transaction.source)
     val title = when (transaction.type) {
-        TransactionType.EXPENSE -> transaction.category?.label ?: TransactionType.EXPENSE.label
-        else -> transaction.type.label
+        TransactionType.EXPENSE, TransactionType.INCOME -> transaction.category?.label ?: transaction.type.label
+        TransactionType.TRANSFER -> transaction.type.label
     }
     val place = when (transaction.type) {
         TransactionType.TRANSFER -> "$source → ${transaction.target?.let(assets::labelOf).orEmpty()}"
