@@ -95,7 +95,6 @@ fun NavController.navigateToTab(tab: BottomTab) {
 
 private val PillHeight = 62.dp
 private val DetachedFabSize = 58.dp
-private val DragHoverIndicatorColor = Color(0xFFE4E5E9)
 
 @Composable
 fun RupiKuBottomBar(
@@ -121,7 +120,7 @@ fun RupiKuBottomBar(
         label = "nav_indicator_scale",
     )
     val indicatorColor by animateColorAsState(
-        targetValue = if (isDragging) DragHoverIndicatorColor else RupiKuColors.Segment,
+        targetValue = if (isDragging) RupiKuColors.DragHover else RupiKuColors.Segment,
         animationSpec = tween(150),
         label = "nav_indicator_color",
     )
@@ -147,8 +146,8 @@ fun RupiKuBottomBar(
                 .shadow(
                     elevation = 14.dp,
                     shape = CircleShape,
-                    ambientColor = RupiKuColors.Ink.copy(alpha = 0.08f),
-                    spotColor = RupiKuColors.Ink.copy(alpha = 0.10f),
+                    ambientColor = RupiKuColors.InkStatic.copy(alpha = 0.08f),
+                    spotColor = RupiKuColors.InkStatic.copy(alpha = 0.10f),
                 )
                 .clip(CircleShape)
                 .background(RupiKuColors.White)
@@ -235,8 +234,8 @@ fun RupiKuBottomBar(
                         .shadow(
                             elevation = indicatorShadow,
                             shape = CircleShape,
-                            ambientColor = RupiKuColors.Ink.copy(alpha = 0.12f),
-                            spotColor = RupiKuColors.Ink.copy(alpha = 0.12f),
+                            ambientColor = RupiKuColors.InkStatic.copy(alpha = 0.12f),
+                            spotColor = RupiKuColors.InkStatic.copy(alpha = 0.12f),
                         )
                         .clip(CircleShape)
                         .background(indicatorColor)
@@ -275,8 +274,8 @@ fun RupiKuBottomBar(
                 .shadow(
                     elevation = 14.dp,
                     shape = CircleShape,
-                    ambientColor = RupiKuColors.Ink.copy(alpha = 0.22f),
-                    spotColor = RupiKuColors.Ink.copy(alpha = 0.22f),
+                    ambientColor = RupiKuColors.InkStatic.copy(alpha = 0.22f),
+                    spotColor = RupiKuColors.InkStatic.copy(alpha = 0.22f),
                 )
                 .clip(CircleShape)
                 .background(RupiKuColors.Ink)

@@ -165,7 +165,11 @@ fun SkeletonErrorMorph(
         label = "hero_border",
     )
     val heroBg by animateColorAsState(
-        targetValue = if (isError) Color(0xFFFFFDFD) else RupiKuColors.White,
+        targetValue = if (isError) {
+            if (RupiKuColors.isDark) RupiKuColors.ErrorTint else Color(0xFFFFFDFD)
+        } else {
+            RupiKuColors.White
+        },
         animationSpec = tween(durationMillis = 320),
         label = "hero_bg",
     )
@@ -447,9 +451,9 @@ private fun rememberShimmerBrush(): Brush {
     )
     return Brush.linearGradient(
         colors = listOf(
-            Color(0xFFEBEBE6),
-            Color(0xFFF7F7F4),
-            Color(0xFFEBEBE6),
+            RupiKuColors.SkeletonBase,
+            RupiKuColors.SkeletonHighlight,
+            RupiKuColors.SkeletonBase,
         ),
         start = Offset(translate, 0f),
         end = Offset(translate + 320f, 120f),

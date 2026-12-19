@@ -122,7 +122,7 @@ fun AppIntroScreen(
             Text(
                 text = "RupiKu",
                 style = RupiKuText.Display36.copy(fontSize = 42.sp, fontWeight = FontWeight.ExtraBold),
-                color = RupiKuColors.BlueDark,
+                color = RupiKuColors.BrandText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .graphicsLayer {
@@ -153,7 +153,7 @@ fun AppIntroScreen(
                     Text(
                         text = "RupiKu",
                         style = RupiKuText.Title24.copy(fontWeight = FontWeight.ExtraBold),
-                        color = RupiKuColors.BlueDark,
+                        color = RupiKuColors.BrandText,
                     )
                     Text(
                         text = "Catat keuanganmu tanpa ribet",
@@ -275,10 +275,10 @@ private fun IntroCardStack(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFF8FD3A8)))
-                    Text("RupiKu", style = RupiKuText.Small12.copy(fontSize = 10.sp), color = RupiKuColors.White)
+                    Text("RupiKu", style = RupiKuText.Small12.copy(fontSize = 10.sp), color = RupiKuColors.WhiteStatic)
                 }
             }
-            Text("Rp3.090.000", style = RupiKuText.Title18, color = RupiKuColors.White)
+            Text("Rp3.090.000", style = RupiKuText.Title18, color = RupiKuColors.WhiteStatic)
         }
     }
 }

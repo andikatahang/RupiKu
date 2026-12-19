@@ -589,9 +589,22 @@ fun PillButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val glass = style == PillStyle.Glass
-    val content = if (glass) RupiKuColors.BlueDark else RupiKuColors.Ink
-    val backgroundColor = if (glass) Color.White.copy(alpha = 0.46f) else RupiKuColors.Note
-    val borderColor = if (glass) Color.White.copy(alpha = 0.78f) else RupiKuColors.TileBorder
+    val isDark = RupiKuColors.isDark
+    val content = when {
+        glass && isDark -> RupiKuColors.WhiteStatic
+        glass -> RupiKuColors.BlueDark
+        else -> RupiKuColors.Ink
+    }
+    val backgroundColor = when {
+        glass && isDark -> Color.White.copy(alpha = 0.10f)
+        glass -> Color.White.copy(alpha = 0.46f)
+        else -> RupiKuColors.Note
+    }
+    val borderColor = when {
+        glass && isDark -> Color.White.copy(alpha = 0.22f)
+        glass -> Color.White.copy(alpha = 0.78f)
+        else -> RupiKuColors.TileBorder
+    }
     // Area sentuh minimal MinTouch (44 dp); pil visual tetap [height] dan berada di tengah.
     Box(
         modifier

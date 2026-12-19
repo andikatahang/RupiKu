@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -74,7 +75,7 @@ private val SnapFloatSpec = spring<Float>(dampingRatio = 0.84f, stiffness = Spri
 private enum class DeckDragPhase { IDLE, DRAGGING, SWEEPING_OUT, TUCKING_BACK }
 
 @Composable
-internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
+internal fun AssetSection(state: HomeUiState, hidden: Boolean, onEvent: (HomeEvent) -> Unit) {
     // Urutan penambahan aset menentukan warna siklik tetap:
     // aset 1 = Biru Gelap, aset 2 = Biru Muda, aset 3 = Kuning, aset 4 = Biru Gelap, dst.
     val ordered = state.assets
@@ -226,6 +227,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                         cardBg = assetCardColor(assetIndex),
                         front = isFront,
                         stacked = slot > 0,
+                        hidden = hidden,
                         modifier = Modifier
                             .fillMaxWidth()
                             .zIndex(cardZIndex)
@@ -276,19 +278,19 @@ internal fun AddAssetPill(onClick: () -> Unit) {
     )
 }
 
-private val AssetCardCycle = listOf(
-    RupiKuColors.BlueDark,  // Aset ke-1, 4, 7, ...
-    RupiKuColors.BlueLight, // Aset ke-2, 5, 8, ...
-    RupiKuColors.Yellow,    // Aset ke-3, 6, 9, ...
-)
-
-internal fun assetCardColor(index: Int): Color =
-    AssetCardCycle[((index % AssetCardCycle.size) + AssetCardCycle.size) % AssetCardCycle.size]
+internal fun assetCardColor(index: Int): Color {
+    val cycle = listOf(
+        RupiKuColors.AssetCardNavy,   // Aset ke-1, 4, 7, ...
+        RupiKuColors.AssetCardBlue,   // Aset ke-2, 5, 8, ...
+        RupiKuColors.AssetCardYellow, // Aset ke-3, 6, 9, ...
+    )
+    return cycle[((index % cycle.size) + cycle.size) % cycle.size]
+}
 
 internal fun AssetSource.cardColor(): Color = when (this) {
-    AssetSource.CASH -> RupiKuColors.Yellow
-    AssetSource.EWALLET -> RupiKuColors.BlueLight
-    AssetSource.BANK -> RupiKuColors.BlueDark
+    AssetSource.CASH -> RupiKuColors.AssetCardYellow
+    AssetSource.EWALLET -> RupiKuColors.AssetCardBlue
+    AssetSource.BANK -> RupiKuColors.AssetCardNavy
 }
 
 @Composable
@@ -297,17 +299,18 @@ private fun AssetCard(
     cardBg: Color,
     front: Boolean,
     stacked: Boolean,
+    hidden: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val isLightCard = cardBg == RupiKuColors.Yellow
+    val isLightCard = cardBg == RupiKuColors.AssetCardYellow
     val content = if (isLightCard) RupiKuColors.InkStatic else RupiKuColors.WhiteStatic
     val subAlpha by animateFloatAsState(
         targetValue = if (front) RupiKuTokens.Home.SubtitleAlphaFront else 0f,
         animationSpec = SnapFloatSpec,
         label = "asset_sub_alpha_${asset.id}",
     )
-    val chipBg = if (isLightCard) Color.Black.copy(alpha = 0.08f) else RupiKuColors.PocketChip
+    val chipBg = if (isLightCard) Color.Black.copy(alpha = 0.09f) else RupiKuColors.PocketChip
     val visiblePockets = asset.pockets.take(2)
     val interaction = remember(asset.id) { MutableInteractionSource() }
     Column(
@@ -317,6 +320,7 @@ private fun AssetCard(
             .then(if (stacked) Modifier.shadow(RupiKuTokens.Home.CardShadow, cardShape) else Modifier)
             .clip(cardShape)
             .background(cardBg)
+            .border(1.dp, RupiKuColors.AssetCardDarkBorder, cardShape)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(
                 start = RupiKuTokens.Space.Screen,
@@ -334,7 +338,12 @@ private fun AssetCard(
                     modifier = Modifier.padding(top = RupiKuTokens.Space.Xs),
                 )
             }
-            Text(asset.balance.toRupiah(), style = RupiKuText.Title16, color = content)
+            MorphingBalanceText(
+                amountText = asset.balance.toRupiah(),
+                hidden = hidden,
+                textStyle = RupiKuText.Title16,
+                color = content,
+            )
         }
         Spacer(Modifier.weight(1f))
         val pocketsAlpha by animateFloatAsState(
@@ -350,7 +359,7 @@ private fun AssetCard(
         ) {
             if (visiblePockets.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-                    visiblePockets.forEach { PocketChip(it.name, it.balance, content, chipBg, Modifier.weight(1f)) }
+                    visiblePockets.forEach { PocketChip(it.name, it.balance, hidden, content, chipBg, Modifier.weight(1f)) }
                     if (visiblePockets.size == 1) Spacer(Modifier.weight(1f))
                 }
             } else if (asset.unallocated == 0L) {
@@ -363,7 +372,12 @@ private fun AssetCard(
             if (asset.unallocated > 0) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Tak dialokasikan", style = RupiKuText.Caption13, color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
-                    Text(asset.unallocated.toRupiah(), style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold), color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
+                    MorphingBalanceText(
+                        amountText = asset.unallocated.toRupiah(),
+                        hidden = hidden,
+                        textStyle = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold),
+                        color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack),
+                    )
                 }
             }
         }
@@ -371,7 +385,7 @@ private fun AssetCard(
 }
 
 @Composable
-private fun PocketChip(name: String, balance: Long, content: Color, background: Color, modifier: Modifier) {
+private fun PocketChip(name: String, balance: Long, hidden: Boolean, content: Color, background: Color, modifier: Modifier) {
     Column(
         modifier
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
@@ -379,7 +393,12 @@ private fun PocketChip(name: String, balance: Long, content: Color, background: 
             .padding(horizontal = RupiKuTokens.Space.Md, vertical = RupiKuTokens.Space.Sm),
     ) {
         Text(name, style = RupiKuText.Small12, color = content.copy(alpha = RupiKuTokens.Home.PocketNameAlpha))
-        Text(balance.toRupiah(), style = RupiKuText.LabelStrong14, color = content)
+        MorphingBalanceText(
+            amountText = balance.toRupiah(),
+            hidden = hidden,
+            textStyle = RupiKuText.LabelStrong14,
+            color = content,
+        )
     }
 }
 

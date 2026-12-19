@@ -156,7 +156,7 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
 @Composable
 private fun PocketCard(pocket: PocketUi, note: String?, modifier: Modifier = Modifier) {
     val highlighted = note != null
-    val content = if (highlighted) RupiKuColors.White else RupiKuColors.Ink
+    val content = if (highlighted) RupiKuColors.WhiteStatic else RupiKuColors.Ink
     Column(
         modifier
             .fillMaxWidth()

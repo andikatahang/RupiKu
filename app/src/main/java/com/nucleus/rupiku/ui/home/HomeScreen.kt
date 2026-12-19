@@ -259,7 +259,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
                     if (state.isEmpty) {
                         EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
                     } else {
-                        AssetSection(state, onEvent)
+                        AssetSection(state = state, hidden = hidden, onEvent = onEvent)
                     }
                 }
             }

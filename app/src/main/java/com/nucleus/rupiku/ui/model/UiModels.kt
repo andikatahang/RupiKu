@@ -109,13 +109,21 @@ data class ReportUi(
     val changePercent: Double? get() = if (previousTotal == 0L) null else (total - previousTotal) * 100.0 / previousTotal
 }
 
+enum class StreakDayState { LIT, TODAY, MISSED_GRACE, GRACE_PENDING, OFF, FUTURE }
+
+data class StreakDayUi(val label: String, val state: StreakDayState)
+
 data class StreakUi(
     /** Angka streak aktif (0 = belum menyala / tersembunyi; mulai dari 1 pada hari ke-2 berturut-turut). */
     val days: Int,
     val earned: Set<Int> = emptySet(),
+    val bestDays: Int = days,
+    val inGraceDay: Boolean = false,
+    val recordedToday: Boolean = days >= 1,
+    val recentDays: List<StreakDayUi> = emptyList(),
 ) {
     /** Streak tampil sebagai apresiasi di Lainnya hanya ketika sudah menyala (hari ke-2 berturut-turut ke atas). */
-    val isLit: Boolean get() = days >= 1
+    val isLit: Boolean get() = days >= 1 || inGraceDay
 
     companion object {
         val MILESTONES = listOf(3, 7, 30)

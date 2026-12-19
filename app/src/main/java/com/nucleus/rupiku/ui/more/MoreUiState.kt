@@ -2,6 +2,7 @@ package com.nucleus.rupiku.ui.more
 
 import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.UserUi
+import com.nucleus.rupiku.ui.theme.AppThemeMode
 
 data class MoreUiState(
     val user: UserUi,
@@ -9,17 +10,20 @@ data class MoreUiState(
     val budgetNearAlert: Boolean = true,
     val budgetOverAlert: Boolean = true,
     val dailyReminder: Boolean = true,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val confirmDelete: Boolean = false,
     val confirmLogout: Boolean = false,
 )
 
 sealed interface MoreEvent {
+    data object StreakClicked : MoreEvent
     data object AssistantClicked : MoreEvent
     data object SubscriptionClicked : MoreEvent
     data object CategoryClicked : MoreEvent
     data class BudgetNearToggled(val on: Boolean) : MoreEvent
     data class BudgetOverToggled(val on: Boolean) : MoreEvent
     data class ReminderToggled(val on: Boolean) : MoreEvent
+    data class ThemeModeSelected(val mode: AppThemeMode) : MoreEvent
     data object ExportClicked : MoreEvent
     data object DeleteAllClicked : MoreEvent
     data object DeleteConfirmed : MoreEvent
@@ -34,10 +38,11 @@ fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
     is MoreEvent.BudgetNearToggled -> copy(budgetNearAlert = event.on)
     is MoreEvent.BudgetOverToggled -> copy(budgetOverAlert = event.on)
     is MoreEvent.ReminderToggled -> copy(dailyReminder = event.on)
+    is MoreEvent.ThemeModeSelected -> copy(themeMode = event.mode)
     MoreEvent.DeleteAllClicked -> copy(confirmDelete = true)
     MoreEvent.DeleteDismissed, MoreEvent.ExportFirstClicked -> copy(confirmDelete = false)
     MoreEvent.LogoutClicked -> copy(confirmLogout = true)
     MoreEvent.LogoutDismissed -> copy(confirmLogout = false)
-    MoreEvent.AssistantClicked, MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked,
+    MoreEvent.StreakClicked, MoreEvent.AssistantClicked, MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked,
     MoreEvent.ExportClicked, MoreEvent.DeleteConfirmed, MoreEvent.LogoutConfirmed -> this
 }

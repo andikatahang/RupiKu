@@ -3,6 +3,7 @@ package com.nucleus.rupiku.ui.more
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.ui.category.CategoryUiState
 import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.ui.theme.AppThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,6 +16,13 @@ class MoreReducerTest {
         assertFalse(state.reduce(MoreEvent.BudgetNearToggled(false)).budgetNearAlert)
         assertFalse(state.reduce(MoreEvent.BudgetOverToggled(false)).budgetOverAlert)
         assertFalse(state.reduce(MoreEvent.ReminderToggled(false)).dailyReminder)
+    }
+
+    @Test fun `theme mode defaults to system and updates`() {
+        assertEquals(AppThemeMode.SYSTEM, state.themeMode)
+        val dark = state.reduce(MoreEvent.ThemeModeSelected(AppThemeMode.DARK))
+        assertEquals(AppThemeMode.DARK, dark.themeMode)
+        assertEquals(AppThemeMode.LIGHT, dark.reduce(MoreEvent.ThemeModeSelected(AppThemeMode.LIGHT)).themeMode)
     }
 
     @Test fun `delete asks for confirmation`() {

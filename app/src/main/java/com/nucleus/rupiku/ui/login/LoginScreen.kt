@@ -238,7 +238,7 @@ private fun AssetCardStack() {
                 .introShared(SharedTransitionKeys.INTRO_CARD_NAVY)
                 .clip(shape)
                 .background(RupiKuColors.BlueDark)
-                .border(1.dp, RupiKuColors.White.copy(alpha = 0.16f), shape)
+                .border(1.dp, RupiKuColors.WhiteStatic.copy(alpha = 0.16f), shape)
                 .padding(RupiKuTokens.Space.Screen),
         ) {
             Row(
@@ -246,7 +246,7 @@ private fun AssetCardStack() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Total aset", style = RupiKuText.Caption13, color = RupiKuColors.White.copy(alpha = 0.72f))
+                Text("Total aset", style = RupiKuText.Caption13, color = RupiKuColors.WhiteStatic.copy(alpha = 0.72f))
                 Row(
                     Modifier
                         .clip(CircleShape)
@@ -256,11 +256,11 @@ private fun AssetCardStack() {
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xFF8FD3A8)))
-                    Text("3 sumber", style = RupiKuText.Small12, color = RupiKuColors.White)
+                    Text("3 sumber", style = RupiKuText.Small12, color = RupiKuColors.WhiteStatic)
                 }
             }
-            Text("Rp3.090.000", style = RupiKuText.Title24, color = RupiKuColors.White, modifier = Modifier.padding(top = RupiKuTokens.Space.Xs))
-            Text("BCA · GoPay · Dompet", style = RupiKuText.Small12, color = RupiKuColors.White.copy(alpha = 0.72f), modifier = Modifier.padding(top = RupiKuTokens.Space.Md))
+            Text("Rp3.090.000", style = RupiKuText.Title24, color = RupiKuColors.WhiteStatic, modifier = Modifier.padding(top = RupiKuTokens.Space.Xs))
+            Text("BCA · GoPay · Dompet", style = RupiKuText.Small12, color = RupiKuColors.WhiteStatic.copy(alpha = 0.72f), modifier = Modifier.padding(top = RupiKuTokens.Space.Md))
         }
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,11 +55,11 @@ object RupiKuFieldDefaults {
     val UnfocusedBorderWidth: Dp = 1.2.dp
     val FocusedBorderWidth: Dp = 1.6.dp
     val ErrorBorderWidth: Dp = 1.5.dp
-    val ContainerColor = RupiKuColors.White
-    val ErrorContainerColor = RupiKuColors.ErrorTint
-    val UnfocusedBorderColor = RupiKuColors.Disabled
-    val FocusedBorderColor = RupiKuColors.Ink
-    val ErrorBorderColor = RupiKuColors.Error
+    val ContainerColor: Color get() = RupiKuColors.White
+    val ErrorContainerColor: Color get() = RupiKuColors.ErrorTint
+    val UnfocusedBorderColor: Color get() = RupiKuColors.Disabled
+    val FocusedBorderColor: Color get() = RupiKuColors.Ink
+    val ErrorBorderColor: Color get() = RupiKuColors.Error
 }
 
 /** Modifier kontainer input bersama yang menangani warna latar, border, dan transisi fokus/error secara konsisten. */

@@ -11,7 +11,16 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -50,7 +62,9 @@ import com.nucleus.rupiku.ui.login.loginDestination
 import com.nucleus.rupiku.ui.more.categoryDestination
 import com.nucleus.rupiku.ui.more.moreDestination
 import com.nucleus.rupiku.ui.sample.SampleSessionStore
+import com.nucleus.rupiku.ui.streak.streakDetailDestination
 import com.nucleus.rupiku.ui.subscription.subscriptionDestination
+import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.transaction.transactionFormDestination
 
 @Composable
@@ -118,6 +132,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
                                 subscriptionDestination(navController)
                                 assistantDestination(navController)
                                 moreDestination(navController)
+                                streakDetailDestination(navController)
                                 categoryDestination(navController)
                             }
                         }
@@ -125,6 +140,32 @@ fun RupiKuNavHost(debugRoute: String? = null) {
                 }
             }
         }
+        // Gradient scrim adaptif di area system navigation bar agar tombol navigasi HP (3-button/gesture) tidak bertabrakan dengan konten.
+        if (!showingIntro && currentTab == null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.35f to RupiKuColors.White.copy(alpha = 0.78f),
+                                0.72f to RupiKuColors.White.copy(alpha = 0.96f),
+                                1.0f to RupiKuColors.White,
+                            ),
+                        ),
+                    ),
+            ) {
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 18.dp)
+                        .windowInsetsBottomHeight(WindowInsets.navigationBars),
+                )
+            }
+        }
+
         // Diletakkan di luar SharedTransitionLayout supaya overlay WhiteSheetPanel tidak menutupi nav bar saat pindah tab.
         AnimatedVisibility(
             visible = !showingIntro && currentTab != null,
@@ -133,15 +174,31 @@ fun RupiKuNavHost(debugRoute: String? = null) {
             modifier = Modifier.align(Alignment.BottomCenter),
             label = "bottom_bar_visibility",
         ) {
-            RupiKuBottomBar(
-                current = currentTab ?: lastTab,
-                onSelect = navController::navigateToTab,
-                onAdd = { navController.navigate(Routes.transactionForm()) },
-                onFabPositioned = { center, radius ->
-                    val next = FabMorphAnchor(centerInRoot = center, radiusPx = radius)
-                    if (fabAnchor != next) fabAnchor = next
-                },
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.32f to RupiKuColors.White.copy(alpha = 0.72f),
+                                0.68f to RupiKuColors.White.copy(alpha = 0.95f),
+                                1.0f to RupiKuColors.White,
+                            ),
+                        ),
+                    )
+                    .padding(top = 20.dp),
+            ) {
+                RupiKuBottomBar(
+                    current = currentTab ?: lastTab,
+                    onSelect = navController::navigateToTab,
+                    onAdd = { navController.navigate(Routes.transactionForm()) },
+                    onFabPositioned = { center, radius ->
+                        val next = FabMorphAnchor(centerInRoot = center, radiusPx = radius)
+                        if (fabAnchor != next) fabAnchor = next
+                    },
+                )
+            }
         }
     }
 

@@ -16,6 +16,7 @@ object Routes {
     const val SUBSCRIPTION = "subscription"
     const val ASSISTANT = "assistant"
     const val MORE = "more"
+    const val STREAK_DETAIL = "streak_detail"
     const val CATEGORY = "category"
 
     fun asset(id: Long) = "asset/$id"

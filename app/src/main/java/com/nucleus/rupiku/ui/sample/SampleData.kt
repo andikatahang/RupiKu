@@ -241,7 +241,7 @@ object SampleData {
         ),
     )
 
-    val streak = StreakUi(days = 7, earned = setOf(3, 7))
+    val streak = StreakUi(days = 7, earned = setOf(3, 7), bestDays = 14)
 
     val chat = listOf(
         ChatMessageUi(

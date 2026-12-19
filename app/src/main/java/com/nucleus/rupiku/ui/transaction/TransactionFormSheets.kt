@@ -339,7 +339,7 @@ private fun VoiceListeningBody(
                     .border(2.dp, Color.White.copy(alpha = 0.65f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Mic, contentDescription = null, tint = RupiKuColors.White, modifier = Modifier.size(34.dp))
+                Icon(Icons.Rounded.Mic, contentDescription = null, tint = RupiKuColors.WhiteStatic, modifier = Modifier.size(34.dp))
             }
         }
 

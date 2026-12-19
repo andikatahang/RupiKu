@@ -279,18 +279,19 @@ private fun GlassHeaderActionButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
+        val isDark = RupiKuColors.isDark
         Box(
             Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.45f))
-                .border(1.dp, Color.White.copy(alpha = 0.78f), CircleShape),
+                .background(Color.White.copy(alpha = if (isDark) 0.10f else 0.45f))
+                .border(1.dp, Color.White.copy(alpha = if (isDark) 0.22f else 0.78f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 icon,
                 contentDescription = contentDescription,
-                tint = RupiKuColors.BlueDark,
+                tint = if (isDark) RupiKuColors.WhiteStatic else RupiKuColors.BlueDark,
                 modifier = Modifier.size(20.dp),
             )
         }

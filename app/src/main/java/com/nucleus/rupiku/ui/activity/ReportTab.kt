@@ -735,7 +735,7 @@ private fun InteractiveReportDonut(
                     Text(
                         text = (active?.amount ?: data.total).toRupiah(),
                         style = RupiKuText.Title18.copy(fontWeight = FontWeight.Bold),
-                        color = active?.color ?: RupiKuColors.BlueDark,
+                        color = active?.color ?: RupiKuColors.BrandText,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         modifier = Modifier.padding(top = 2.dp),
@@ -778,8 +778,8 @@ private fun InteractiveReportDonut(
                         .shadow(
                             elevation = if (isActive) 8.dp else 3.dp,
                             shape = CircleShape,
-                            ambientColor = RupiKuColors.Ink.copy(alpha = 0.14f),
-                            spotColor = RupiKuColors.Ink.copy(alpha = 0.14f),
+                            ambientColor = RupiKuColors.InkStatic.copy(alpha = 0.14f),
+                            spotColor = RupiKuColors.InkStatic.copy(alpha = 0.14f),
                         )
                         .clip(CircleShape)
                         .background(RupiKuColors.White)

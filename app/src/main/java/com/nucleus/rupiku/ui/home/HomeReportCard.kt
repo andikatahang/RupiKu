@@ -580,7 +580,7 @@ private fun HomeInteractiveDonut(
                     amountText = selectedSlice?.amount?.toRupiah() ?: dataset.amountText,
                     hidden = hidden,
                     textStyle = RupiKuText.Title16.copy(fontWeight = FontWeight.ExtraBold),
-                    color = selectedSlice?.color ?: RupiKuColors.BlueDark,
+                    color = selectedSlice?.color ?: RupiKuColors.BrandText,
                 )
 
                 val eyeShape = RoundedCornerShape(8.dp)
@@ -636,8 +636,8 @@ private fun HomeInteractiveDonut(
                         .shadow(
                             elevation = if (isActive) 8.dp else 3.dp,
                             shape = CircleShape,
-                            ambientColor = RupiKuColors.Ink.copy(alpha = 0.14f),
-                            spotColor = RupiKuColors.Ink.copy(alpha = 0.14f),
+                            ambientColor = RupiKuColors.InkStatic.copy(alpha = 0.14f),
+                            spotColor = RupiKuColors.InkStatic.copy(alpha = 0.14f),
                         )
                         .clip(CircleShape)
                         .background(RupiKuColors.White)
@@ -666,7 +666,7 @@ private fun HomeInteractiveDonut(
                             Icon(
                                 imageVector = arc.slice.arrowIcon,
                                 contentDescription = null,
-                                tint = RupiKuColors.White,
+                                tint = RupiKuColors.WhiteStatic,
                                 modifier = Modifier.size(14.dp),
                             )
                         }

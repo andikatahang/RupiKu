@@ -188,7 +188,7 @@ private fun UserMessageBubble(message: ChatMessageUi) {
                 .background(RupiKuColors.BlueLight)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Text(message.text, style = RupiKuText.Body15, color = RupiKuColors.White)
+            Text(message.text, style = RupiKuText.Body15, color = RupiKuColors.WhiteStatic)
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -240,7 +240,7 @@ private fun AssistantMessageBubble(
                 )
                 .clip(AssistantBubbleShape)
                 .background(RupiKuColors.White)
-                .border(1.dp, RupiKuColors.BlueDark.copy(alpha = 0.05f), AssistantBubbleShape)
+                .border(1.dp, RupiKuColors.BrandText.copy(alpha = 0.05f), AssistantBubbleShape)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -438,7 +438,7 @@ private fun AssistantInputBar(
             Icon(
                 Icons.Rounded.ArrowUpward,
                 contentDescription = "Kirim",
-                tint = RupiKuColors.White,
+                tint = RupiKuColors.WhiteStatic,
                 modifier = Modifier.size(18.dp),
             )
         }

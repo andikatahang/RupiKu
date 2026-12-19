@@ -8,7 +8,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -48,14 +47,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nucleus.rupiku.R
 import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
@@ -70,6 +67,9 @@ import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.ui.streak.StreakFlameAnimation
+import com.nucleus.rupiku.ui.streak.StreakFlameTier
+import com.nucleus.rupiku.ui.theme.AppThemeMode
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
@@ -77,7 +77,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
 private val MoreCardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 
-/** Layar Lainnya: profil akun, navigasi fitur, pengaturan notifikasi, ekspor/hapus data, dan keluar (papan LainnyaF, HapusDataF). */
+/** Layar Lainnya: profil akun, navigasi fitur, pengaturan notifikasi, tampilan, ekspor/hapus data, dan keluar (papan LainnyaF, HapusDataF). */
 @Composable
 fun MoreScreen(
     state: MoreUiState,
@@ -86,7 +86,7 @@ fun MoreScreen(
 ) {
     HeaderSheetLayout(
         modifier = modifier,
-        header = { MoreHeader(state) },
+        header = { MoreHeader(state = state, onStreakClick = { onEvent(MoreEvent.StreakClicked) }) },
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
         Column(
@@ -150,7 +150,21 @@ fun MoreScreen(
                 )
             }
 
+            Text(
+                "TAMPILAN",
+                style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
+                color = RupiKuColors.Secondary,
+                modifier = Modifier.padding(start = RupiKuTokens.Space.Xs).semantics { heading() },
+            )
+
             MoreCardGroup(Modifier.fadeUpReveal(2)) {
+                ThemeModeRow(
+                    selected = state.themeMode,
+                    onSelect = { onEvent(MoreEvent.ThemeModeSelected(it)) },
+                )
+            }
+
+            MoreCardGroup(Modifier.fadeUpReveal(3)) {
                 ListRow(
                     title = "Ekspor data",
                     leading = { IconCircle(Icons.Rounded.Download) },
@@ -167,7 +181,7 @@ fun MoreScreen(
             OutlineButton(
                 text = "Keluar",
                 onClick = { onEvent(MoreEvent.LogoutClicked) },
-                modifier = Modifier.fadeUpReveal(3),
+                modifier = Modifier.fadeUpReveal(4),
                 leading = {
                     Icon(
                         Icons.AutoMirrored.Rounded.Logout,
@@ -191,7 +205,7 @@ fun MoreScreen(
 }
 
 @Composable
-private fun MoreHeader(state: MoreUiState) {
+private fun MoreHeader(state: MoreUiState, onStreakClick: () -> Unit) {
     Text(
         "Lainnya",
         style = RupiKuText.Title24,
@@ -224,43 +238,27 @@ private fun MoreHeader(state: MoreUiState) {
     }
     if (state.streak.isLit) {
         Spacer(Modifier.height(RupiKuTokens.Space.Lg))
-        MoreStreakStrip(streak = state.streak)
+        MoreStreakStrip(streak = state.streak, onClick = onStreakClick)
     }
 }
 
 /**
- * Living Flame Glass Pill (Opsi 1): strip apresiasi streak beranimasi di bawah profil akun (tanpa progress bar).
- * Hanya muncul saat streak menyala (mulai dari 1 pada hari ke-2 mencatat berturut-turut).
+ * Living Flame Glass Pill: strip apresiasi streak beranimasi di bawah profil akun.
+ * Menekan card ini membuka halaman detail streak.
  */
 @Composable
-private fun MoreStreakStrip(streak: StreakUi) {
+private fun MoreStreakStrip(streak: StreakUi, onClick: () -> Unit) {
+    val tier = StreakFlameTier.fromDays(streak.days)
     val appreciationText = when {
-        streak.days >= 30 -> "Hebat banget! Kebiasaan mencatatmu sudah jadi rutinitas."
-        streak.days >= 7 -> "Luar biasa! Disiplin mencatat keuanganmu makin mantap."
+        streak.inGraceDay -> "Hari toleransi aktif! Catat hari ini agar streak tetap menyala."
+        streak.days > 30 -> "Hebat banget! Kebiasaan mencatatmu sudah jadi rutinitas."
+        streak.days >= 8 -> "Luar biasa! Disiplin mencatat keuanganmu makin mantap."
         streak.days >= 3 -> "Konsisten mencatat! Teruskan kebiasaan baik ini ya."
         else -> "Awal yang bagus! Pertahankan kebiasaan mencatat setiap hari."
     }
     val stripShape = RoundedCornerShape(20.dp)
     val infinite = rememberInfiniteTransition(label = "streak_living_flame")
 
-    val flameScale by infinite.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.13f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "flame_scale",
-    )
-    val flameRotation by infinite.animateFloat(
-        initialValue = -3f,
-        targetValue = 3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "flame_rot",
-    )
     val glowScale by infinite.animateFloat(
         initialValue = 0.90f,
         targetValue = 1.24f,
@@ -289,11 +287,19 @@ private fun MoreStreakStrip(streak: StreakUi) {
         label = "shimmer_phase",
     )
 
+    val isDark = RupiKuColors.isDark
     val warmGlassBrush = Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(alpha = 0.72f),
-            Color(0xFFFFF4DA).copy(alpha = 0.68f),
-        ),
+        colors = if (isDark) {
+            listOf(
+                Color.White.copy(alpha = 0.08f),
+                tier.glowColor.copy(alpha = 0.18f),
+            )
+        } else {
+            listOf(
+                Color.White.copy(alpha = 0.78f),
+                tier.glowColor.copy(alpha = 0.16f),
+            )
+        },
     )
 
     Box(
@@ -301,7 +307,8 @@ private fun MoreStreakStrip(streak: StreakUi) {
             .fillMaxWidth()
             .clip(stripShape)
             .background(warmGlassBrush)
-            .border(1.2.dp, Color.White.copy(alpha = 0.92f), stripShape),
+            .border(1.2.dp, Color.White.copy(alpha = if (isDark) 0.16f else 0.92f), stripShape)
+            .squishyClickable(onClick = onClick),
     ) {
         // Kilau shimmer cahaya lembut melintas periodik
         Canvas(Modifier.matchParentSize()) {
@@ -312,7 +319,7 @@ private fun MoreStreakStrip(streak: StreakUi) {
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = 0.52f),
+                            Color.White.copy(alpha = if (isDark) 0.18f else 0.52f),
                             Color.Transparent,
                         ),
                         start = Offset(centerX - bandWidth, 0f),
@@ -329,7 +336,7 @@ private fun MoreStreakStrip(streak: StreakUi) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
         ) {
-            // Medali api dengan aura bernapas & ikon api bergoyang halus
+            // Medali api dengan aura bernapas & animasi api sesuai tier
             Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
@@ -342,8 +349,8 @@ private fun MoreStreakStrip(streak: StreakUi) {
                         .background(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    RupiKuColors.Yellow.copy(alpha = 0.78f),
-                                    Color(0xFFF27D16).copy(alpha = 0.24f),
+                                    tier.glowColor.copy(alpha = 0.75f),
+                                    tier.outerBase.copy(alpha = 0.22f),
                                     Color.Transparent,
                                 ),
                             ),
@@ -356,23 +363,19 @@ private fun MoreStreakStrip(streak: StreakUi) {
                         .shadow(
                             elevation = 4.dp,
                             shape = CircleShape,
-                            ambientColor = Color(0xFFF27D16).copy(alpha = 0.22f),
-                            spotColor = Color(0xFFF27D16).copy(alpha = 0.22f),
+                            ambientColor = tier.glowColor.copy(alpha = 0.28f),
+                            spotColor = tier.glowColor.copy(alpha = 0.28f),
                         )
                         .clip(CircleShape)
                         .background(RupiKuColors.White),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_streak),
-                        contentDescription = "Streak ${streak.days} hari",
-                        modifier = Modifier
-                            .size(24.dp)
-                            .graphicsLayer {
-                                scaleX = flameScale
-                                scaleY = flameScale
-                                rotationZ = flameRotation
-                            },
+                    StreakFlameAnimation(
+                        tier = tier,
+                        size = 30.dp,
+                        isGrace = streak.inGraceDay,
+                        showDecorations = false,
+                        contentDescriptionText = "Streak ${streak.days} hari",
                     )
                 }
             }
@@ -391,21 +394,23 @@ private fun MoreStreakStrip(streak: StreakUi) {
                         color = RupiKuColors.Ink,
                     )
                     Text(
-                        "Aktif",
+                        if (streak.inGraceDay) "Toleransi" else "Aktif",
                         style = RupiKuText.Small12.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                        color = Color(0xFF8A4B00),
+                        color = if (isDark) tier.pillTextDark else tier.pillTextLight,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(RupiKuColors.Yellow.copy(alpha = 0.35f))
+                            .background(if (isDark) tier.pillBgDark else tier.pillBgLight)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
                 Text(
                     appreciationText,
                     style = RupiKuText.Caption13,
-                    color = Color(0xFF4A4A46),
+                    color = if (isDark) Color(0xFFCFCFC8) else Color(0xFF4A4A46),
                 )
             }
+
+            Chevron()
         }
     }
 }
@@ -420,6 +425,51 @@ private fun MoreCardGroup(modifier: Modifier = Modifier, content: @Composable Co
             .padding(horizontal = RupiKuTokens.Space.Lg),
         content = content,
     )
+}
+
+@Composable
+private fun ThemeModeRow(selected: AppThemeMode, onSelect: (AppThemeMode) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = RupiKuTokens.Space.Md),
+        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+    ) {
+        Text(
+            text = "Tema aplikasi",
+            style = RupiKuText.Body15,
+            color = RupiKuColors.Ink,
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(RupiKuTokens.Radius.Md))
+                .background(RupiKuColors.Segment)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AppThemeMode.entries.forEach { mode ->
+                val active = mode == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
+                        .background(if (active) RupiKuColors.White else Color.Transparent)
+                        .squishyClickable(onClick = { onSelect(mode) })
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = mode.label,
+                        style = RupiKuText.Caption13.copy(
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        color = if (active) RupiKuColors.Ink else RupiKuColors.Secondary,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

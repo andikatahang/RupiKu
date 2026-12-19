@@ -147,7 +147,13 @@ fun RupiKuToggle(checked: Boolean, modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(if (checked) RupiKuColors.Ink else RupiKuColors.Disabled),
     ) {
-        Box(Modifier.offset(x = knob, y = 2.dp).size(24.dp).clip(CircleShape).background(RupiKuColors.White))
+        Box(
+            Modifier
+                .offset(x = knob, y = 2.dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(if (checked) RupiKuColors.White else RupiKuColors.ToggleKnobOff),
+        )
     }
 }
 

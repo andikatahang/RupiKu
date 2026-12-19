@@ -110,7 +110,7 @@ private fun SourceIcon(source: AssetSource) {
     IconCircle(
         source.icon,
         containerColor = source.cardColor(),
-        contentColor = if (source == AssetSource.CASH) RupiKuColors.Ink else RupiKuColors.White,
+        contentColor = if (source == AssetSource.CASH) RupiKuColors.InkStatic else RupiKuColors.WhiteStatic,
     )
 }
 

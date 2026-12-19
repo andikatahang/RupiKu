@@ -160,8 +160,8 @@ fun Modifier.tiltLiftCard(
         shadowElevation = with(density) { selectedElevation.toPx() } * (1f - p.coerceIn(0f, 1f))
         this.shape = shape
         clip = false
-        ambientShadowColor = RupiKuColors.Ink.copy(alpha = 0.22f)
-        spotShadowColor = RupiKuColors.Ink.copy(alpha = 0.26f)
+        ambientShadowColor = RupiKuColors.InkStatic.copy(alpha = 0.22f)
+        spotShadowColor = RupiKuColors.InkStatic.copy(alpha = 0.26f)
     }
 }
 
