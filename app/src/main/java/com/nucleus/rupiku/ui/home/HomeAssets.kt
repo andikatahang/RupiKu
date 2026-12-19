@@ -1,15 +1,12 @@
 package com.nucleus.rupiku.ui.home
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,9 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,12 +44,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nucleus.rupiku.domain.toRupiah
@@ -63,13 +61,17 @@ import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.sign
 
 private val DeckPeekStep = 44.dp
 private val AssetCardHeight = 168.dp
-private val SnapDpSpec = spring<Dp>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
-private val SnapFloatSpec = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+private val SnapDpSpec = spring<Dp>(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow)
+private val SnapFloatSpec = spring<Float>(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow)
+
+private enum class DeckDragPhase { IDLE, DRAGGING, SWEEPING_OUT, TUCKING_BACK }
 
 @Composable
 internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
@@ -91,14 +93,28 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
-    val dragX = remember { Animatable(0f) }
+    val animatedDragX = remember { Animatable(0f) }
+    var liveDragX by remember { mutableFloatStateOf(0f) }
+    var dragPhase by remember { mutableStateOf(DeckDragPhase.IDLE) }
     var activeDragCardId by remember { mutableStateOf<Long?>(null) }
-    val snapThresholdPx = with(density) { 56.dp.toPx() }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
+
+    val latestFrontId by rememberUpdatedState(frontId)
+    val latestFrontIndex by rememberUpdatedState(frontIndex)
+    val latestOrderedIds by rememberUpdatedState(orderedIds)
+
+    val maxDragPx = with(density) { 240.dp.toPx() }
+    val snapThresholdPx = with(density) { 52.dp.toPx() }
+    val flickVelocityPx = with(density) { 420.dp.toPx() }
+    val sweepOutMinPx = with(density) { 148.dp.toPx() }
+    val sweepOutExtraPx = with(density) { 28.dp.toPx() }
+    val rotationDivisorPx = with(density) { 18.dp.toPx() }
 
     fun selectFront(targetIndex: Int) {
-        if (count <= 1) return
-        val safeIdx = ((targetIndex % count) + count) % count
-        frontId = orderedIds[safeIdx]
+        val ids = latestOrderedIds
+        if (ids.size <= 1) return
+        val safeIdx = ((targetIndex % ids.size) + ids.size) % ids.size
+        frontId = ids[safeIdx]
     }
 
     val deckHeight = DeckPeekStep * lastSlot + AssetCardHeight
@@ -113,34 +129,65 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                 .height(deckHeight)
                 .then(
                     if (count > 1) {
-                        Modifier.pointerInput(count, frontId) {
+                        Modifier.pointerInput(count) {
+                            val velocityTracker = VelocityTracker()
                             detectHorizontalDragGestures(
                                 onDragStart = {
-                                    activeDragCardId = frontId
+                                    settleJob?.cancel()
+                                    velocityTracker.resetTracking()
+                                    liveDragX = 0f
+                                    activeDragCardId = latestFrontId
+                                    dragPhase = DeckDragPhase.DRAGGING
+                                },
+                                onHorizontalDrag = { change, dragAmount ->
+                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                    // Sinkron 1:1 tanpa membuat coroutine tiap piksel sehingga tidak patah-patah.
+                                    liveDragX = (liveDragX + dragAmount).coerceIn(-maxDragPx, maxDragPx)
                                 },
                                 onDragEnd = {
-                                    scope.launch {
-                                        val current = dragX.value
-                                        if (abs(current) >= snapThresholdPx) {
+                                    val startX = liveDragX
+                                    val velocityX = velocityTracker.calculateVelocity().x
+                                    val shouldAdvance = abs(startX) >= snapThresholdPx || abs(velocityX) >= flickVelocityPx
+                                    val dir = when {
+                                        startX != 0f -> sign(startX)
+                                        velocityX != 0f -> sign(velocityX)
+                                        else -> -1f
+                                    }
+                                    settleJob?.cancel()
+                                    settleJob = scope.launch {
+                                        animatedDragX.snapTo(startX)
+                                        if (shouldAdvance) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            // Geser kiri maupun geser kanan sama-sama menyingkirkan kartu terdepan
-                                            // ke paling belakang dan memajukan kartu tepat di belakangnya ke depan.
-                                            selectFront(frontIndex + 1)
+                                            // Fase 1: ayunkan kartu terdepan sedikit lebih keluar sambil tetap di lapisan atas
+                                            dragPhase = DeckDragPhase.SWEEPING_OUT
+                                            val peakX = dir * maxOf(abs(startX) + sweepOutExtraPx, sweepOutMinPx)
+                                            animatedDragX.animateTo(
+                                                targetValue = peakX,
+                                                animationSpec = tween(durationMillis = 95, easing = FastOutLinearInEasing),
+                                            )
+                                            // Fase 2: turunkan ke paling belakang lalu meluncur mulus kembali ke x = 0
+                                            selectFront(latestFrontIndex + 1)
+                                            dragPhase = DeckDragPhase.TUCKING_BACK
+                                            animatedDragX.animateTo(0f, SnapFloatSpec)
+                                        } else {
+                                            dragPhase = DeckDragPhase.TUCKING_BACK
+                                            animatedDragX.animateTo(0f, SnapFloatSpec)
                                         }
-                                        dragX.animateTo(0f, SnapFloatSpec)
+                                        liveDragX = 0f
+                                        dragPhase = DeckDragPhase.IDLE
                                         activeDragCardId = null
                                     }
                                 },
                                 onDragCancel = {
-                                    scope.launch {
-                                        dragX.animateTo(0f, SnapFloatSpec)
+                                    val startX = liveDragX
+                                    settleJob?.cancel()
+                                    settleJob = scope.launch {
+                                        animatedDragX.snapTo(startX)
+                                        dragPhase = DeckDragPhase.TUCKING_BACK
+                                        animatedDragX.animateTo(0f, SnapFloatSpec)
+                                        liveDragX = 0f
+                                        dragPhase = DeckDragPhase.IDLE
                                         activeDragCardId = null
-                                    }
-                                },
-                                onHorizontalDrag = { _, dragAmount ->
-                                    scope.launch {
-                                        if (activeDragCardId == null) activeDragCardId = frontId
-                                        dragX.snapTo((dragX.value + dragAmount).coerceIn(-220f, 220f))
                                     }
                                 },
                             )
@@ -156,7 +203,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                     val slot = lastSlot - distanceAhead
                     val isFront = slot == lastSlot
                     val depthFromFront = distanceAhead
-                    val isBeingDraggedOrTucked = activeDragCardId == asset.id
+                    val isActiveCard = activeDragCardId == asset.id
 
                     val offsetY by animateDpAsState(
                         targetValue = DeckPeekStep * slot,
@@ -168,6 +215,11 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                         animationSpec = SnapFloatSpec,
                         label = "card_scale_${asset.id}",
                     )
+                    val cardZIndex = when {
+                        isActiveCard && (dragPhase == DeckDragPhase.DRAGGING || dragPhase == DeckDragPhase.SWEEPING_OUT) ->
+                            (lastSlot + 1).toFloat()
+                        else -> slot.toFloat()
+                    }
 
                     AssetCard(
                         asset = asset,
@@ -176,14 +228,15 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                         stacked = slot > 0,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .zIndex(slot.toFloat())
-                            .offset { IntOffset(0, offsetY.roundToPx()) }
+                            .zIndex(cardZIndex)
                             .graphicsLayer {
+                                translationY = offsetY.toPx()
                                 scaleX = scale
                                 scaleY = scale
-                                if (isBeingDraggedOrTucked) {
-                                    translationX = dragX.value
-                                    rotationZ = dragX.value / 42f
+                                if (isActiveCard) {
+                                    val currentX = if (dragPhase == DeckDragPhase.DRAGGING) liveDragX else animatedDragX.value
+                                    translationX = currentX
+                                    rotationZ = (currentX / rotationDivisorPx).coerceIn(-12f, 12f)
                                 }
                             },
                         onClick = {
@@ -284,29 +337,33 @@ private fun AssetCard(
             Text(asset.balance.toRupiah(), style = RupiKuText.Title16, color = content)
         }
         Spacer(Modifier.weight(1f))
-        AnimatedVisibility(
-            visible = front,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+        val pocketsAlpha by animateFloatAsState(
+            targetValue = if (front) 1f else 0f,
+            animationSpec = tween(durationMillis = 180),
+            label = "asset_pockets_alpha_${asset.id}",
+        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer { alpha = pocketsAlpha },
+            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
         ) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
-                if (visiblePockets.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-                        visiblePockets.forEach { PocketChip(it.name, it.balance, content, chipBg, Modifier.weight(1f)) }
-                        if (visiblePockets.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                } else if (asset.unallocated == 0L) {
-                    Text(
-                        "Belum ada kantong",
-                        style = RupiKuText.Caption13,
-                        color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack),
-                    )
+            if (visiblePockets.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
+                    visiblePockets.forEach { PocketChip(it.name, it.balance, content, chipBg, Modifier.weight(1f)) }
+                    if (visiblePockets.size == 1) Spacer(Modifier.weight(1f))
                 }
-                if (asset.unallocated > 0) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Tak dialokasikan", style = RupiKuText.Caption13, color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
-                        Text(asset.unallocated.toRupiah(), style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold), color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
-                    }
+            } else if (asset.unallocated == 0L) {
+                Text(
+                    "Belum ada kantong",
+                    style = RupiKuText.Caption13,
+                    color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack),
+                )
+            }
+            if (asset.unallocated > 0) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Tak dialokasikan", style = RupiKuText.Caption13, color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
+                    Text(asset.unallocated.toRupiah(), style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold), color = content.copy(alpha = RupiKuTokens.Home.SubtitleAlphaBack))
                 }
             }
         }
