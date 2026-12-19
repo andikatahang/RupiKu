@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -80,42 +79,26 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
     if (ordered.isEmpty()) return
 
     val orderedIds = remember(ordered) { ordered.map { it.id } }
-    // Urutan tumpukan visual dari paling belakang (slot 0) ke paling depan (slot terakhir).
-    var stackOrder by remember { mutableStateOf(orderedIds.reversed()) }
-
-    LaunchedEffect(orderedIds) {
-        val kept = stackOrder.filter { it in orderedIds }
-        val added = orderedIds.filterNot { it in kept }
-        val synced = if (kept.isEmpty()) orderedIds.reversed() else added + kept
-        if (synced != stackOrder) {
-            stackOrder = synced
-        }
-    }
-
-    val effectiveOrder = remember(stackOrder, orderedIds) {
-        val kept = stackOrder.filter { it in orderedIds }
-        val added = orderedIds.filterNot { it in kept }
-        if (kept.isEmpty()) orderedIds.reversed() else added + kept
-    }
-    val frontId = effectiveOrder.last()
-    val frontIndex = ordered.indexOfFirst { it.id == frontId }.takeIf { it >= 0 } ?: 0
     val count = ordered.size
     val lastSlot = count - 1
+    var frontId by remember { mutableStateOf(orderedIds.first()) }
+    if (frontId !in orderedIds) {
+        frontId = orderedIds.first()
+    }
+    val frontIndex = orderedIds.indexOf(frontId).coerceAtLeast(0)
+
+    // Invarian siklik: front selalu di slot terakhir, kartu berikutnya tepat di belakangnya (lastSlot - 1), dst.
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val dragX = remember { Animatable(0f) }
+    var activeDragCardId by remember { mutableStateOf<Long?>(null) }
     val snapThresholdPx = with(density) { 56.dp.toPx() }
 
-    // Selalu memindahkan kartu paling depan ke paling belakang (slot 0) dan menaikkan kartu target ke paling depan.
-    fun bringToFront(targetIndex: Int) {
+    fun selectFront(targetIndex: Int) {
         if (count <= 1) return
         val safeIdx = ((targetIndex % count) + count) % count
-        val targetId = ordered[safeIdx].id
-        val currentFrontId = effectiveOrder.last()
-        if (targetId == currentFrontId) return
-        val middle = effectiveOrder.filter { it != currentFrontId && it != targetId }
-        stackOrder = listOf(currentFrontId) + middle + listOf(targetId)
+        frontId = orderedIds[safeIdx]
     }
 
     val deckHeight = DeckPeekStep * lastSlot + AssetCardHeight
@@ -130,26 +113,33 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                 .height(deckHeight)
                 .then(
                     if (count > 1) {
-                        Modifier.pointerInput(count, frontIndex, effectiveOrder) {
+                        Modifier.pointerInput(count, frontId) {
                             detectHorizontalDragGestures(
+                                onDragStart = {
+                                    activeDragCardId = frontId
+                                },
                                 onDragEnd = {
                                     scope.launch {
                                         val current = dragX.value
                                         if (abs(current) >= snapThresholdPx) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            // Geser kiri -> berikutnya (0 -> 1 -> 2), geser kanan -> sebelumnya (2 -> 1 -> 0);
-                                            // di kedua arah, kartu paling depan selalu pindah rapi ke paling belakang.
-                                            val delta = if (current < 0f) 1 else -1
-                                            bringToFront(frontIndex + delta)
+                                            // Geser kiri maupun geser kanan sama-sama menyingkirkan kartu terdepan
+                                            // ke paling belakang dan memajukan kartu tepat di belakangnya ke depan.
+                                            selectFront(frontIndex + 1)
                                         }
                                         dragX.animateTo(0f, SnapFloatSpec)
+                                        activeDragCardId = null
                                     }
                                 },
                                 onDragCancel = {
-                                    scope.launch { dragX.animateTo(0f, SnapFloatSpec) }
+                                    scope.launch {
+                                        dragX.animateTo(0f, SnapFloatSpec)
+                                        activeDragCardId = null
+                                    }
                                 },
                                 onHorizontalDrag = { _, dragAmount ->
                                     scope.launch {
+                                        if (activeDragCardId == null) activeDragCardId = frontId
                                         dragX.snapTo((dragX.value + dragAmount).coerceIn(-220f, 220f))
                                     }
                                 },
@@ -162,9 +152,11 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
         ) {
             ordered.forEachIndexed { assetIndex, asset ->
                 key(asset.id) {
-                    val slot = effectiveOrder.indexOf(asset.id).coerceAtLeast(0)
+                    val distanceAhead = (assetIndex - frontIndex + count) % count
+                    val slot = lastSlot - distanceAhead
                     val isFront = slot == lastSlot
-                    val depthFromFront = lastSlot - slot
+                    val depthFromFront = distanceAhead
+                    val isBeingDraggedOrTucked = activeDragCardId == asset.id
 
                     val offsetY by animateDpAsState(
                         targetValue = DeckPeekStep * slot,
@@ -189,7 +181,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                             .graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
-                                if (isFront) {
+                                if (isBeingDraggedOrTucked) {
                                     translationX = dragX.value
                                     rotationZ = dragX.value / 42f
                                 }
@@ -199,7 +191,7 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
                                 onEvent(HomeEvent.AssetClicked(asset.id))
                             } else {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                bringToFront(assetIndex)
+                                selectFront(assetIndex)
                             }
                         },
                     )
@@ -211,10 +203,10 @@ internal fun AssetSection(state: HomeUiState, onEvent: (HomeEvent) -> Unit) {
             MorphDotIndicator(
                 count = count,
                 selectedIndex = frontIndex,
-                onSelect = { bringToFront(it) },
+                onSelect = { selectFront(it) },
                 showArrows = true,
-                onPrev = { bringToFront(frontIndex - 1) },
-                onNext = { bringToFront(frontIndex + 1) },
+                onPrev = { selectFront(frontIndex - 1) },
+                onNext = { selectFront(frontIndex + 1) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -256,7 +248,7 @@ private fun AssetCard(
     onClick: () -> Unit,
 ) {
     val isLightCard = cardBg == RupiKuColors.Yellow
-    val content = if (isLightCard) RupiKuColors.Ink else RupiKuColors.White
+    val content = if (isLightCard) RupiKuColors.InkStatic else RupiKuColors.WhiteStatic
     val subAlpha by animateFloatAsState(
         targetValue = if (front) RupiKuTokens.Home.SubtitleAlphaFront else 0f,
         animationSpec = SnapFloatSpec,
