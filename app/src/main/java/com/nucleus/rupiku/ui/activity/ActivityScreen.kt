@@ -75,6 +75,7 @@ import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.components.tiltLiftIcon
 import com.nucleus.rupiku.ui.model.fundSourceOptions
+import com.nucleus.rupiku.domain.sortedByOrder
 import com.nucleus.rupiku.ui.sample.SampleCategoryStore
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -352,7 +353,7 @@ private fun FilterHistorySheet(state: ActivityUiState, draft: HistoryFilter, onE
 
         FieldLabel("Kategori")
         CategoryTileGrid(
-            categories = Category.entries + SampleCategoryStore.items,
+            categories = Category.orderable(SampleCategoryStore.items).sortedByOrder(SampleCategoryStore.order),
             onSelect = { onEvent(ActivityEvent.FilterCategoryToggled(it)) },
             isSelected = { it in draft.categories },
         )

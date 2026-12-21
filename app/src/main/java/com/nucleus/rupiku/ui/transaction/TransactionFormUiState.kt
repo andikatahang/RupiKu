@@ -27,6 +27,8 @@ data class TransactionFormUiState(
     val category: Category? = null,
     /** Kategori kustom buatan pengguna (DECISIONS §8). */
     val customCategories: List<Category> = emptyList(),
+    /** Urutan kategori dari halaman Kategori (kunci), kosong = urutan bawaan. */
+    val categoryOrder: List<String> = emptyList(),
     val newCategoryName: String = "",
     val newCategoryIcon: Category? = null,
     val amount: KeypadExpression = KeypadExpression(),
@@ -47,7 +49,7 @@ data class TransactionFormUiState(
     val isEditing: Boolean get() = editingId != null
 
     /** Kategori yang tampil di grid untuk jenis transaksi saat ini, termasuk kategori kustom. */
-    val categoryChoices: List<Category> get() = Category.forType(type, customCategories)
+    val categoryChoices: List<Category> get() = Category.forType(type, customCategories, categoryOrder)
 
     val canCreateCategory: Boolean
         get() = newCategoryIcon != null && Category.validateCustomName(newCategoryName, categoryChoices) == null

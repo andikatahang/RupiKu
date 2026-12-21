@@ -14,6 +14,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
@@ -63,7 +65,7 @@ fun CategoryTileGrid(
     onSelect: (Category) -> Unit,
     modifier: Modifier = Modifier,
     // shortcut: membaca store sampel Fase 1; ganti dengan data dari ViewModel di Fase 4.
-    categories: List<Category> = Category.forType(TransactionType.EXPENSE, SampleCategoryStore.items),
+    categories: List<Category> = Category.forType(TransactionType.EXPENSE, SampleCategoryStore.items, SampleCategoryStore.order),
     isSelected: (Category) -> Boolean = { false },
     isMarked: (Category) -> Boolean = { false },
     onAddNew: (() -> Unit)? = null,
@@ -94,13 +96,20 @@ fun CategoryTileGrid(
     }
 }
 
+/**
+ * Kartu kategori bersama. Tanpa [onClick] kartu tidak bisa dipilih (dipakai grid geser di halaman Kategori);
+ * [subtitle] dan [badge] menambah info kecil di bawah label dan di pojok kanan atas.
+ */
 @Composable
-private fun CategoryTile(
+internal fun CategoryTile(
     category: Category,
-    selected: Boolean,
-    marked: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    selected: Boolean = false,
+    marked: Boolean = false,
+    subtitle: String? = null,
+    aspectRatio: Float = 1f,
+    badge: (@Composable BoxScope.() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Md)
     val interactionSource = remember { MutableInteractionSource() }
@@ -121,17 +130,23 @@ private fun CategoryTile(
     )
     Box(
         modifier
-            .aspectRatio(1f)
+            .aspectRatio(aspectRatio)
             .tiltLiftCard(interactionSource = interactionSource, selected = selected, shape = shape)
             .clip(shape)
             .background(fill)
             .border(1.5.dp, borderColor, shape)
-            .selectable(
-                selected = selected,
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
+            .then(
+                if (onClick == null) {
+                    Modifier
+                } else {
+                    Modifier.selectable(
+                        selected = selected,
+                        interactionSource = interactionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                },
             )
             .semantics { if (marked) stateDescription = "Sudah ada bajet" },
     ) {
@@ -152,7 +167,11 @@ private fun CategoryTile(
                 textAlign = TextAlign.Center,
                 maxLines = 2,
             )
+            if (subtitle != null) {
+                Text(subtitle, style = RupiKuText.Small12.copy(fontSize = 10.sp), color = RupiKuColors.Secondary, maxLines = 1)
+            }
         }
+        badge?.invoke(this)
         if (marked && !selected) {
             Icon(
                 Icons.Rounded.Check,

@@ -6,7 +6,7 @@
 
 Aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kantong, bajet per kategori yang bisa dibagi per hari, dan chatbot AI untuk konsultasi pembelian.
 
-| Version | v2.13 \- Draft |
+| Version | v2.14 \- Draft |
 | :---- | :---- |
 | **Date** | 21 Desember 2026 |
 | **Team** | Nucleus |
@@ -310,7 +310,7 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 | `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah (pilih kategori halaman penuh dengan transisi shared white panel) |
 | `assistant` | Tanya RupiKu | Chat gelembung RupiKu Blue (input teks + tombol kirim), kartu simulasi, sisa kuota |
 | `more` | Lainnya | Profil + **Glass Streak Strip** apresiasi (tanpa progress bar, muncul saat streak menyala mulai hari ke-2 dengan angka `1`), Langganan, Kategori, pengaturan notifikasi (pengingat jaga streak 19.00), Ekspor data, Hapus semua data (bottom sheet), Keluar (konfirmasi bottom sheet) |
-| `category` | Kategori | Kategori pengeluaran (bawaan dan kustom) dan pengeluaran bulan ini, tanpa tambah, ubah, atau hapus |
+| `category` | Kategori | Grid gabungan semua kategori (bawaan dan kustom) dengan nominal bulan ini; tahan lalu geser kartu untuk mengatur urutan Pilih kategori, Lainnya terkunci di akhir |
 
 Navigasi bawah memakai gaya **Split Pill +**: kapsul putih kiri berisi 4 tab (`Beranda`, `Aktivitas`, `Budget`, `Lainnya`) dengan indikator geser kontinu (bisa di-drag) + tombol `+` bulat hitam terpisah di kanan bawah (membuka `transaction_form` dengan transisi Radial Bloom).
 
@@ -428,4 +428,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.11 | 17 Des 2026 | Team | Pindahkan Streak ke header **Lainnya** sebagai Glass Streak Strip (`MoreViewModel`, FR-023); tambah pop-up konfirmasi Logout (FR-022); seragamkan seluruh dialog/pop-up menjadi bottom sheet solid Ease-In/Ease-Out (`StepBottomSheet`); dokumentasikan alur `AppIntroScreen` berbasis sesi, navigasi Split Pill + dengan Radial Bloom, serta kontrak async tombol simpan morph loading → ceklis hijau untuk Fase 4 |
 | v2.12 | 19 Des 2026 | Team | Tambah kategori tetap **Transfer** (17 kategori pengeluaran, terurut dari paling sering digunakan dengan Lainnya terakhir) serta 6 kategori tetap **Pemasukan** (Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya) dengan alur catat pemasukan bertahap yang sama seperti pengeluaran (FR-007, FR-012, DECISIONS §8–§9) |
 | v2.13 | 21 Des 2026 | Team | Kategori kustom: pengguna menambah kategori dari kartu **+ Baru** di Catat transaksi (nama ≤ 20 karakter + gambar dari ikon kategori bawaan), tampil sebelum Lainnya di semua pilihan kategori (FR-012); ikon 3D di grid kategori diperbesar dari 28 ke 36 |
+| v2.14 | 21 Des 2026 | Team | Halaman Kategori menjadi grid gabungan pengeluaran & pemasukan yang bisa diatur urutannya dengan tahan-geser; urutan dipakai di semua Pilih kategori (FR-012) |
 

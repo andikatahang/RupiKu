@@ -84,7 +84,12 @@ Kategori bawaan **tetap** dan tidak bisa diubah atau dihapus pengguna:
   - Kategori kustom hanya berlaku untuk jenis tempat ia dibuat (pengeluaran atau pemasukan) dan tampil **sebelum** Lainnya / Pemasukan Lainnya di semua pilihan kategori jenis itu: Catat transaksi, bajet, langganan, filter riwayat, dan halaman Kategori.
   - Kategori kustom belum bisa diubah atau dihapus.
   - Penyimpanan: Fase 1 di memori (`SampleCategoryStore`); mulai Fase 2 di tabel Room `custom_categories` (spec §4.1).
-- Route `category` tetap ada karena termasuk daftar route PAB, tetapi isinya hanya daftar kategori pengeluaran (bawaan dan kustom) beserta pengeluaran bulan ini, tanpa tombol tambah, ubah, atau hapus.
+- Route `category` (Lainnya › Kategori) berisi **satu grid gabungan** semua kategori pengeluaran dan pemasukan (bawaan dan kustom, Transfer sekali saja) dengan nominal bulan ini di setiap kartu, tanpa tombol tambah, ubah, atau hapus (diputuskan 21 Des 2026):
+  - Pengguna **menahan lalu menggeser** kartu untuk mengatur urutan. Urutan langsung tersimpan (tanpa tombol Simpan) dan dipakai oleh semua pilihan kategori: Catat transaksi (pengeluaran dan pemasukan memakai urutan yang sama), bajet, langganan, dan filter riwayat.
+  - **Lainnya** dan **Pemasukan Lainnya** terkunci di posisi terakhir dan tidak bisa digeser. Kategori kustom baru muncul setelah kategori yang sudah diurutkan, sebelum Lainnya.
+  - Tombol **Kembalikan urutan awal** mengembalikan urutan bawaan setiap grid.
+  - Pembaca layar mendapat aksi "Pindah ke kiri/kanan" sebagai pengganti geser.
+  - Penyimpanan: Fase 1 di memori (`SampleCategoryStore.order`); mulai Fase 2 di DataStore (`UserPreferencesRepository`, kunci `category_order`).
 - Pilihan kategori ditampilkan sebagai kartu persegi dalam grid **4 kolom** (ikon 3D 36), dengan Lainnya / Pemasukan Lainnya di posisi terakhir dan kartu **+ Baru** (garis putus-putus) setelahnya khusus di `Catat transaksi`. Grid bisa di-scroll bersama halamannya.
 
 ## 9. Alur catat pengeluaran dan pemasukan

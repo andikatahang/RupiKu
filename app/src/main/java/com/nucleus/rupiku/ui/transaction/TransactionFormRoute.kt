@@ -46,6 +46,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     assets = SampleAssetStore.assets.toList(),
                     budgetSources = budgetSources,
                     customCategories = SampleCategoryStore.items.toList(),
+                    categoryOrder = SampleCategoryStore.order.toList(),
                 )
                 SampleData.transactions.firstOrNull { it.id == id }?.let { tx ->
                     base.copy(

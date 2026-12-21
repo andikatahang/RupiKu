@@ -235,4 +235,11 @@ class TransactionFormReducerTest {
         assertEquals(created, s.reduce(TransactionFormEvent.TypeSelected(TransactionType.EXPENSE)).category)
         assertNull(s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)).category)
     }
+
+    @Test fun `category grid follows the order from the Kategori page`() {
+        val s = base.copy(categoryOrder = listOf("sewa", "gaji"))
+        assertEquals(Category.SEWA, s.categoryChoices.first())
+        assertEquals(Category.LAINNYA, s.categoryChoices.last())
+        assertEquals(Category.GAJI, s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)).categoryChoices.first())
+    }
 }

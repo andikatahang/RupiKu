@@ -1,5 +1,9 @@
 package com.nucleus.rupiku.ui.more
 
+import com.nucleus.rupiku.ui.category.reduce
+import com.nucleus.rupiku.ui.category.CategoryEvent
+import com.nucleus.rupiku.domain.sortedByOrder
+import com.nucleus.rupiku.domain.Category
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -51,7 +55,25 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
 fun NavGraphBuilder.categoryDestination(navController: NavController) {
     composable(Routes.CATEGORY) {
         ProvideAnimatedVisibilityScope(this) {
-            CategoryScreen(CategoryUiState(SampleData.categoryUsage, SampleCategoryStore.items.toList()), onBack = { navController.popBackStack() })
+            val (state, dispatch) = rememberSampleState(
+                {
+                    CategoryUiState(
+                        items = Category.orderable(SampleCategoryStore.items.toList()).sortedByOrder(SampleCategoryStore.order.toList()),
+                        usage = SampleData.categoryUsage.associate { it.category.key to it.amount },
+                    )
+                },
+                CategoryUiState::reduce,
+            )
+            CategoryScreen(
+                state = state,
+                onEvent = { event ->
+                    // Urutan langsung disimpan; reset mengosongkan urutan agar tiap grid kembali ke urutan bawaannya.
+                    val next = state.reduce(event)
+                    SampleCategoryStore.saveOrder(if (event == CategoryEvent.Reset) emptyList() else next.items.map { it.key })
+                    dispatch(event)
+                },
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }

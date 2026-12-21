@@ -63,15 +63,32 @@ data class Category(
         /** Pilihan gambar kategori kustom: ikon ke-22 kategori bawaan. */
         val iconChoices: List<Category> get() = entries
 
-        /** Kategori bawaan untuk [type] dengan kategori kustom jenis itu disisipkan sebelum kategori terakhir (Lainnya). */
-        fun forType(type: TransactionType, custom: List<Category> = emptyList()): List<Category> {
+        /** Selalu di posisi terakhir dan tidak bisa digeser di halaman Kategori. */
+        val lockedLast: List<Category> = listOf(LAINNYA, PEMASUKAN_LAINNYA)
+
+        /**
+         * Urutan bawaan grid gabungan di halaman Kategori: pengeluaran, pemasukan khusus, kategori kustom,
+         * lalu Lainnya dan Pemasukan Lainnya. Transfer hanya muncul sekali.
+         */
+        fun orderable(custom: List<Category>): List<Category> =
+            (entries - lockedLast.toSet()) + custom + lockedLast
+
+        /**
+         * Kategori bawaan untuk [type] dengan kategori kustom jenis itu disisipkan sebelum kategori terakhir (Lainnya),
+         * lalu diurutkan sesuai [order] (kunci kategori dari halaman Kategori) jika ada.
+         */
+        fun forType(
+            type: TransactionType,
+            custom: List<Category> = emptyList(),
+            order: List<String> = emptyList(),
+        ): List<Category> {
             val base = when (type) {
                 TransactionType.EXPENSE -> expenseEntries
                 TransactionType.INCOME -> incomeEntries
                 TransactionType.TRANSFER -> return emptyList()
             }
             val extra = custom.filter { if (type == TransactionType.EXPENSE) it.forExpense else it.forIncome }
-            return base.dropLast(1) + extra + base.last()
+            return (base.dropLast(1) + extra + base.last()).sortedByOrder(order)
         }
 
         fun fromKey(key: String, custom: List<Category> = emptyList()): Category? =

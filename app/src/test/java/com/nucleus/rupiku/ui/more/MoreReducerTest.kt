@@ -1,7 +1,5 @@
 package com.nucleus.rupiku.ui.more
 
-import com.nucleus.rupiku.domain.Category
-import com.nucleus.rupiku.ui.category.CategoryUiState
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.AppThemeMode
 import org.junit.Assert.assertEquals
@@ -36,11 +34,5 @@ class MoreReducerTest {
         val s = state.reduce(MoreEvent.LogoutClicked)
         assertTrue(s.confirmLogout)
         assertFalse(s.reduce(MoreEvent.LogoutDismissed).confirmLogout)
-    }
-
-    @Test fun `unused categories exclude used ones and keep order`() {
-        val unused = CategoryUiState(SampleData.categoryUsage).unused
-        assertEquals(9, unused.size)
-        assertEquals(Category.LAINNYA, unused.last())
     }
 }
