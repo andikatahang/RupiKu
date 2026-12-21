@@ -1,0 +1,36 @@
+package com.nucleus.rupiku.nav
+
+/** Route persis seperti Tabel Route di lembar kerja PAB. */
+object Routes {
+    const val NO_ID = -1L
+
+    const val LOGIN = "login"
+    const val HOME = "home"
+    const val ADD_ASSET = "add_asset"
+    const val ASSET = "asset/{assetId}"
+    const val TRANSACTION_FORM = "transaction_form?transactionId={transactionId}"
+    const val ACTIVITY = "activity?tab={tab}"
+    const val BUDGET = "budget"
+    const val BUDGET_FORM = "budget_form?budgetId={budgetId}"
+    const val BUDGET_DETAIL = "budget/{budgetId}"
+    const val SUBSCRIPTION = "subscription"
+    const val ASSISTANT = "assistant"
+    const val MORE = "more"
+    const val STREAK_DETAIL = "streak_detail"
+    const val CATEGORY = "category"
+
+    fun asset(id: Long) = "asset/$id"
+    fun transactionForm(id: Long? = null) = if (id == null) "transaction_form" else "transaction_form?transactionId=$id"
+    fun activity(tab: ActivityTab = ActivityTab.HISTORY) = "activity?tab=${tab.route}"
+    fun budgetForm(id: Long? = null) = if (id == null) "budget_form" else "budget_form?budgetId=$id"
+    fun budgetDetail(id: Long) = "budget/$id"
+}
+
+enum class ActivityTab(val route: String, val label: String) {
+    HISTORY("riwayat", "Riwayat"),
+    REPORT("laporan", "Laporan");
+
+    companion object {
+        fun fromRoute(route: String?): ActivityTab = entries.firstOrNull { it.route == route } ?: HISTORY
+    }
+}

@@ -1,0 +1,215 @@
+package com.nucleus.rupiku.ui.transaction
+
+import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.KeypadExpression
+import com.nucleus.rupiku.domain.KeypadKey
+import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.ui.model.AssetUi
+import com.nucleus.rupiku.ui.model.FundSource
+import com.nucleus.rupiku.ui.model.available
+import java.time.LocalDate
+
+/** Lembar bawah yang sedang terbuka. CATEGORY hanya dipakai mode ubah; NEW_CATEGORY dari kartu "+ Baru". */
+enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, NEW_CATEGORY, VOICE, CAMERA }
+
+enum class VoiceCaptureStage { LISTENING, PROCESSING, REVIEW }
+
+enum class CameraCaptureStage { CAPTURE, SCANNING, REVIEW }
+
+data class TransactionFormUiState(
+    val date: LocalDate,
+    val assets: List<AssetUi>,
+    /** Sumber dana bajet per kategori untuk mengisi otomatis (FR-006). */
+    val budgetSources: Map<Category, FundSource> = emptyMap(),
+    val editingId: Long? = null,
+    val type: TransactionType = TransactionType.EXPENSE,
+    val sheet: TxSheet? = null,
+    val category: Category? = null,
+    /** Kategori kustom buatan pengguna (DECISIONS §8). */
+    val customCategories: List<Category> = emptyList(),
+    /** Urutan kategori dari halaman Kategori (kunci), kosong = urutan bawaan. */
+    val categoryOrder: List<String> = emptyList(),
+    val newCategoryName: String = "",
+    val newCategoryIcon: Category? = null,
+    val amount: KeypadExpression = KeypadExpression(),
+    val note: String = "",
+    val receiptUri: String? = null,
+    val source: FundSource? = null,
+    val target: FundSource? = null,
+    val datePickerOpen: Boolean = false,
+    val confirmDelete: Boolean = false,
+    val voiceStage: VoiceCaptureStage = VoiceCaptureStage.LISTENING,
+    val cameraStage: CameraCaptureStage = CameraCaptureStage.CAPTURE,
+    val voiceTranscript: String = "Beli kopi susu 28 ribu pakai GoPay",
+    /** Nilai transaksi sebelum diubah (mode ubah); dipakai agar cek saldo menghitung efek aslinya. */
+    val originalType: TransactionType? = null,
+    val originalAmount: Long = 0,
+    val originalSource: FundSource? = null,
+) {
+    val isEditing: Boolean get() = editingId != null
+
+    /** Kategori yang tampil di grid untuk jenis transaksi saat ini, termasuk kategori kustom. */
+    val categoryChoices: List<Category> get() = Category.forType(type, customCategories, categoryOrder)
+
+    val canCreateCategory: Boolean
+        get() = newCategoryIcon != null && Category.validateCustomName(newCategoryName, categoryChoices) == null
+    val amountValue: Long get() = amount.value ?: 0L
+
+    /**
+     * Saldo tidak boleh minus (DECISIONS §3). Pengeluaran/pindah dana: saldo + nilai asli di kantong yang sama.
+     * Ubah pemasukan: kantong asal harus sanggup mengembalikan selisih (atau seluruh nilai asli jika kantong diganti).
+     */
+    val isSourceSufficient: Boolean
+        get() {
+            val src = source ?: return false
+            val sameKind = isEditing && originalType != null &&
+                (originalType == TransactionType.INCOME) == (type == TransactionType.INCOME)
+            if (type == TransactionType.INCOME) {
+                val back = when {
+                    !sameKind || originalSource == null -> return true
+                    src == originalSource -> (originalAmount - amountValue).coerceAtLeast(0)
+                    else -> originalAmount
+                }
+                return assets.available(originalSource) >= back
+            }
+            return assets.available(src) + debitCredit(src) >= amountValue
+        }
+
+    /** Nilai asli yang dikembalikan ke [src] saat ubah pengeluaran/pindah dana di kantong yang sama. */
+    fun debitCredit(src: FundSource): Long =
+        if (isEditing && originalType != null && originalType != TransactionType.INCOME &&
+            type != TransactionType.INCOME && src == originalSource
+        ) {
+            originalAmount
+        } else {
+            0L
+        }
+
+    val canSave: Boolean
+        get() = amountValue > 0 && source != null && isSourceSufficient && when (type) {
+            TransactionType.EXPENSE, TransactionType.INCOME -> category != null
+            TransactionType.TRANSFER -> target != null && target != source
+        }
+}
+
+sealed interface TransactionFormEvent {
+    data object Back : TransactionFormEvent
+    data class TypeSelected(val type: TransactionType) : TransactionFormEvent
+    data class CategorySelected(val category: Category) : TransactionFormEvent
+    data object NewCategoryClicked : TransactionFormEvent
+    data class NewCategoryNameChanged(val name: String) : TransactionFormEvent
+    data class NewCategoryIconPicked(val icon: Category) : TransactionFormEvent
+    /** Ditangani route: menyimpan kategori lalu mengirim [CustomCategoryCreated]. */
+    data object NewCategoryConfirmed : TransactionFormEvent
+    data class CustomCategoryCreated(val category: Category) : TransactionFormEvent
+    data class KeypadPressed(val key: KeypadKey) : TransactionFormEvent
+    data class NoteChanged(val note: String) : TransactionFormEvent
+    data object DateClicked : TransactionFormEvent
+    data class DatePicked(val date: LocalDate) : TransactionFormEvent
+    data object DateDismissed : TransactionFormEvent
+    data object ReceiptClicked : TransactionFormEvent
+    data object VoiceClicked : TransactionFormEvent
+    data object CameraClicked : TransactionFormEvent
+    data class VoiceStageChanged(val stage: VoiceCaptureStage) : TransactionFormEvent
+    data class CameraStageChanged(val stage: CameraCaptureStage) : TransactionFormEvent
+    data object ApplyVoiceDraftAndEdit : TransactionFormEvent
+    data object ApplyCameraDraftAndEdit : TransactionFormEvent
+    data object SaveSmartDraft : TransactionFormEvent
+    data object AmountClicked : TransactionFormEvent
+    data object AmountDone : TransactionFormEvent
+    data object SourceClicked : TransactionFormEvent
+    data object TargetClicked : TransactionFormEvent
+    data object CategoryFieldClicked : TransactionFormEvent
+    data class SourceSelected(val source: FundSource) : TransactionFormEvent
+    data class TargetSelected(val target: FundSource) : TransactionFormEvent
+    data object SwapTransferSources : TransactionFormEvent
+    data object TransferFirstClicked : TransactionFormEvent
+    data object CloseSheet : TransactionFormEvent
+    data object SaveClicked : TransactionFormEvent
+    data object DeleteClicked : TransactionFormEvent
+    data object DeleteConfirmed : TransactionFormEvent
+    data object DeleteDismissed : TransactionFormEvent
+}
+
+fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
+    is TransactionFormEvent.TypeSelected -> {
+        val allowed = Category.forType(event.type, customCategories)
+        val keptCategory = category?.takeIf { it in allowed }
+        val dropAutoSource = !isEditing && event.type != TransactionType.EXPENSE &&
+            category != null && source == budgetSources[category]
+        copy(
+            type = event.type,
+            sheet = null,
+            category = keptCategory,
+            source = if (dropAutoSource) null else source,
+        )
+    }
+    is TransactionFormEvent.CategorySelected -> copy(
+        category = event.category,
+        // Mode ubah tidak mengganti kantong pilihan pengguna; auto-fill bajet hanya untuk pengeluaran.
+        source = when {
+            isEditing -> source
+            type == TransactionType.EXPENSE -> budgetSources[event.category]
+            else -> null
+        },
+        sheet = if (isEditing) null else TxSheet.AMOUNT,
+    )
+    TransactionFormEvent.NewCategoryClicked -> copy(sheet = TxSheet.NEW_CATEGORY, newCategoryName = "", newCategoryIcon = null)
+    is TransactionFormEvent.NewCategoryNameChanged -> copy(newCategoryName = event.name.take(Category.MAX_CUSTOM_NAME))
+    is TransactionFormEvent.NewCategoryIconPicked -> copy(newCategoryIcon = event.icon)
+    is TransactionFormEvent.CustomCategoryCreated ->
+        copy(customCategories = customCategories + event.category, newCategoryName = "", newCategoryIcon = null)
+            .reduce(TransactionFormEvent.CategorySelected(event.category))
+    is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key))
+    is TransactionFormEvent.NoteChanged -> copy(note = event.note)
+    TransactionFormEvent.DateClicked -> copy(datePickerOpen = true)
+    is TransactionFormEvent.DatePicked -> copy(date = event.date, datePickerOpen = false)
+    TransactionFormEvent.DateDismissed -> copy(datePickerOpen = false)
+    TransactionFormEvent.VoiceClicked -> copy(sheet = TxSheet.VOICE, voiceStage = VoiceCaptureStage.LISTENING)
+    TransactionFormEvent.CameraClicked -> copy(sheet = TxSheet.CAMERA, cameraStage = CameraCaptureStage.CAPTURE)
+    is TransactionFormEvent.VoiceStageChanged -> copy(voiceStage = event.stage)
+    is TransactionFormEvent.CameraStageChanged -> copy(cameraStage = event.stage)
+    TransactionFormEvent.ApplyVoiceDraftAndEdit -> copy(
+        type = TransactionType.EXPENSE,
+        category = Category.MINUMAN,
+        amount = KeypadExpression.of(28_000L),
+        note = "Kopi susu",
+        source = assets.firstOrNull { it.name.contains("GoPay", ignoreCase = true) }
+            ?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) }
+            ?: budgetSources[Category.MINUMAN],
+        sheet = TxSheet.AMOUNT,
+    )
+    TransactionFormEvent.ApplyCameraDraftAndEdit -> copy(
+        type = TransactionType.EXPENSE,
+        category = Category.MINUMAN,
+        amount = KeypadExpression.of(32_000L),
+        note = "Kopi Kenangan",
+        receiptUri = "struk_17des.jpg",
+        source = budgetSources[Category.MINUMAN] ?: assets.firstOrNull()?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) },
+        sheet = TxSheet.AMOUNT,
+    )
+    TransactionFormEvent.AmountClicked -> copy(sheet = TxSheet.AMOUNT)
+    TransactionFormEvent.AmountDone -> when {
+        amountValue <= 0 -> this
+        type == TransactionType.TRANSFER || isEditing -> copy(sheet = null)
+        else -> copy(sheet = TxSheet.SOURCE)
+    }
+    TransactionFormEvent.SourceClicked -> copy(sheet = TxSheet.SOURCE)
+    TransactionFormEvent.TargetClicked -> copy(sheet = TxSheet.TARGET)
+    TransactionFormEvent.CategoryFieldClicked -> copy(sheet = TxSheet.CATEGORY)
+    is TransactionFormEvent.SourceSelected -> copy(
+        source = event.source,
+        sheet = if (type == TransactionType.TRANSFER || isEditing) null else sheet,
+    )
+    is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
+    TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source)
+    TransactionFormEvent.TransferFirstClicked -> copy(type = TransactionType.TRANSFER, target = source, source = null, sheet = null)
+    TransactionFormEvent.CloseSheet -> copy(
+        sheet = if (sheet == TxSheet.SOURCE && !isEditing && type != TransactionType.TRANSFER) TxSheet.AMOUNT else null,
+    )
+    TransactionFormEvent.DeleteClicked -> copy(confirmDelete = true)
+    TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)
+    TransactionFormEvent.Back, TransactionFormEvent.ReceiptClicked,
+    TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteConfirmed,
+    TransactionFormEvent.NewCategoryConfirmed -> this
+}
