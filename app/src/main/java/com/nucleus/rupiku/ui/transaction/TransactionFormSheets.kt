@@ -175,11 +175,13 @@ internal fun TransactionFormSheets(
         ) {
             val dismissSheet = LocalSheetDismiss.current
             CategoryTileGrid(
-                categories = Category.forType(state.type),
+                categories = state.categoryChoices,
                 onSelect = { category -> dismissSheet { onEvent(TransactionFormEvent.CategorySelected(category)) } },
                 isSelected = { it == state.category },
             )
         }
+
+        TxSheet.NEW_CATEGORY -> NewCategorySheet(state, onEvent)
 
         TxSheet.VOICE -> VoiceInputSheet(state, onEvent)
 

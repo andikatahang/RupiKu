@@ -9,6 +9,7 @@ import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.ui.category.CategoryScreen
 import com.nucleus.rupiku.ui.category.CategoryUiState
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
+import com.nucleus.rupiku.ui.sample.SampleCategoryStore
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.sample.SampleSessionStore
 import com.nucleus.rupiku.ui.sample.SampleThemeStore
@@ -50,7 +51,7 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
 fun NavGraphBuilder.categoryDestination(navController: NavController) {
     composable(Routes.CATEGORY) {
         ProvideAnimatedVisibilityScope(this) {
-            CategoryScreen(CategoryUiState(SampleData.categoryUsage), onBack = { navController.popBackStack() })
+            CategoryScreen(CategoryUiState(SampleData.categoryUsage, SampleCategoryStore.items.toList()), onBack = { navController.popBackStack() })
         }
     }
 }

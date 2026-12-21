@@ -15,6 +15,7 @@ import com.nucleus.rupiku.ui.components.fabMorphEnter
 import com.nucleus.rupiku.ui.components.fabMorphPopExit
 import com.nucleus.rupiku.ui.sample.SampleAssetStore
 import com.nucleus.rupiku.ui.sample.SampleBudgetStore
+import com.nucleus.rupiku.ui.sample.SampleCategoryStore
 import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
@@ -44,6 +45,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     date = SampleData.today,
                     assets = SampleAssetStore.assets.toList(),
                     budgetSources = budgetSources,
+                    customCategories = SampleCategoryStore.items.toList(),
                 )
                 SampleData.transactions.firstOrNull { it.id == id }?.let { tx ->
                     base.copy(
@@ -67,6 +69,10 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     onEvent = { event ->
                         when {
                             event == TransactionFormEvent.Back -> navController.popBackStack()
+                            event == TransactionFormEvent.NewCategoryConfirmed -> state.newCategoryIcon
+                                ?.takeIf { state.canCreateCategory }
+                                ?.let { icon -> SampleCategoryStore.add(state.newCategoryName, icon, state.type) }
+                                ?.let { dispatch(TransactionFormEvent.CustomCategoryCreated(it)) }
                             // Fase 1: simpan dan hapus hanya kembali; penyimpanan di Fase 4.
                             event == TransactionFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
                             event == TransactionFormEvent.SaveSmartDraft -> navController.popBackStack()

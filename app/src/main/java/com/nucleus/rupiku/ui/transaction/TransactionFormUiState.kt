@@ -9,8 +9,8 @@ import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
 
-/** Lembar bawah yang sedang terbuka. CATEGORY hanya dipakai mode ubah. */
-enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, VOICE, CAMERA }
+/** Lembar bawah yang sedang terbuka. CATEGORY hanya dipakai mode ubah; NEW_CATEGORY dari kartu "+ Baru". */
+enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, NEW_CATEGORY, VOICE, CAMERA }
 
 enum class VoiceCaptureStage { LISTENING, PROCESSING, REVIEW }
 
@@ -25,6 +25,10 @@ data class TransactionFormUiState(
     val type: TransactionType = TransactionType.EXPENSE,
     val sheet: TxSheet? = null,
     val category: Category? = null,
+    /** Kategori kustom buatan pengguna (DECISIONS §8). */
+    val customCategories: List<Category> = emptyList(),
+    val newCategoryName: String = "",
+    val newCategoryIcon: Category? = null,
     val amount: KeypadExpression = KeypadExpression(),
     val note: String = "",
     val receiptUri: String? = null,
@@ -41,6 +45,12 @@ data class TransactionFormUiState(
     val originalSource: FundSource? = null,
 ) {
     val isEditing: Boolean get() = editingId != null
+
+    /** Kategori yang tampil di grid untuk jenis transaksi saat ini, termasuk kategori kustom. */
+    val categoryChoices: List<Category> get() = Category.forType(type, customCategories)
+
+    val canCreateCategory: Boolean
+        get() = newCategoryIcon != null && Category.validateCustomName(newCategoryName, categoryChoices) == null
     val amountValue: Long get() = amount.value ?: 0L
 
     /**
@@ -84,6 +94,12 @@ sealed interface TransactionFormEvent {
     data object Back : TransactionFormEvent
     data class TypeSelected(val type: TransactionType) : TransactionFormEvent
     data class CategorySelected(val category: Category) : TransactionFormEvent
+    data object NewCategoryClicked : TransactionFormEvent
+    data class NewCategoryNameChanged(val name: String) : TransactionFormEvent
+    data class NewCategoryIconPicked(val icon: Category) : TransactionFormEvent
+    /** Ditangani route: menyimpan kategori lalu mengirim [CustomCategoryCreated]. */
+    data object NewCategoryConfirmed : TransactionFormEvent
+    data class CustomCategoryCreated(val category: Category) : TransactionFormEvent
     data class KeypadPressed(val key: KeypadKey) : TransactionFormEvent
     data class NoteChanged(val note: String) : TransactionFormEvent
     data object DateClicked : TransactionFormEvent
@@ -115,7 +131,7 @@ sealed interface TransactionFormEvent {
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
     is TransactionFormEvent.TypeSelected -> {
-        val allowed = Category.forType(event.type)
+        val allowed = Category.forType(event.type, customCategories)
         val keptCategory = category?.takeIf { it in allowed }
         val dropAutoSource = !isEditing && event.type != TransactionType.EXPENSE &&
             category != null && source == budgetSources[category]
@@ -136,6 +152,12 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         },
         sheet = if (isEditing) null else TxSheet.AMOUNT,
     )
+    TransactionFormEvent.NewCategoryClicked -> copy(sheet = TxSheet.NEW_CATEGORY, newCategoryName = "", newCategoryIcon = null)
+    is TransactionFormEvent.NewCategoryNameChanged -> copy(newCategoryName = event.name.take(Category.MAX_CUSTOM_NAME))
+    is TransactionFormEvent.NewCategoryIconPicked -> copy(newCategoryIcon = event.icon)
+    is TransactionFormEvent.CustomCategoryCreated ->
+        copy(customCategories = customCategories + event.category, newCategoryName = "", newCategoryIcon = null)
+            .reduce(TransactionFormEvent.CategorySelected(event.category))
     is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key))
     is TransactionFormEvent.NoteChanged -> copy(note = event.note)
     TransactionFormEvent.DateClicked -> copy(datePickerOpen = true)
@@ -186,5 +208,6 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.DeleteClicked -> copy(confirmDelete = true)
     TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)
     TransactionFormEvent.Back, TransactionFormEvent.ReceiptClicked,
-    TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteConfirmed -> this
+    TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteConfirmed,
+    TransactionFormEvent.NewCategoryConfirmed -> this
 }

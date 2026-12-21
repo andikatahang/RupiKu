@@ -68,7 +68,7 @@ Nama class di lembar kerja dipakai persis. ViewModel tambahan untuk layar yang b
 
 ### 4.1 Tabel Room
 
-Mengikuti ERD lembar kerja, dengan dua kolom tambahan (ditandai **baru**). ERD di lembar kerja perlu diperbarui untuk keduanya.
+Mengikuti ERD lembar kerja, dengan kolom dan tabel tambahan (ditandai **baru**). ERD di lembar kerja perlu diperbarui untuk semuanya.
 
 | Tabel | Kolom |
 | ----- | ----- |
@@ -78,9 +78,11 @@ Mengikuti ERD lembar kerja, dengan dua kolom tambahan (ditandai **baru**). ERD d
 | `budgets` | id, **name**, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
 | `subscriptions` | id, name, amount, period (MONTHLY/YEARLY), **due_day**, next_due_date, category, asset_id, pocket_id? |
 | `chat_messages` | id, role (USER/ASSISTANT), text, created_at |
+| **`custom_categories`** (**baru**) | id, name, icon_key (kunci kategori bawaan pemilik ikon), type (EXPENSE/INCOME), created_at |
 
 - `recorded_at` (di `transactions`): epoch millis waktu sistem saat pengguna menekan Simpan (terpisah dari `date` yang bisa diubah lewat date picker). `StreakCalculator` menghitung streak **hanya dari tanggal lokal `recorded_at`**: hari ke-1 belum menyala (`0`), hari ke-2 berturut-turut mulai menyala dengan angka **`1`**, tersedia **toleransi 1 hari** (jika terlewat 1 hari penuh, mencatat pada hari berikutnya otomatis melanjutkan streak), dan baru reset ke `0` jika terlewat ≥ 2 hari penuh.
 - `input_source` (di `transactions`): mencatat asal pencatatan transaksi (`MANUAL`, `VOICE`, atau `RECEIPT`, nilai bawaan `MANUAL`) untuk analitik penggunaan, riwayat ekspor (FR-021), dan debugging alur input pintar. `receipt_uri` terisi otomatis saat transaksi dicatat lewat mode Kamera/Galeri.
+- `custom_categories`: kategori kustom (DECISIONS §8). Kolom `category` di `transactions`, `budgets`, dan `subscriptions` menyimpan `custom_<id>` untuk kategori kustom; `icon_key` disimpan sebagai kunci (bukan id drawable) agar tetap valid antar-build.
 - `name` (di `budgets`): nama tersendiri untuk setiap bajet (mis. *"Makan harian"*, *"Makan enak"*), sehingga satu kategori boleh memiliki beberapa bajet aktif.
 - `limit_amount`: batas dalam Rupiah yang dibekukan untuk periode berjalan. Untuk RUPIAH sama dengan `limit_value`; untuk VALUE dihitung dari `limit_value × saldo sumber dana` saat periode dimulai (PRD 6.2: saldo berubah tidak mengubah batas periode berjalan).
 - `due_day`: tanggal jatuh tempo asli (1–31). Dibutuhkan supaya tagihan tanggal 31 kembali ke tanggal 31 setelah melewati Februari, bukan tertahan di tanggal 28.
@@ -115,7 +117,7 @@ Kuota chat (`tanggal` + `jumlah`, batas 20/hari), kuota input pintar suara/struk
 
 ## 5. Logika domain
 
-- **Category**: kategori tetap (DECISIONS §8) — 17 pengeluaran (`expenseEntries`, diurutkan dari paling sering digunakan, Lainnya terakhir) dan 6 pemasukan (`incomeEntries`: Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya), dengan `key`, label, dan drawable `ic_cat_<key>`. `laundry.png` tidak dipakai.
+- **Category**: `data class` (DECISIONS §8) — 22 kategori bawaan sebagai konstanta companion (`Category.MAKANAN`, …): 17 pengeluaran (`expenseEntries`, diurutkan dari paling sering digunakan, Lainnya terakhir) dan 6 pemasukan (`incomeEntries`: Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya), dengan `key`, label, dan drawable `ic_cat_<key>`. `laundry.png` tidak dipakai. Kategori kustom dibuat dengan `Category.custom(id, label, icon, type)` (kunci `custom_<id>`, ikon dipinjam dari kategori bawaan), divalidasi `validateCustomName` (wajib, ≤ 20 karakter, unik per jenis), dan disisipkan sebelum kategori terakhir oleh `forType(type, custom)`.
 - **BudgetPeriod** (abstract): `start(today)`, `end(today)`, `next(start)`, `remainingDays(today, end)` termasuk hari ini. Weekly = Senin–Minggu, Monthly = tanggal 1–akhir bulan, Yearly = 1 Jan–31 Des. Bajet yang dibuat di tengah periode tetap memakai periode kalender.
 - **BudgetCalculator**:
   - `limitFromValue(value, saldo)` = `floor(value × saldo)`; value harus 0 < value ≤ 1.
@@ -146,7 +148,7 @@ Kuota chat (`tanggal` + `jumlah`, batas 20/hari), kuota input pintar suara/struk
 
 | Komponen | Kontrak |
 | ----- | ----- |
-| `CategoryTileGrid(categories, selected, marked, onSelect)` | `LazyVerticalGrid` 4 kolom, ikon 28, label 12, jarak 10 |
+| `CategoryTileGrid(categories, selected, marked, onSelect, onAddNew)` | `LazyVerticalGrid` 4 kolom, ikon 36, label 12, jarak 10; kartu **+ Baru** di akhir jika `onAddNew` diisi |
 | `AmountKeypadSheet(expression, onExpressionChange, functionKey, onDone)` | Keypad 0–9, 000, +, −, hapus, satu tombol fungsi (tanggal atau C). Ekspresi dievaluasi oleh `KeypadExpression` (murni, teruji), hasil harus > 0 |
 | `FundSourcePicker(assets, selected, minAmount, onSelect)` | Kantong dikelompokkan per aset, termasuk Tak dialokasikan; kantong dengan saldo < minAmount dinonaktifkan |
 | `StepBottomSheet(title, onClose, titleLeading, titleActions, primaryLabel, primaryEnabled, primaryMorphOnClick, dismissOnPrimary, onPrimary, secondary, content)` | Pop-up modal dari bawah seragam (maks 80% tinggi layar, panel putih solid 100% dengan transisi Ease-In `360ms` masuk & Ease-Out `320ms` keluar, tombol tutup X merah cancel `#B3261E` di `#FCEDEC`, `LocalSheetDismiss` untuk aksi tutup di dalam konten, footer sticky). Dipakai juga untuk `RupiKuDatePicker`, `LogoutConfirmSheet`, `DeleteAllSheet`, hapus bajet, dan info legal |

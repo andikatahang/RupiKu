@@ -57,7 +57,7 @@ Menggantikan aturan `paidMonth` sebelumnya.
 
 | Data | Tempat |
 | ----- | ----- |
-| Kategori (FR-012) | Daftar tetap di kode (enum), bukan data pengguna; transaksi dan bajet menyimpan kunci kategorinya |
+| Kategori (FR-012) | 22 kategori bawaan di kode ditambah kategori kustom pengguna (§8); transaksi, bajet, dan langganan menyimpan kunci kategorinya (`custom_<id>` untuk kategori kustom) |
 | Kuota chat harian (FR-018) | `UserPreferencesRepository` (DataStore) |
 | Kuota input pintar harian (suara/scan struk, FR-038/FR-039) | `UserPreferencesRepository` (DataStore) |
 | Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) — dibaca `MoreViewModel` untuk Glass Streak Strip di `more` |
@@ -68,9 +68,9 @@ Menggantikan aturan `paidMonth` sebelumnya.
 
 Nama package: `com.nucleus.rupiku`.
 
-## 8. Kategori tetap
+## 8. Kategori bawaan dan kategori kustom
 
-Kategori transaksi **tetap** dan tidak bisa ditambah, diubah, atau dihapus pengguna:
+Kategori bawaan **tetap** dan tidak bisa diubah atau dihapus pengguna:
 
 - **Pengeluaran (17)**, diurutkan dari yang paling sering dipakai sehari-hari dengan **Lainnya** selalu terakhir:
   Makanan, Minuman, Transportasi, Transfer, Belanja, Pulsa & Internet, Kebutuhan Pribadi, Hiburan, Langganan, Listrik, Air, Kesehatan, Pendidikan, Sewa, Keluarga, Hadiah, Lainnya.
@@ -78,12 +78,18 @@ Kategori transaksi **tetap** dan tidak bisa ditambah, diubah, atau dihapus pengg
   Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya.
 
 - Kategori **Transfer** dipakai bersama untuk mencatat pengeluaran maupun pemasukan yang dilakukan lewat transfer (berbeda dengan jenis **Pindah dana** yang hanya memindahkan saldo antar kantong milik sendiri).
-- Route `category` tetap ada karena termasuk daftar route PAB, tetapi isinya hanya daftar kategori pengeluaran beserta pengeluaran bulan ini, tanpa tombol tambah, ubah, atau hapus.
-- Pilihan kategori ditampilkan sebagai kartu persegi dalam grid 4 kolom, dengan Lainnya / Pemasukan Lainnya di posisi terakhir.
+- **Kategori kustom** (diputuskan 21 Des 2026): pengguna bisa menambah kategori sendiri dari kartu **+ Baru** di grid `Catat transaksi` (tab Pengeluaran maupun Pemasukan). Alurnya: ketuk **+ Baru** → pop-up **Kategori baru** (`StepBottomSheet`) berisi nama kategori lalu pilih gambar → **Lanjut** langsung membuka pop-up nominal seperti biasa, dengan kategori baru sudah terpilih.
+  - Nama wajib diisi, maksimal 20 karakter, dan tidak boleh sama dengan kategori lain dari jenis yang sama (tanpa membedakan huruf besar/kecil, spasi tepi diabaikan).
+  - Gambar dipilih dari ikon ke-22 kategori bawaan (folder `icon/kategori`); tidak ada unggah gambar.
+  - Kategori kustom hanya berlaku untuk jenis tempat ia dibuat (pengeluaran atau pemasukan) dan tampil **sebelum** Lainnya / Pemasukan Lainnya di semua pilihan kategori jenis itu: Catat transaksi, bajet, langganan, filter riwayat, dan halaman Kategori.
+  - Kategori kustom belum bisa diubah atau dihapus.
+  - Penyimpanan: Fase 1 di memori (`SampleCategoryStore`); mulai Fase 2 di tabel Room `custom_categories` (spec §4.1).
+- Route `category` tetap ada karena termasuk daftar route PAB, tetapi isinya hanya daftar kategori pengeluaran (bawaan dan kustom) beserta pengeluaran bulan ini, tanpa tombol tambah, ubah, atau hapus.
+- Pilihan kategori ditampilkan sebagai kartu persegi dalam grid **4 kolom** (ikon 3D 36), dengan Lainnya / Pemasukan Lainnya di posisi terakhir dan kartu **+ Baru** (garis putus-putus) setelahnya khusus di `Catat transaksi`. Grid bisa di-scroll bersama halamannya.
 
 ## 9. Alur catat pengeluaran dan pemasukan
 
-- Pengeluaran dicatat bertahap: (1) pilih kategori dari daftar semua 17 kategori pengeluaran (terurut dari yang paling sering digunakan), (2) pop-up nominal, tanggal, dan keterangan (opsional), (3) pop-up pilih sumber dana, lalu Simpan.
+- Pengeluaran dicatat bertahap: (1) pilih kategori dari daftar semua 17 kategori pengeluaran (terurut dari yang paling sering digunakan) ditambah kategori kustom, atau buat kategori baru lewat **+ Baru** (§8), (2) pop-up nominal, tanggal, dan keterangan (opsional), (3) pop-up pilih sumber dana, lalu Simpan.
 - Layar `transaction_form` disajikan sebagai **halaman penuh** (`HeaderSheetLayout`) — bukan modal sheet — agar langkah berikutnya (pop-up keypad nominal, pilih sumber dana, mode suara, dan mode kamera/galeri) tampil sebagai satu pop-up tunggal tanpa menumpuk pop-up di atas pop-up.
 - Di header kanan halaman `Catat transaksi` (mode tambah baru, bukan ubah), tersedia ikon **Mikrofon** (catat via suara) dan **Kamera** (foto struk / pilih gambar dari galeri). Tombol tutup **X** pada `StepBottomSheet` berwarna **merah cancel** (`Error` `#B3261E` di lingkaran `ErrorTint` `#FCEDEC`) agar jelas dibedakan dari tombol aksi lainnya.
   - **Mode Voice (Suara):** memakai Android `SpeechRecognizer` (`id-ID`, izin `RECORD_AUDIO`) untuk transkripsi langsung, lalu `TransactionDraftParser` (Gemini `responseSchema` JSON dengan fallback offline `OfflineTransactionParser`) mengisi draf transaksi (jenis, kategori, nominal, catatan, tanggal, dan rekomendasi kantong). Pengguna melihat kartu **Review Draft** untuk langsung **Simpan** atau mengetuk **Ubah detail** ke form normal.
@@ -104,7 +110,7 @@ Alur tambah transaksi, pemasukan, aset, bajet, dan langganan memakai komponen ya
 
 | Komponen | Dipakai di |
 | ----- | ----- |
-| `CategoryTileGrid`: kartu persegi 4 kolom (ikon 28, label 12, jarak 10), dengan status terpilih dan tanda centang opsional | Pilih kategori transaksi, bajet, langganan; filter riwayat (jenis, kategori, kantong) |
+| `CategoryTileGrid`: kartu persegi 4 kolom (ikon 3D 36, label 12, jarak 10), dengan status terpilih, tanda centang opsional, dan kartu **+ Baru** opsional (`onAddNew`) | Pilih kategori transaksi, bajet, langganan; filter riwayat (jenis, kategori, kantong) |
 | `AmountKeypadSheet`: kotak nominal + keypad kalkulator (angka, 000, +, −, hapus, satu tombol fungsi: tanggal atau C) | Nominal pengeluaran dan pemasukan, saldo aset, total tagihan langganan |
 | `FundSourcePicker`: kantong dikelompokkan per aset, pilihan per kantong termasuk Tak dialokasikan, kantong yang saldonya kurang dinonaktifkan | Sumber dana pengeluaran, kantong tujuan pemasukan, sumber dana bajet, sumber dana langganan |
 | `StepBottomSheet`: pop-up modal dari bawah seragam (maks 80% layar, transisi solid Ease-In 360ms masuk / Ease-Out 320ms keluar tanpa fade, header tombol X merah cancel & footer aksi sticky) | **Seluruh** pop-up aplikasi: pilih kategori bajet, filter riwayat, bayar tagihan, pilih tanggal (`RupiKuDatePicker`), mode suara/kamera transaksi, konfirmasi Keluar (`LogoutConfirmSheet`), Hapus semua data, Hapus bajet, info legal, serta langkah 2 dan 3 di atas |

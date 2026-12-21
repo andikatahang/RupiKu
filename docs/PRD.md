@@ -6,9 +6,9 @@
 
 Aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kantong, bajet per kategori yang bisa dibagi per hari, dan chatbot AI untuk konsultasi pembelian.
 
-| Version | v2.11 \- Draft |
+| Version | v2.13 \- Draft |
 | :---- | :---- |
-| **Date** | 17 Desember 2026 |
+| **Date** | 21 Desember 2026 |
 | **Team** | Nucleus |
 | **Product Owner** | \- |
 | **Client / Stakeholder** | Mahasiswa berusia 18 tahun ke atas sebagai pengguna; dosen pengampu tugas besar sebagai penilai |
@@ -105,7 +105,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-009** | Pengguna | Melampirkan foto struk ke transaksi dari kamera atau galeri, serta memindai foto/gambar struk tersebut untuk mengisi otomatis draf transaksi (nominal, kategori, catatan, tanggal) sebelum disimpan | Pengguna mengetuk ikon Kamera di header halaman Catat transaksi atau tombol Foto struk di pop-up nominal | Med | **M** |
 | **FR-010** | Pengguna | Memperbarui saldo kantong, pemakaian bajet, dan laporan sesuai perubahan, atau menolak perubahan dan menampilkan pesan penjelasan jika perubahan itu membuat saldo kantong mana pun minus | Pengguna mengubah atau menghapus transaksi atau pindah dana | High | **M** |
 | **FR-011** | Pengguna | Menampilkan riwayat semua transaksi dan pindah dana per tanggal dengan pilihan bulan dan tahun (dropdown) serta filter jenis, kategori, dan kantong | Pengguna membuka layar Aktivitas | High | **M** |
-| **FR-012** | Pengguna | Menyediakan kategori tetap: 17 kategori pengeluaran (diurutkan dari paling sering digunakan: Makanan, Minuman, Transportasi, Transfer, Belanja, Pulsa & Internet, Kebutuhan Pribadi, Hiburan, Langganan, Listrik, Air, Kesehatan, Pendidikan, Sewa, Keluarga, Hadiah, Lainnya) dan 6 kategori pemasukan (Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya) yang tidak bisa ditambah, diubah, atau dihapus | Pengguna memilih kategori saat mencatat pengeluaran, mencatat pemasukan, membuat bajet, atau menambah langganan | Med | **M** |
+| **FR-012** | Pengguna | Menyediakan kategori tetap: 17 kategori pengeluaran (diurutkan dari paling sering digunakan: Makanan, Minuman, Transportasi, Transfer, Belanja, Pulsa & Internet, Kebutuhan Pribadi, Hiburan, Langganan, Listrik, Air, Kesehatan, Pendidikan, Sewa, Keluarga, Hadiah, Lainnya) dan 6 kategori pemasukan (Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya) yang tidak bisa diubah atau dihapus, serta kategori kustom yang dibuat pengguna dari kartu **+ Baru** (nama + gambar dari ikon kategori bawaan) | Pengguna memilih kategori saat mencatat pengeluaran, mencatat pemasukan, membuat bajet, atau menambah langganan | Med | **M** |
 | **FR-013** | Pengguna | Menyimpan bajet dengan nama tersendiri (mis. "Makan harian", "Makan enak"), kategori, sumber dana (kantong, opsional), batas (Rupiah, atau value jika sumber dana dipilih), periode (mingguan, bulanan, atau tahunan), status ulangi, dan status mode harian. Satu kategori boleh memiliki beberapa bajet aktif | Pengguna menekan Simpan di form Tambah bajet | High | **M** |
 | **FR-014** | Pengguna | Menghitung batas bajet dari value dikali saldo kantong sumber dana, lalu menampilkan hasilnya dalam Rupiah sebelum disimpan. Pilihan value hanya aktif jika sumber dana dipilih | Pengguna mengisi batas dalam bentuk value | High | **M** |
 | **FR-015** | Pengguna | Menyimpan langganan beserta nama, total tagihan, periode tagihan (bulanan atau tahunan), jatuh tempo, kategori, dan sumber dana pembayarannya. Diisi bertahap: pilih kategori, pop-up nama, total (keypad kalkulator), periode, dan jatuh tempo, lalu pop-up sumber dana | Pengguna menekan Simpan langganan | Med | **M** |
@@ -310,7 +310,7 @@ Aplikasi punya 13 route, sama dengan tabel route di lembar kerja PAB. Langkah 2 
 | `subscription` | Langganan | Daftar langganan dan alur tambah 3 langkah (pilih kategori halaman penuh dengan transisi shared white panel) |
 | `assistant` | Tanya RupiKu | Chat gelembung RupiKu Blue (input teks + tombol kirim), kartu simulasi, sisa kuota |
 | `more` | Lainnya | Profil + **Glass Streak Strip** apresiasi (tanpa progress bar, muncul saat streak menyala mulai hari ke-2 dengan angka `1`), Langganan, Kategori, pengaturan notifikasi (pengingat jaga streak 19.00), Ekspor data, Hapus semua data (bottom sheet), Keluar (konfirmasi bottom sheet) |
-| `category` | Kategori | 17 kategori tetap dan pengeluaran bulan ini, tanpa tambah, ubah, atau hapus |
+| `category` | Kategori | Kategori pengeluaran (bawaan dan kustom) dan pengeluaran bulan ini, tanpa tambah, ubah, atau hapus |
 
 Navigasi bawah memakai gaya **Split Pill +**: kapsul putih kiri berisi 4 tab (`Beranda`, `Aktivitas`, `Budget`, `Lainnya`) dengan indikator geser kontinu (bisa di-drag) + tombol `+` bulat hitam terpisah di kanan bawah (membuka `transaction_form` dengan transisi Radial Bloom).
 
@@ -340,7 +340,7 @@ UI dinyatakan final pada 15 Desember 2026.
 
 | Komponen | Dipakai di |
 | ----- | ----- |
-| `CategoryTileGrid` (kartu persegi 4 kolom) | Pilih kategori transaksi, bajet, langganan; filter riwayat |
+| `CategoryTileGrid` (kartu persegi 4 kolom, ikon 3D 36, kartu **+ Baru** opsional) | Pilih kategori transaksi, bajet, langganan; filter riwayat |
 | `AmountKeypadSheet` (nominal + keypad kalkulator) | Pengeluaran, pemasukan, saldo aset, total langganan |
 | `FundSourcePicker` (kantong dikelompokkan per aset, termasuk Tak dialokasikan) | Sumber dana pengeluaran, bajet, langganan; kantong tujuan pemasukan |
 | `StepBottomSheet` (pop-up dari bawah seragam, solid Ease-In/Ease-Out, tombol X merah cancel) | Seluruh pop-up aplikasi (langkah 2 & 3, filter, bayar tagihan, pilih tanggal, suara/kamera, konfirmasi Logout, Hapus semua data, Hapus bajet, dan info legal) |
@@ -427,4 +427,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.10 | 17 Des 2026 | Team | Tambah pintasan catat transaksi via suara (Mikrofon) dan foto/galeri struk (Kamera) di header pop-up Catat transaksi sebelah kiri tombol X merah cancel (FR-009, FR-038, FR-039, alur 6.3); tambah izin `RECORD_AUDIO`; pindahkan scan struk otomatis ke In Scope |
 | v2.11 | 17 Des 2026 | Team | Pindahkan Streak ke header **Lainnya** sebagai Glass Streak Strip (`MoreViewModel`, FR-023); tambah pop-up konfirmasi Logout (FR-022); seragamkan seluruh dialog/pop-up menjadi bottom sheet solid Ease-In/Ease-Out (`StepBottomSheet`); dokumentasikan alur `AppIntroScreen` berbasis sesi, navigasi Split Pill + dengan Radial Bloom, serta kontrak async tombol simpan morph loading → ceklis hijau untuk Fase 4 |
 | v2.12 | 19 Des 2026 | Team | Tambah kategori tetap **Transfer** (17 kategori pengeluaran, terurut dari paling sering digunakan dengan Lainnya terakhir) serta 6 kategori tetap **Pemasukan** (Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya) dengan alur catat pemasukan bertahap yang sama seperti pengeluaran (FR-007, FR-012, DECISIONS §8–§9) |
+| v2.13 | 21 Des 2026 | Team | Kategori kustom: pengguna menambah kategori dari kartu **+ Baru** di Catat transaksi (nama ≤ 20 karakter + gambar dari ikon kategori bawaan), tampil sebelum Lainnya di semua pilihan kategori (FR-012); ikon 3D di grid kategori diperbesar dari 28 ke 36 |
 

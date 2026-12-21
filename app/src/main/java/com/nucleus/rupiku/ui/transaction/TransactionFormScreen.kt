@@ -296,9 +296,10 @@ private fun GlassHeaderActionButton(
 private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
     FieldLabel("Pilih kategori")
     CategoryTileGrid(
-        categories = Category.expenseEntries,
+        categories = state.categoryChoices,
         onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
         isSelected = { it == state.category },
+        onAddNew = { onEvent(TransactionFormEvent.NewCategoryClicked) },
     )
 }
 
@@ -306,9 +307,10 @@ private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (Transac
 private fun IncomeCategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
     FieldLabel("Pilih kategori")
     CategoryTileGrid(
-        categories = Category.incomeEntries,
+        categories = state.categoryChoices,
         onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
         isSelected = { it == state.category },
+        onAddNew = { onEvent(TransactionFormEvent.NewCategoryClicked) },
     )
 }
 

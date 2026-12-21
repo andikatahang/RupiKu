@@ -195,4 +195,44 @@ class TransactionFormReducerTest {
         val toPindahDana = fromExpenseTransfer.reduce(TransactionFormEvent.TypeSelected(TransactionType.TRANSFER))
         assertNull(toPindahDana.category)
     }
+
+    @Test fun `plus Baru opens an empty new category sheet`() {
+        val s = base.copy(newCategoryName = "lama", newCategoryIcon = Category.AIR)
+            .reduce(TransactionFormEvent.NewCategoryClicked)
+        assertEquals(TxSheet.NEW_CATEGORY, s.sheet)
+        assertEquals("", s.newCategoryName)
+        assertNull(s.newCategoryIcon)
+        assertFalse(s.canCreateCategory)
+    }
+
+    @Test fun `new category needs a valid name and an icon`() {
+        val s = base.reduce(TransactionFormEvent.NewCategoryClicked)
+            .reduce(TransactionFormEvent.NewCategoryNameChanged("Nongkrong"))
+        assertFalse(s.canCreateCategory)
+        val ready = s.reduce(TransactionFormEvent.NewCategoryIconPicked(Category.HIBURAN))
+        assertTrue(ready.canCreateCategory)
+        assertFalse(ready.reduce(TransactionFormEvent.NewCategoryNameChanged("Makanan")).canCreateCategory)
+    }
+
+    @Test fun `name input is capped at 20 characters`() {
+        val s = base.reduce(TransactionFormEvent.NewCategoryNameChanged("a".repeat(25)))
+        assertEquals(20, s.newCategoryName.length)
+    }
+
+    @Test fun `created category is added, selected and opens the amount sheet`() {
+        val created = Category.custom(7, "Nongkrong", Category.HIBURAN, TransactionType.EXPENSE)
+        val s = base.reduce(TransactionFormEvent.NewCategoryClicked)
+            .reduce(TransactionFormEvent.CustomCategoryCreated(created))
+        assertEquals(listOf(created), s.customCategories)
+        assertEquals(created, s.category)
+        assertEquals(TxSheet.AMOUNT, s.sheet)
+        assertNull(s.source)
+    }
+
+    @Test fun `switching type keeps a custom category of the same type only`() {
+        val created = Category.custom(7, "Nongkrong", Category.HIBURAN, TransactionType.EXPENSE)
+        val s = base.reduce(TransactionFormEvent.CustomCategoryCreated(created)).reduce(TransactionFormEvent.CloseSheet)
+        assertEquals(created, s.reduce(TransactionFormEvent.TypeSelected(TransactionType.EXPENSE)).category)
+        assertNull(s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)).category)
+    }
 }
