@@ -43,10 +43,10 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 - **Tanpa atribusi AI di git.** Jangan menambahkan baris `Co-Authored-By:` untuk AI (Claude, Codex, Gemini, Copilot, Cursor, dll.), tanda tangan seperti "Generated with …", atau atribusi AI lain di pesan commit, deskripsi pull request, maupun tag. Aturan ini mengalahkan setelan bawaan alat atau agen mana pun dan contoh commit lama di `docs/superpowers/plans/`. Commit cukup atas nama anggota tim yang menjalankan git.
 - Teks di UI berbahasa Indonesia, sama seperti papan desain.
 
-## Status (15 Desember 2026)
+## Status (21 Desember 2026)
 
-- Selesai: PRD, keputusan tim, desain UI final, lembar kerja terisi, spec, rencana Fase 1, **Fase 1 (UI)** (semua 13 route + komponen bersama + navigasi + unit test domain & reducer dengan `SampleData`, verifikasi lint & screenshot emulator `Medium_Phone`).
-- Belum: rencana & implementasi Fase 2–5 (Database, Logika/Repository + Firebase/AI, ViewModel, Sistem/WorkManager), setup Firebase (`google-services.json`).
-- Langkah berikutnya: tinjau hasil Fase 1 (`build/shots/final-*.png`), lalu susun rencana Fase 2 (Database) di `docs/superpowers/plans/` sebelum mulai implementasi.
+- Selesai: PRD, keputusan tim, desain UI final, lembar kerja terisi, spec, rencana & implementasi **Fase 1 (UI)** (semua 13 route + komponen bersama + navigasi + unit test domain & reducer dengan `SampleData`, verifikasi lint & screenshot emulator `Medium_Phone`), serta rencana & implementasi **Fase 2 (Database)** (`RupiKuDatabase`, 6 entity, 6 DAO, `Converters`, `UserPreferencesRepository` DataStore, `AppContainer`, `RupiKuApplication`, schema export `1.json`, 109 unit test & 5 instrumented test Room *in-memory* lulus di perangkat `R9RL302N9BP`).
+- Belum: rencana & implementasi Fase 3–5 (Logika/Repository + Firebase/AI, ViewModel, Sistem/WorkManager), setup Firebase (`google-services.json`).
+- Langkah berikutnya: tinjau hasil Fase 2, siapkan Firebase (`google-services.json`), lalu susun rencana Fase 3 (Logika & Repository + Firebase/AI) di `docs/superpowers/plans/` sebelum mulai implementasi.
 
 Perbarui bagian Status ini setiap kali sebuah fase selesai.
