@@ -1,0 +1,38 @@
+package com.nucleus.rupiku.data.db.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import com.nucleus.rupiku.domain.TransactionType
+import java.time.LocalDate
+
+@Entity(
+    tableName = "transactions",
+    indices = [
+        Index(value = ["date"]),
+        Index(value = ["category"]),
+        Index(value = ["asset_id"]),
+        Index(value = ["pocket_id"]),
+    ],
+)
+data class TransactionEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val type: TransactionType,
+    val amount: Long,
+    val date: LocalDate,
+    val note: String,
+    /** Kunci `Category.key`; null untuk pemasukan dan pindah dana. */
+    val category: String?,
+    @ColumnInfo(name = "asset_id")
+    val assetId: Long,
+    @ColumnInfo(name = "pocket_id")
+    val pocketId: Long? = null,
+    @ColumnInfo(name = "to_asset_id")
+    val toAssetId: Long? = null,
+    @ColumnInfo(name = "to_pocket_id")
+    val toPocketId: Long? = null,
+    @ColumnInfo(name = "receipt_uri")
+    val receiptUri: String? = null,
+)
