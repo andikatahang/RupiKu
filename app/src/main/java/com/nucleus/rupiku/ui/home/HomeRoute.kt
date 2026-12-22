@@ -1,5 +1,7 @@
 package com.nucleus.rupiku.ui.home
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -7,26 +9,16 @@ import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.nav.BottomTab
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.navigateToTab
-import com.nucleus.rupiku.nav.rememberSampleState
+import com.nucleus.rupiku.nav.openTransferForm
+import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
-import com.nucleus.rupiku.ui.sample.SampleAssetStore
-import com.nucleus.rupiku.ui.sample.SampleBudgetStore
-import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.homeDestination(navController: NavController) {
     composable(Routes.HOME) {
-        val liveAssets = SampleAssetStore.assets.toList()
-        val liveBudgets = SampleBudgetStore.active.toList()
-        val (rawState, dispatch) = rememberSampleState(
-            {
-                HomeUiState(
-                    user = SampleData.user, today = SampleData.today, assets = liveAssets,
-                    budgets = liveBudgets, bills = SampleData.bills,
-                )
-            },
-            HomeUiState::reduce,
-        )
-        val state = rawState.copy(assets = liveAssets, budgets = liveBudgets)
+        val viewModel = appViewModel {
+            HomeViewModel(it.auth, it.assets, it.budgets, it.subscriptions, it.transactions, it.categories, it.today)
+        }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         ProvideAnimatedVisibilityScope(this) {
             HomeScreen(state, onEvent = { event ->
                 when (event) {
@@ -40,10 +32,10 @@ fun NavGraphBuilder.homeDestination(navController: NavController) {
                         launchSingleTop = true
                     }
                     HomeEvent.PayTransferFirstClicked -> {
-                        dispatch(event)
-                        navController.navigate(Routes.transactionForm())
+                        viewModel.onEvent(event)
+                        navController.openTransferForm()
                     }
-                    else -> dispatch(event)
+                    else -> viewModel.onEvent(event)
                 }
             })
         }

@@ -98,13 +98,13 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private enum class HomeReportTab {
+internal enum class HomeReportTab {
     SPENDING,
     EARNING,
     CASHFLOW,
 }
 
-private data class HomeDonutSlice(
+internal data class HomeDonutSlice(
     val key: String,
     val label: String,
     val amount: Long,
@@ -116,7 +116,7 @@ private data class HomeDonutSlice(
     val arrowIcon: ImageVector? = null,
 )
 
-private data class HomeReportDataset(
+internal data class HomeReportDataset(
     val title: String,
     val amountText: String,
     val slices: List<HomeDonutSlice>,
@@ -136,6 +136,7 @@ private val HomeEarningPalette = listOf(
     Color(0xFF38BDF8),        // Bright Sky Cyan
     RupiKuColors.Yellow,      // #F9C23C
     Color(0xFF22C57E),        // Bright Emerald
+    Color(0xFFFF6B7A),        // Bright Coral
 )
 
 private val CashflowInColor = RupiKuColors.BlueLight
@@ -239,10 +240,12 @@ internal fun HomeReportSummaryCard(
                     },
                     label = "home_report_tab_switch",
                 ) { tab ->
-                    val dataset = remember(tab, state.monthlyReport, state.monthlyIncomeTotal) {
+                    val dataset = remember(tab, state.monthlyReport, state.monthlyIncome) {
                         buildHomeReportDataset(state, tab)
                     }
-                    val activeKey = if (tab == activeTab) selectedSliceKey else null
+                    // Irisan terpilih bisa hilang setelah data berubah.
+                    val activeKey = selectedSliceKey
+                        ?.takeIf { key -> tab == activeTab && dataset.slices.any { it.key == key } }
                     HomeInteractiveDonut(
                         tab = tab,
                         dataset = dataset,
@@ -320,9 +323,9 @@ private fun groupHomeSlices(
     )
 }
 
-private fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): HomeReportDataset {
+internal fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): HomeReportDataset {
     val spendingTotal = state.monthlyReport.total
-    val earningTotal = state.monthlyIncomeTotal
+    val earningTotal = state.monthlyIncome.total
     return when (tab) {
         HomeReportTab.SPENDING -> {
             val rawSlices = state.monthlyReport.items.mapIndexed { index, item ->
@@ -349,18 +352,21 @@ private fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): Home
         }
 
         HomeReportTab.EARNING -> {
-            val rawSlices = listOf(
-                HomeDonutSlice("home_ea_bca", "BCA", 2_500_000L, 56, HomeEarningPalette[0], assetSource = AssetSource.BANK),
-                HomeDonutSlice("home_ea_mandiri", "Mandiri", 1_200_000L, 27, HomeEarningPalette[1], assetSource = AssetSource.BANK),
-                HomeDonutSlice("home_ea_ovo", "OVO", 450_000L, 10, HomeEarningPalette[2], assetSource = AssetSource.EWALLET),
-                HomeDonutSlice("home_ea_gopay", "GoPay", 180_000L, 4, HomeEarningPalette[3], assetSource = AssetSource.EWALLET),
-                HomeDonutSlice("home_ea_cash", "Dompet", 120_000L, 3, HomeSpendingPalette[4], assetSource = AssetSource.CASH),
-            )
+            val rawSlices = state.monthlyIncome.items.mapIndexed { index, item ->
+                HomeDonutSlice(
+                    key = "home_ea_${item.assetId}",
+                    label = item.assetName,
+                    amount = item.amount,
+                    percent = item.percent,
+                    color = HomeEarningPalette[index % HomeEarningPalette.size],
+                    assetSource = item.source,
+                )
+            }
             val slices = groupHomeSlices(
                 raw = rawSlices,
                 othersKey = "home_ea_others",
                 unitLabel = "aset",
-                othersColor = HomeEarningPalette[3],
+                othersColor = HomeEarningPalette[4],
             )
             HomeReportDataset(
                 title = "Total Pemasukan",
@@ -385,7 +391,7 @@ private fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): Home
                 slices = listOf(
                     HomeDonutSlice("home_cf_in", "Total Pemasukan", earningTotal, inPct, CashflowInColor, arrowIcon = Icons.Rounded.ArrowDownward),
                     HomeDonutSlice("home_cf_out", "Total Pengeluaran", spendingTotal, outPct, CashflowOutColor, arrowIcon = Icons.Rounded.ArrowUpward),
-                ),
+                ).filter { it.amount > 0 },
             )
         }
     }
@@ -563,14 +569,14 @@ private fun HomeInteractiveDonut(
                         }
                         Text(
                             text = when {
-                                active == null -> dataset.title
+                                active == null -> if (dataset.slices.isEmpty()) "Belum ada catatan bulan ini" else dataset.title
                                 active.subtitle != null -> "${active.label} · ${active.subtitle}"
                                 else -> active.label
                             },
                             style = RupiKuText.Small12.copy(fontWeight = FontWeight.Medium),
                             color = RupiKuColors.Secondary,
                             textAlign = TextAlign.Center,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

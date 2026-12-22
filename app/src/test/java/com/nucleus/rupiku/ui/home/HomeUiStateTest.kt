@@ -1,10 +1,10 @@
 package com.nucleus.rupiku.ui.home
 
 import com.nucleus.rupiku.domain.budget.BudgetStatus
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.sample.SampleData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,10 +38,12 @@ class HomeUiStateTest {
         assertEquals(short, short.reduce(HomeEvent.PayConfirmed))
     }
 
-    @Test fun `pay closes the sheet when the source is enough`() {
-        val ok = state.reduce(HomeEvent.PayBillClicked(3))
-        assertTrue(ok.canPay)
-        assertNull(ok.reduce(HomeEvent.PayConfirmed).paying)
+    @Test fun `while saving the sheet cannot be changed`() {
+        val saving = state.reduce(HomeEvent.PayBillClicked(3)).copy(saveStatus = SaveMorphStatus.LOADING)
+        assertEquals(saving, saving.reduce(HomeEvent.PayClosed))
+        assertEquals(saving, saving.reduce(HomeEvent.PaySourceClicked))
+        assertEquals(saving, saving.reduce(HomeEvent.PayBillClicked(2)))
+        assertEquals(saving, saving.reduce(HomeEvent.PayTransferFirstClicked))
     }
 
     @Test fun `allowances come from daily-mode budgets and alerts from warning budgets`() {
