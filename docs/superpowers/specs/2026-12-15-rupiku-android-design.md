@@ -60,7 +60,7 @@ com.nucleus.rupiku/
         (masing-masing Screen + UiState, lalu ViewModel di Fase 4)
 ```
 
-Nama class di lembar kerja dipakai persis. ViewModel tambahan untuk layar yang belum tercantum di lembar kerja: `AssetViewModel`, `ActivityViewModel`, `MoreViewModel`, `CategoryViewModel`. Setiap ViewModel menyimpan `private val _uiState: MutableStateFlow` dan mengekspos `val uiState: StateFlow`.
+Nama class di lembar kerja dipakai persis. ViewModel tambahan untuk layar yang belum tercantum di lembar kerja: `AssetViewModel`, `AddAssetViewModel`, `BudgetFormViewModel`, `BudgetDetailViewModel`, `ActivityViewModel`, `MoreViewModel`, `CategoryViewModel`. Setiap ViewModel menyimpan `private val _uiState: MutableStateFlow` dan mengekspos `val uiState: StateFlow`.
 
 **Kontrak layar.** Setiap layar dibuat stateless: `XxxScreen(state: XxxUiState, onEvent: (XxxEvent) -> Unit)`, dengan `XxxEvent` berupa sealed interface. Di Fase 1 state berasal dari `SampleData`; di Fase 4 state berasal dari ViewModel tanpa mengubah layar. Inilah yang membuat UI bisa dikerjakan paling awal.
 
@@ -233,6 +233,7 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 - Foto struk & suara: `TakePicture` ke file di `filesDir/receipts` lewat FileProvider, atau `PickVisualMedia` yang hasilnya disalin ke folder yang sama. Izin `CAMERA` diminta saat tombol kamera diketuk; izin `RECORD_AUDIO` diminta saat ikon mikrofon diketuk di header halaman Catat transaksi. Batal memotret/merekam tidak menutup halaman form transaksi.
 - Ekspor (FR-021): semua tabel dan preferensi ditulis ke satu file JSON yang lokasinya dipilih pengguna. Foto struk tidak ikut, hanya path-nya.
 - Hapus semua data (FR-021): setelah konfirmasi, semua tabel, DataStore, dan folder struk dihapus, pekerjaan WorkManager dibatalkan, lalu pengguna keluar ke layar login.
+- Backup otomatis Android dimatikan (`allowBackup="false"`); pencadangan (FR-024) nanti lewat Firebase per akun Google, setelah V1.
 
 ## 10. Penanganan error
 

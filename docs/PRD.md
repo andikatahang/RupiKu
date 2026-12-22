@@ -117,7 +117,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-021** | Pengguna | Mengekspor atau menghapus semua data milik pengguna, termasuk riwayat chat | Pengguna memilih Ekspor data atau Hapus semua data | Med | **M** |
 | **FR-022** | Pengguna | Keluar dari akun Google setelah mengonfirmasi pop-up bottom sheet keluar dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya lalu menekan Ya, keluar pada pop-up konfirmasi | Low | **M** |
 | **FR-023** | Pengguna | Menampilkan apresiasi streak mencatat saat ini (ikon api, jumlah hari, dan pesan apresiasi, tanpa progress bar) di bawah profil akun pada header halaman Lainnya; hanya tampil saat streak menyala (mulai dari angka `1` pada hari ke-2 mencatat berturut-turut) | Pengguna membuka layar Lainnya ketika streak sedang menyala | Low | **C** |
-| **FR-024** | Pengguna | Mencadangkan dan menyinkronkan data ke akun Google | Ditunda sampai V1 selesai | Low | **W** |
+| **FR-024** | Pengguna | Mencadangkan dan menyinkronkan database ke Firebase per akun Google pengguna (bukan Google Drive) | Ditunda sampai V1 selesai | Low | **W** |
 | **FR-038** | Pengguna | Mencatat transaksi melalui suara (mikrofon) dengan ucapan Bahasa Indonesia yang otomatis diterjemahkan menjadi draf transaksi (jenis, kategori, nominal, catatan, sumber dana) untuk ditinjau lalu disimpan atau diubah | Pengguna mengetuk ikon Mikrofon di header kanan halaman Catat transaksi | Med | **S** |
 
 ### **5.2  FR Table: Sistem (proses otomatis dan Asisten AI)**
@@ -429,4 +429,5 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.12 | 19 Des 2026 | Team | Tambah kategori tetap **Transfer** (17 kategori pengeluaran, terurut dari paling sering digunakan dengan Lainnya terakhir) serta 6 kategori tetap **Pemasukan** (Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya) dengan alur catat pemasukan bertahap yang sama seperti pengeluaran (FR-007, FR-012, DECISIONS §8–§9) |
 | v2.13 | 21 Des 2026 | Team | Kategori kustom: pengguna menambah kategori dari kartu **+ Baru** di Catat transaksi (nama ≤ 20 karakter + gambar dari ikon kategori bawaan), tampil sebelum Lainnya di semua pilihan kategori (FR-012); ikon 3D di grid kategori diperbesar dari 28 ke 36 |
 | v2.14 | 21 Des 2026 | Team | Halaman Kategori menjadi grid gabungan pengeluaran & pemasukan yang bisa diatur urutannya dengan tahan-geser; urutan dipakai di semua Pilih kategori (FR-012) |
+| v2.15 | 22 Des 2026 | Team | Backup (FR-024, setelah V1) memakai Firebase per akun Google, bukan Google Drive; backup otomatis Android dimatikan |
 
