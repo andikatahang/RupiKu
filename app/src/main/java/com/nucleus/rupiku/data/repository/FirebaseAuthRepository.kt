@@ -17,6 +17,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.nucleus.rupiku.R
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -33,6 +36,12 @@ class FirebaseAuthRepository(
 
     override val currentUser: AuthUser?
         get() = auth.currentUser?.toAuthUser()
+
+    override val session: Flow<AuthUser?> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.toAuthUser()) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }
 
     override suspend fun signIn(activity: Activity): SignInResult = try {
         val option = GetGoogleIdOption.Builder()

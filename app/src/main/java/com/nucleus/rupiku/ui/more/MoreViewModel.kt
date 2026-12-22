@@ -84,7 +84,8 @@ class MoreViewModel(
     }
 
     private suspend fun signOut(failureMessage: String) {
-        if (attempt(failureMessage) { auth.signOut() }) _uiState.update { it.copy(isSignedOut = true) }
+        // Pindah ke Login ditangani RupiKuNavHost yang mengamati sesi.
+        attempt(failureMessage) { auth.signOut() }
     }
 
     private fun exclusive(block: suspend () -> Unit) {

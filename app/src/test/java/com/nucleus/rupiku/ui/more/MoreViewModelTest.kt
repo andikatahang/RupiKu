@@ -132,7 +132,6 @@ class MoreViewModelTest {
 
         assertEquals(listOf("deleteAll, signOut=0"), userData.calls)
         assertEquals(1, auth.signOutCount)
-        assertTrue(vm.state().isSignedOut)
         assertFalse(vm.state().confirmDelete)
     }
 
@@ -144,7 +143,6 @@ class MoreViewModelTest {
         vm.onEvent(MoreEvent.DeleteConfirmed)
 
         assertEquals(0, auth.signOutCount)
-        assertFalse(vm.state().isSignedOut)
         assertEquals("Data belum terhapus. Coba lagi.", vm.state().message)
     }
 
@@ -155,13 +153,12 @@ class MoreViewModelTest {
 
         vm.onEvent(MoreEvent.DeleteConfirmed)
 
-        assertFalse(vm.state().isSignedOut)
         assertEquals("Data sudah terhapus, tetapi belum bisa keluar. Coba keluar lagi.", vm.state().message)
 
         auth.failure = null
         vm.onEvent(MoreEvent.LogoutConfirmed)
 
-        assertTrue(vm.state().isSignedOut)
+        assertEquals(1, auth.signOutCount)
         assertEquals(1, userData.calls.size)
     }
 
@@ -181,7 +178,6 @@ class MoreViewModelTest {
         assertFalse(exported)
 
         gate.complete(Unit)
-        assertTrue(vm.state().isSignedOut)
         assertEquals(1, auth.signOutCount)
     }
 
@@ -194,7 +190,6 @@ class MoreViewModelTest {
 
         assertEquals(1, auth.signOutCount)
         assertTrue(userData.calls.isEmpty())
-        assertTrue(vm.state().isSignedOut)
         assertFalse(vm.state().confirmLogout)
     }
 
@@ -205,7 +200,7 @@ class MoreViewModelTest {
 
         vm.onEvent(MoreEvent.LogoutConfirmed)
 
-        assertFalse(vm.state().isSignedOut)
+        assertEquals(0, auth.signOutCount)
         assertEquals("Belum berhasil keluar. Coba lagi.", vm.state().message)
     }
 

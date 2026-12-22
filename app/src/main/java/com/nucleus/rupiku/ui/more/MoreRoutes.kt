@@ -3,7 +3,6 @@ package com.nucleus.rupiku.ui.more
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -27,13 +26,6 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
         val exportLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json"),
         ) { uri -> if (uri != null) viewModel.export(uri) }
-        LaunchedEffect(state.isSignedOut) {
-            if (state.isSignedOut) {
-                navController.navigate(Routes.LOGIN) {
-                    popUpTo(0) { inclusive = true }
-                }
-            }
-        }
         ProvideAnimatedVisibilityScope(this) {
             MoreScreen(state, onEvent = { event ->
                 when (event) {

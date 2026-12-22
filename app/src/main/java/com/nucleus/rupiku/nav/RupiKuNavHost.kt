@@ -70,8 +70,8 @@ import com.nucleus.rupiku.ui.transaction.transactionFormDestination
 @Composable
 fun RupiKuNavHost(debugRoute: String? = null) {
     val context = LocalContext.current
+    val auth = remember { (context.applicationContext as RupiKuApplication).container.auth }
     val initialRoute = remember {
-        val auth = (context.applicationContext as RupiKuApplication).container.auth
         // debugRoute selalu mulai dari Login supaya scripts/shot.sh tidak bergantung pada sesi.
         if (debugRoute == null && auth.currentUser != null) Routes.HOME else Routes.LOGIN
     }
@@ -83,6 +83,19 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     val currentTab = BottomTab.entries.firstOrNull { it.pattern == currentRoute }
     var lastTab by remember { mutableStateOf(BottomTab.HOME) }
     if (currentTab != null) lastTab = currentTab
+
+    // Diamati di sini, bukan di layar Lainnya: keluar bisa selesai setelah pengguna pindah tab.
+    var hadSession by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showingIntro) {
+        // NavController belum punya graph selama intro.
+        if (showingIntro) return@LaunchedEffect
+        auth.session.collect { user ->
+            if (hadSession && user == null) {
+                navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+            }
+            hadSession = user != null
+        }
+    }
 
     RupiKuBackground(Modifier.fillMaxSize()) {
         SharedTransitionLayout(Modifier.fillMaxSize()) {

@@ -230,6 +230,7 @@ class FakeAuthRepository : AuthRepository {
     var failure: Exception? = null
 
     override val currentUser: AuthUser? get() = user.value
+    override val session: Flow<AuthUser?> get() = user
 
     override suspend fun signIn(activity: Activity): SignInResult {
         failure?.let { throw it }

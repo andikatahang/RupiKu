@@ -14,7 +14,6 @@ data class MoreUiState(
     val confirmDelete: Boolean = false,
     val confirmLogout: Boolean = false,
     val message: String? = null,
-    val isSignedOut: Boolean = false,
 )
 
 /** Nama tersimpan yang kosong atau tidak dikenal berarti mengikuti sistem. */
