@@ -301,7 +301,7 @@ private fun SignInSheet(
             modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.width(RupiKuTokens.Space.Md))
-        Text("Masuk dengan Google", style = RupiKuText.Button16)
+        Text(if (state.errorMessage == null) "Masuk dengan Google" else "Coba lagi", style = RupiKuText.Button16)
     }
     Column(
         Modifier.fillMaxWidth(),

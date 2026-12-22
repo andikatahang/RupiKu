@@ -40,6 +40,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.nucleus.rupiku.RupiKuApplication
 import com.nucleus.rupiku.ui.activity.activityDestination
 import com.nucleus.rupiku.ui.asset.addAssetDestination
 import com.nucleus.rupiku.ui.asset.assetDetailDestination
@@ -61,7 +62,6 @@ import com.nucleus.rupiku.ui.intro.AppIntroScreen
 import com.nucleus.rupiku.ui.login.loginDestination
 import com.nucleus.rupiku.ui.more.categoryDestination
 import com.nucleus.rupiku.ui.more.moreDestination
-import com.nucleus.rupiku.ui.sample.SampleSessionStore
 import com.nucleus.rupiku.ui.streak.streakDetailDestination
 import com.nucleus.rupiku.ui.subscription.subscriptionDestination
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -71,7 +71,9 @@ import com.nucleus.rupiku.ui.transaction.transactionFormDestination
 fun RupiKuNavHost(debugRoute: String? = null) {
     val context = LocalContext.current
     val initialRoute = remember {
-        if (debugRoute == null && SampleSessionStore.isLoggedIn(context)) Routes.HOME else Routes.LOGIN
+        val auth = (context.applicationContext as RupiKuApplication).container.auth
+        // debugRoute selalu mulai dari Login supaya scripts/shot.sh tidak bergantung pada sesi.
+        if (debugRoute == null && auth.currentUser != null) Routes.HOME else Routes.LOGIN
     }
     var showingIntro by rememberSaveable { mutableStateOf(debugRoute == null) }
     var fabAnchor by remember { mutableStateOf(FabMorphAnchor.Unspecified) }
