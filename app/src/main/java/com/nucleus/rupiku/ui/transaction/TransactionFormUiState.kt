@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.transaction
 
+import android.net.Uri
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.InputSource
@@ -120,9 +121,15 @@ sealed interface TransactionFormEvent {
     data object VoiceClicked : TransactionFormEvent
     data object CameraClicked : TransactionFormEvent
     data class VoiceStageChanged(val stage: VoiceCaptureStage) : TransactionFormEvent
-    data class CameraStageChanged(val stage: CameraCaptureStage) : TransactionFormEvent
+    /** Ditangani route: minta izin lalu membuka kamera. */
+    data object TakePhotoClicked : TransactionFormEvent
+    /** Ditangani route: membuka pemilih gambar. */
+    data object PickPhotoClicked : TransactionFormEvent
+    data class ReceiptCaptured(val path: String) : TransactionFormEvent
+    data class ReceiptPicked(val uri: Uri) : TransactionFormEvent
+    /** Kamera atau mikrofon tidak bisa dipakai. */
+    data class InputUnavailable(val message: String) : TransactionFormEvent
     data object ApplyVoiceDraftAndEdit : TransactionFormEvent
-    data object ApplyCameraDraftAndEdit : TransactionFormEvent
     data object SaveSmartDraft : TransactionFormEvent
     data object AmountClicked : TransactionFormEvent
     data object AmountDone : TransactionFormEvent
@@ -180,7 +187,10 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.VoiceClicked -> copy(sheet = TxSheet.VOICE, voiceStage = VoiceCaptureStage.LISTENING)
     TransactionFormEvent.CameraClicked -> copy(sheet = TxSheet.CAMERA, cameraStage = CameraCaptureStage.CAPTURE)
     is TransactionFormEvent.VoiceStageChanged -> copy(voiceStage = event.stage)
-    is TransactionFormEvent.CameraStageChanged -> copy(cameraStage = event.stage)
+    TransactionFormEvent.TakePhotoClicked, TransactionFormEvent.PickPhotoClicked -> copy(message = null)
+    is TransactionFormEvent.ReceiptCaptured, is TransactionFormEvent.ReceiptPicked ->
+        copy(sheet = TxSheet.CAMERA, cameraStage = CameraCaptureStage.SCANNING, message = null, saveStatus = SaveMorphStatus.IDLE)
+    is TransactionFormEvent.InputUnavailable -> copy(message = event.message)
     TransactionFormEvent.ApplyVoiceDraftAndEdit -> copy(
         type = TransactionType.EXPENSE,
         category = Category.MINUMAN,
@@ -191,19 +201,11 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
             ?: budgetSources[Category.MINUMAN],
         sheet = TxSheet.AMOUNT,
     )
-    TransactionFormEvent.ApplyCameraDraftAndEdit -> copy(
-        type = TransactionType.EXPENSE,
-        category = Category.MINUMAN,
-        amount = KeypadExpression.of(32_000L),
-        note = "Kopi Kenangan",
-        receiptUri = "struk_17des.jpg",
-        source = budgetSources[Category.MINUMAN] ?: assets.firstOrNull()?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) },
-        sheet = TxSheet.AMOUNT,
-    )
-    TransactionFormEvent.AmountClicked -> copy(sheet = TxSheet.AMOUNT)
+    // Pindah dana baru memasukkan nominal di halamannya sendiri, bukan di lembar.
+    TransactionFormEvent.AmountClicked -> copy(sheet = if (type == TransactionType.TRANSFER && !isEditing) null else TxSheet.AMOUNT)
     TransactionFormEvent.AmountDone -> when {
         amountValue <= 0 -> this
-        type == TransactionType.TRANSFER || isEditing -> copy(sheet = null)
+        type == TransactionType.TRANSFER || isEditing || category == null -> copy(sheet = null)
         else -> copy(sheet = TxSheet.SOURCE)
     }
     TransactionFormEvent.SourceClicked -> copy(sheet = TxSheet.SOURCE)

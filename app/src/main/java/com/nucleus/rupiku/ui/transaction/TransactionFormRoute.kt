@@ -1,7 +1,16 @@
 package com.nucleus.rupiku.ui.transaction
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -11,12 +20,17 @@ import com.nucleus.rupiku.nav.KEY_INITIAL_TYPE
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.transactionIdArg
 import com.nucleus.rupiku.ui.common.appViewModel
+import com.nucleus.rupiku.ui.common.logFailure
 import com.nucleus.rupiku.ui.components.FabRadialBloomContainer
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.components.detailZoomEnter
 import com.nucleus.rupiku.ui.components.detailZoomPopExit
 import com.nucleus.rupiku.ui.components.fabMorphEnter
 import com.nucleus.rupiku.ui.components.fabMorphPopExit
+
+private const val CAMERA_DENIED =
+    "RupiKu butuh izin kamera untuk memotret struk. Kamu tetap bisa memilih gambar dari galeri."
+private const val CAMERA_MISSING = "Kamera tidak tersedia. Pilih gambar dari galeri."
 
 fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
     composable(
@@ -48,6 +62,9 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                 budgets = container.budgets,
                 categories = container.categories,
                 today = container.today,
+                parser = container.transactionParser,
+                receipts = container.receipts,
+                cleanupScope = container.appScope,
             )
         }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -55,6 +72,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         // Form yang sudah ditinggalkan tidak boleh ikut menutup layar di bawahnya.
         val close = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }
         LaunchedEffect(state.isClosed) { if (state.isClosed) close() }
+        val photoInput = rememberPhotoInput(viewModel)
         ProvideAnimatedVisibilityScope(this) {
             FabRadialBloomContainer(
                 animatedVisibilityScope = this,
@@ -65,10 +83,53 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     today = today,
                     morphMotion = morphMotion,
                     onEvent = { event ->
-                        if (event == TransactionFormEvent.Back) close() else viewModel.onEvent(event)
+                        if (event == TransactionFormEvent.Back) {
+                            close()
+                        } else {
+                            viewModel.onEvent(event)
+                            photoInput(event)
+                        }
                     },
                 )
             }
+        }
+    }
+}
+
+/** Izin, kamera, dan pemilih gambar untuk foto struk; hasilnya dikirim sebagai event. */
+@Composable
+private fun rememberPhotoInput(viewModel: TransactionViewModel): (TransactionFormEvent) -> Unit {
+    // Aplikasi bisa dimatikan sistem saat kamera terbuka; path-nya harus selamat.
+    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val path = photoPath ?: return@rememberLauncherForActivityResult
+        photoPath = null
+        if (saved) viewModel.onEvent(TransactionFormEvent.ReceiptCaptured(path)) else viewModel.discardPhoto(path)
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            viewModel.onEvent(TransactionFormEvent.InputUnavailable(CAMERA_DENIED))
+            return@rememberLauncherForActivityResult
+        }
+        val (path, uri) = viewModel.newPhoto()
+        photoPath = path
+        try {
+            takePicture.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            logFailure(e)
+            photoPath = null
+            viewModel.onEvent(TransactionFormEvent.InputUnavailable(CAMERA_MISSING))
+        }
+    }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.onEvent(TransactionFormEvent.ReceiptPicked(uri))
+    }
+    return { event ->
+        when (event) {
+            TransactionFormEvent.TakePhotoClicked -> permission.launch(Manifest.permission.CAMERA)
+            TransactionFormEvent.PickPhotoClicked ->
+                pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            else -> Unit
         }
     }
 }

@@ -31,6 +31,9 @@ import com.nucleus.rupiku.data.repository.TransactionRepository
 import com.nucleus.rupiku.data.repository.UserDataRepository
 import com.nucleus.rupiku.ui.common.logFailure
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +46,9 @@ private val Context.rupikuDataStore: DataStore<Preferences> by preferencesDataSt
  */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
+
+    /** Untuk pekerjaan yang harus selesai walau layarnya sudah ditutup, mis. menghapus foto struk. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val database: RupiKuDatabase by lazy {
         RupiKuDatabase.build(appContext)

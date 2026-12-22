@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountKeypadSheet
@@ -187,7 +188,7 @@ internal fun TransactionFormSheets(
 
         TxSheet.VOICE -> VoiceInputSheet(state, onEvent)
 
-        TxSheet.CAMERA -> CameraInputSheet(state, onEvent)
+        TxSheet.CAMERA -> CameraInputSheet(state, dateLabel, onEvent)
 
         null -> Unit
     }
@@ -268,6 +269,7 @@ private fun VoiceInputSheet(
                 bannerText = "Terdeteksi dari suara: \"${state.voiceTranscript}\"",
                 badgeText = null,
                 category = Category.MINUMAN,
+                title = Category.MINUMAN.label,
                 subtitle = "Pengeluaran · Hari ini",
                 amount = 28_000L,
                 rows = listOf(
@@ -444,38 +446,38 @@ private fun VoiceProcessingBody(transcript: String) {
 @Composable
 private fun CameraInputSheet(
     state: TransactionFormUiState,
+    dateLabel: String,
     onEvent: (TransactionFormEvent) -> Unit,
 ) {
-    LaunchedEffect(state.cameraStage) {
-        if (state.cameraStage == CameraCaptureStage.SCANNING) {
-            delay(1100)
-            onEvent(TransactionFormEvent.CameraStageChanged(CameraCaptureStage.REVIEW))
-        }
-    }
-
+    val isReview = state.cameraStage == CameraCaptureStage.REVIEW
     StepBottomSheet(
         title = "Foto / pilih struk",
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
         primaryLabel = when (state.cameraStage) {
             CameraCaptureStage.CAPTURE -> "Ambil foto struk"
-            CameraCaptureStage.REVIEW -> "Simpan pengeluaran"
+            CameraCaptureStage.REVIEW -> when (state.type) {
+                TransactionType.EXPENSE -> "Simpan pengeluaran"
+                TransactionType.INCOME -> "Simpan pemasukan"
+                TransactionType.TRANSFER -> "Pindahkan"
+            }
             CameraCaptureStage.SCANNING -> null
         },
-        primaryMorphOnClick = state.cameraStage == CameraCaptureStage.REVIEW,
-        dismissOnPrimary = state.cameraStage == CameraCaptureStage.REVIEW,
+        primaryEnabled = !isReview || state.canSave,
+        primaryMorphOnClick = isReview,
+        primaryMorphStatus = state.saveStatus.takeIf { isReview },
+        onPrimaryMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+        onPrimaryMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+        dismissOnPrimary = false,
+        message = state.message,
         onPrimary = {
-            if (state.cameraStage == CameraCaptureStage.CAPTURE) {
-                onEvent(TransactionFormEvent.CameraStageChanged(CameraCaptureStage.SCANNING))
-            } else {
-                onEvent(TransactionFormEvent.SaveSmartDraft)
-            }
+            onEvent(if (isReview) TransactionFormEvent.SaveSmartDraft else TransactionFormEvent.TakePhotoClicked)
         },
         secondary = when (state.cameraStage) {
             CameraCaptureStage.CAPTURE -> {
                 {
                     OutlineButton(
                         text = "Pilih gambar dari galeri",
-                        onClick = { onEvent(TransactionFormEvent.CameraStageChanged(CameraCaptureStage.SCANNING)) },
+                        onClick = { onEvent(TransactionFormEvent.PickPhotoClicked) },
                         leading = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     )
                 }
@@ -483,7 +485,7 @@ private fun CameraInputSheet(
             CameraCaptureStage.REVIEW -> {
                 {
                     val dismissSheet = LocalSheetDismiss.current
-                    OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.ApplyCameraDraftAndEdit) } })
+                    OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.AmountClicked) } })
                 }
             }
             CameraCaptureStage.SCANNING -> null
@@ -492,20 +494,53 @@ private fun CameraInputSheet(
         when (state.cameraStage) {
             CameraCaptureStage.CAPTURE -> CameraViewfinderBody()
             CameraCaptureStage.SCANNING -> ReceiptScanningBody()
-            CameraCaptureStage.REVIEW -> SmartDraftReviewBody(
+            CameraCaptureStage.REVIEW -> FormDraftReviewBody(
+                state = state,
+                dateLabel = dateLabel,
                 bannerText = "Struk terbaca & foto terlampir otomatis",
                 badgeText = "1 foto",
-                category = Category.MINUMAN,
-                subtitle = "Pengeluaran · Hari ini",
-                amount = 32_000L,
-                rows = listOf(
-                    "Catatan" to "Kopi Kenangan",
-                    "Sumber dana" to "BCA · Utama (otomatis)",
-                    "Lampiran struk" to "struk_17des.jpg",
-                ),
-                highlightLastRow = true,
             )
         }
+    }
+}
+
+/** Kartu tinjau yang membaca field form. */
+@Composable
+private fun FormDraftReviewBody(
+    state: TransactionFormUiState,
+    dateLabel: String,
+    bannerText: String,
+    badgeText: String?,
+) {
+    val isTransfer = state.type == TransactionType.TRANSFER
+    fun label(source: FundSource?) = source?.let(state.assets::labelOf) ?: "Belum dipilih"
+    SmartDraftReviewBody(
+        bannerText = bannerText,
+        badgeText = badgeText,
+        category = if (isTransfer) Category.TRANSFER else state.category ?: Category.LAINNYA,
+        title = if (isTransfer) "Pindah dana" else state.category?.label ?: "Belum ada kategori",
+        subtitle = "${state.type.label} · $dateLabel",
+        amount = state.amountValue,
+        rows = buildList {
+            add("Catatan" to state.note.ifBlank { "-" })
+            when (state.type) {
+                TransactionType.EXPENSE -> add("Sumber dana" to label(state.source))
+                TransactionType.INCOME -> add("Masuk ke" to label(state.source))
+                TransactionType.TRANSFER -> {
+                    add("Dari kantong" to label(state.source))
+                    add("Ke kantong" to label(state.target))
+                }
+            }
+            state.receiptUri?.let { add("Lampiran struk" to it.substringAfterLast('/')) }
+        },
+        highlightLastRow = state.receiptUri != null,
+    )
+    if (!state.canSave && state.saveStatus == SaveMorphStatus.IDLE) {
+        Text(
+            "Lengkapi kategori, nominal, atau sumber dana lewat Ubah detail.",
+            style = RupiKuText.Caption13,
+            color = RupiKuColors.Secondary,
+        )
     }
 }
 
@@ -587,22 +622,8 @@ private fun ReceiptScanningBody() {
                 Modifier.fillMaxSize().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("KOPI KENANGAN", style = RupiKuText.Small12.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                Text("17 Des 2026 · 14:20", style = RupiKuText.Small12, color = RupiKuColors.Secondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.Line))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Kopi Mantan", style = RupiKuText.Small12, color = RupiKuColors.Ink)
-                    Text("24.000", style = RupiKuText.Small12, color = RupiKuColors.Ink)
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Roti Coklat", style = RupiKuText.Small12, color = RupiKuColors.Ink)
-                    Text("8.000", style = RupiKuText.Small12, color = RupiKuColors.Ink)
-                }
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.Line))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("TOTAL", style = RupiKuText.Small12.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
-                    Text("32.000", style = RupiKuText.Small12.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
+                listOf(0.6f, 0.4f, 1f, 0.85f, 0.7f, 0.9f, 0.55f, 0.8f).forEach { width ->
+                    Box(Modifier.fillMaxWidth(width).height(10.dp).clip(CircleShape).background(RupiKuColors.Line))
                 }
             }
             Canvas(Modifier.fillMaxSize()) {
@@ -631,6 +652,7 @@ private fun SmartDraftReviewBody(
     bannerText: String,
     badgeText: String?,
     category: Category,
+    title: String,
     subtitle: String,
     amount: Long,
     rows: List<Pair<String, String>>,
@@ -676,7 +698,7 @@ private fun SmartDraftReviewBody(
         ) {
             CategoryIcon(category, size = RupiKuTokens.Size.ListIcon)
             Column(Modifier.weight(1f)) {
-                Text(category.label, style = RupiKuText.Title16, color = RupiKuColors.Ink)
+                Text(title, style = RupiKuText.Title16, color = RupiKuColors.Ink)
                 Text(subtitle, style = RupiKuText.Small12, color = RupiKuColors.Secondary)
             }
             Text(amount.toRupiah(), style = RupiKuText.Title16, color = RupiKuColors.Ink)

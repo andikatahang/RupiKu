@@ -1,6 +1,14 @@
 package com.nucleus.rupiku.ui.transaction
 
+import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.nucleus.rupiku.ai.TransactionDraft
+import com.nucleus.rupiku.ai.TransactionDraftParser
+import com.nucleus.rupiku.data.receipt.ReceiptStore
 import com.nucleus.rupiku.data.balance.InsufficientBalanceException
 import com.nucleus.rupiku.data.db.entity.AssetEntity
 import com.nucleus.rupiku.data.db.entity.AssetWithPockets
@@ -25,6 +33,8 @@ import com.nucleus.rupiku.ui.testing.FakeCustomCategoryDao
 import com.nucleus.rupiku.ui.testing.FakeTransactionRepository
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -38,6 +48,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -63,6 +74,36 @@ class TransactionViewModelTest {
     }
     private val dao = FakeCustomCategoryDao()
 
+    private val receipts = object : ReceiptStore {
+        val deleted = mutableListOf<String>()
+        var failDelete = false
+
+        override fun newReceipt() = "receipts/struk_1.jpg"
+
+        override fun uriFor(path: String): Uri = error("tidak dipakai di unit test")
+
+        override suspend fun importFrom(uri: Uri): String = error("tidak dipakai di unit test")
+
+        override suspend fun read(path: String) = byteArrayOf(1)
+
+        override suspend fun delete(path: String) {
+            if (failDelete) throw IOException()
+            deleted += path
+        }
+
+        override suspend fun deleteAll() = Unit
+    }
+
+    private val fullDraft = TransactionDraft(
+        TransactionType.EXPENSE, Category.MAKANAN, 32_000, "Kopi", null, "GoPay", null, InputSource.RECEIPT,
+    )
+    private var draft: suspend () -> TransactionDraft = { fullDraft }
+    private val parser = object : TransactionDraftParser {
+        override suspend fun parseVoice(transcript: String, today: LocalDate) = error("tidak dipakai")
+
+        override suspend fun parseReceipt(imageBytes: ByteArray, today: LocalDate) = draft()
+    }
+
     private fun budget(id: Long, source: FundSource) = BudgetWithUsage(
         BudgetEntity(
             id = id, name = "Makan $id", category = "makanan", sourceAssetId = source.assetId,
@@ -83,7 +124,10 @@ class TransactionViewModelTest {
             produceFile = { File(folder.newFolder(), "prefs.preferences_pb") },
         )
         val categories = CategoryRepository(dao, UserPreferencesRepository(store))
-        return TransactionViewModel(id, initialType, repository, assets, budgets, categories, MutableStateFlow(today))
+        return TransactionViewModel(
+            id, initialType, repository, assets, budgets, categories, MutableStateFlow(today),
+            parser, receipts, TestScope(main.dispatcher),
+        )
     }
 
     private val TransactionViewModel.state get() = uiState.value
@@ -289,14 +333,219 @@ class TransactionViewModelTest {
         assertNotNull(vm.state.message)
     }
 
+    private val photo = "receipts/struk_1.jpg"
+
+    private fun TransactionViewModel.capture(path: String = photo) = onEvent(TransactionFormEvent.ReceiptCaptured(path))
+
+    /** Sama dengan layar ditinggalkan: onCleared terpanggil. */
+    private fun TransactionViewModel.clear() {
+        val store = ViewModelStore()
+        ViewModelProvider(store, viewModelFactory { initializer { this@clear } })[TransactionViewModel::class.java]
+        store.clear()
+    }
+
+    private val scanFailed =
+        "Foto struk sudah terlampir, tetapi belum bisa dibaca otomatis. Pembacaan struk butuh internet. " +
+            "Isi nominal dan kategori secara manual."
+
     @Test
-    fun `suara dan kamera belum membuka alur palsu`() = runTest {
+    fun `suara belum membuka alur palsu`() = runTest {
         val vm = viewModel()
         vm.onEvent(TransactionFormEvent.VoiceClicked)
         assertNull(vm.state.sheet)
         assertEquals("Input suara belum tersedia.", vm.state.message)
         vm.onEvent(TransactionFormEvent.CameraClicked)
+        assertEquals(TxSheet.CAMERA, vm.state.sheet)
+        assertEquals(CameraCaptureStage.CAPTURE, vm.state.cameraStage)
+    }
+
+    @Test
+    fun `foto dipindai lalu ditinjau dan tersimpan beserta fotonya`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        draft = { gate.await(); fullDraft }
+        val vm = viewModel()
+        vm.capture()
+        assertEquals(CameraCaptureStage.SCANNING, vm.state.cameraStage)
+        gate.complete(Unit)
+
+        assertEquals(CameraCaptureStage.REVIEW, vm.state.cameraStage)
+        assertEquals(photo, vm.state.receiptUri)
+        assertEquals(InputSource.RECEIPT, vm.state.inputSource)
+        assertEquals(32_000L, vm.state.amountValue)
+        assertEquals(gopay, vm.state.source)
+
+        vm.onEvent(TransactionFormEvent.SaveSmartDraft)
+        vm.onEvent(TransactionFormEvent.SaveSettled)
+        vm.clear()
+        assertEquals(photo, transactions.added.single().receiptUri)
+        assertTrue(receipts.deleted.isEmpty())
+    }
+
+    @Test
+    fun `draf tanpa nominal tetap melampirkan foto tanpa mengubah isian`() = runTest {
+        for (result in listOf<suspend () -> TransactionDraft>(
+            { fullDraft.copy(amount = null) },
+            { fullDraft.copy(amount = 0) },
+            { throw IOException() },
+        )) {
+            draft = result
+            val vm = viewModel()
+            vm.capture()
+            assertNull(vm.state.sheet)
+            assertEquals(photo, vm.state.receiptUri)
+            assertNull(vm.state.category)
+            assertEquals(InputSource.MANUAL, vm.state.inputSource)
+            assertEquals(scanFailed, vm.state.message)
+        }
+    }
+
+    @Test
+    fun `lembar ditutup saat memindai membatalkan dan hasil terlambat diabaikan`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        // NonCancellable: hasil tetap kembali walau sudah dibatalkan.
+        draft = { withContext(NonCancellable) { gate.await() }; fullDraft }
+        val vm = viewModel()
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+        gate.complete(Unit)
+
         assertNull(vm.state.sheet)
-        assertEquals("Foto struk belum tersedia.", vm.state.message)
+        assertNull(vm.state.receiptUri)
+        assertEquals(0L, vm.state.amountValue)
+        assertEquals(listOf(photo), receipts.deleted)
+    }
+
+    @Test
+    fun `lembar ditutup saat meninjau mengembalikan isian dan menghapus foto`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.CategorySelected(Category.HIBURAN))
+        vm.type("500")
+        vm.onEvent(TransactionFormEvent.CameraClicked)
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+
+        assertEquals(Category.HIBURAN, vm.state.category)
+        assertEquals(500L, vm.state.amountValue)
+        assertEquals("", vm.state.note)
+        assertNull(vm.state.source)
+        assertNull(vm.state.receiptUri)
+        assertEquals(InputSource.MANUAL, vm.state.inputSource)
+        assertEquals(listOf(photo), receipts.deleted)
+    }
+
+    @Test
+    fun `ubah detail mempertahankan foto, keluar tanpa menyimpan menghapusnya`() = runTest {
+        val vm = viewModel()
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.AmountClicked)
+        assertEquals(TxSheet.AMOUNT, vm.state.sheet)
+        assertEquals(photo, vm.state.receiptUri)
+        assertTrue(receipts.deleted.isEmpty())
+
+        // Foto kedua yang batal tidak boleh ikut membuang yang pertama.
+        vm.onEvent(TransactionFormEvent.CameraClicked)
+        vm.capture("receipts/struk_2.jpg")
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+        assertEquals(photo, vm.state.receiptUri)
+        assertEquals(listOf("receipts/struk_2.jpg"), receipts.deleted)
+
+        vm.clear()
+        assertEquals(listOf("receipts/struk_2.jpg", photo), receipts.deleted)
+    }
+
+    @Test
+    fun `foto asli tidak hilang saat keluar, dan dihapus setelah penggantinya tersimpan`() = runTest {
+        transactions.transactions.value = listOf(stored)
+        val leaving = viewModel(id = 7)
+        leaving.capture()
+        leaving.clear()
+        assertEquals(listOf(photo), receipts.deleted)
+
+        receipts.deleted.clear()
+        val vm = viewModel(id = 7)
+        vm.capture()
+        transactions.failure = IllegalStateException()
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertTrue(receipts.deleted.isEmpty())
+        vm.onEvent(TransactionFormEvent.SaveSettled)
+        transactions.failure = null
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        vm.clear()
+        assertEquals(photo, transactions.updated.single().receiptUri)
+        assertEquals(listOf("receipts/a.jpg"), receipts.deleted)
+    }
+
+    @Test
+    fun `dibersihkan saat menyimpan tidak menghapus foto yang sedang disimpan`() = runTest {
+        val vm = viewModel(
+            repository = object : TransactionRepository by transactions {
+                override suspend fun add(transaction: TransactionEntity): Long = CompletableDeferred<Long>().await()
+            },
+        )
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        // Hasil kamera saat sibuk diabaikan, tetapi filenya tetap ikut dibersihkan.
+        vm.capture("receipts/struk_2.jpg")
+        assertEquals(photo, vm.state.receiptUri)
+        vm.clear()
+        assertEquals(listOf("receipts/struk_2.jpg"), receipts.deleted)
+    }
+
+    @Test
+    fun `hapus transaksi menghapus fotonya, gagal hapus file tidak menggagalkan`() = runTest {
+        transactions.transactions.value = listOf(stored)
+        val vm = viewModel(id = 7)
+        vm.onEvent(TransactionFormEvent.DeleteConfirmed)
+        assertEquals(listOf("receipts/a.jpg"), receipts.deleted)
+
+        transactions.transactions.value = listOf(stored)
+        receipts.failDelete = true
+        val failing = viewModel(id = 7)
+        failing.onEvent(TransactionFormEvent.DeleteConfirmed)
+        assertTrue(failing.state.isClosed)
+        assertNull(failing.state.message)
+    }
+
+    @Test
+    fun `hapus transaksi yang gagal tidak menghapus foto`() = runTest {
+        transactions.transactions.value = listOf(stored)
+        val vm = viewModel(id = 7)
+        transactions.failure = IllegalStateException()
+        vm.onEvent(TransactionFormEvent.DeleteConfirmed)
+        assertTrue(receipts.deleted.isEmpty())
+    }
+
+    @Test
+    fun `hasil kamera sebelum transaksi termuat diproses setelahnya`() = runTest {
+        transactions.transactions.value = listOf(stored)
+        val gate = CompletableDeferred<Unit>()
+        val vm = viewModel(
+            id = 7,
+            repository = object : TransactionRepository by transactions {
+                override suspend fun getById(id: Long): TransactionEntity? {
+                    gate.await()
+                    return transactions.getById(id)
+                }
+            },
+        )
+        vm.capture()
+        assertNull(vm.state.sheet)
+        gate.complete(Unit)
+
+        assertEquals(CameraCaptureStage.REVIEW, vm.state.cameraStage)
+        assertEquals(photo, vm.state.receiptUri)
+    }
+
+    @Test
+    fun `izin ditolak menampilkan pesan dan memotret batal menghapus file kosong`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.CameraClicked)
+        vm.onEvent(TransactionFormEvent.InputUnavailable("Butuh izin."))
+        assertEquals("Butuh izin.", vm.state.message)
+        assertEquals(TxSheet.CAMERA, vm.state.sheet)
+
+        vm.discardPhoto(photo)
+        assertEquals(listOf(photo), receipts.deleted)
+        assertEquals(CameraCaptureStage.CAPTURE, vm.state.cameraStage)
     }
 }

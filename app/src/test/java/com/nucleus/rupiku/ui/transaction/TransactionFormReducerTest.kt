@@ -160,7 +160,7 @@ class TransactionFormReducerTest {
         assertEquals(SampleData.bcaUtama, s.target)
     }
 
-    @Test fun `voice and camera actions open their respective sheets and apply drafts`() {
+    @Test fun `voice and camera actions open their respective sheets`() {
         val voice = base.reduce(TransactionFormEvent.VoiceClicked)
         assertEquals(TxSheet.VOICE, voice.sheet)
         assertEquals(VoiceCaptureStage.LISTENING, voice.voiceStage)
@@ -172,10 +172,12 @@ class TransactionFormReducerTest {
         val cam = base.reduce(TransactionFormEvent.CameraClicked)
         assertEquals(TxSheet.CAMERA, cam.sheet)
         assertEquals(CameraCaptureStage.CAPTURE, cam.cameraStage)
-        val editedCam = cam.reduce(TransactionFormEvent.ApplyCameraDraftAndEdit)
-        assertEquals(TxSheet.AMOUNT, editedCam.sheet)
-        assertEquals(32_000L, editedCam.amountValue)
-        assertEquals("struk_17des.jpg", editedCam.receiptUri)
+
+        val captured = base.reduce(TransactionFormEvent.ReceiptCaptured("receipts/struk_1.jpg"))
+        assertEquals(TxSheet.CAMERA, captured.sheet)
+        assertEquals(CameraCaptureStage.SCANNING, captured.cameraStage)
+        val transfer = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.TRANSFER))
+        assertNull(transfer.reduce(TransactionFormEvent.AmountClicked).sheet)
     }
 
     @Test fun `income requires category and preserves shared Transfer category across expense and income`() {

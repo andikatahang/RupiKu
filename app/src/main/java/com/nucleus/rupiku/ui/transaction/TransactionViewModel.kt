@@ -1,9 +1,12 @@
 package com.nucleus.rupiku.ui.transaction
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nucleus.rupiku.ai.TransactionDraftParser
 import com.nucleus.rupiku.data.db.entity.BudgetWithUsage
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.receipt.ReceiptStore
 import com.nucleus.rupiku.data.repository.AssetRepository
 import com.nucleus.rupiku.data.repository.BudgetRepository
 import com.nucleus.rupiku.data.repository.CategoryRepository
@@ -19,7 +22,9 @@ import com.nucleus.rupiku.ui.common.saveErrorMessage
 import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.toUi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +33,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+
+private const val SCAN_FAILED =
+    "Foto struk sudah terlampir, tetapi belum bisa dibaca otomatis. Pembacaan struk butuh internet. " +
+        "Isi nominal dan kategori secara manual."
 
 /** Catat transaksi ([transactionId] null) dan Ubah transaksi. */
 class TransactionViewModel(
@@ -38,6 +47,10 @@ class TransactionViewModel(
     budgets: BudgetRepository,
     private val categories: CategoryRepository,
     val today: StateFlow<LocalDate>,
+    private val parser: TransactionDraftParser,
+    private val receipts: ReceiptStore,
+    /** Scope aplikasi: penghapusan foto harus selesai walau layar sudah ditutup. */
+    private val cleanupScope: CoroutineScope,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         TransactionFormUiState(
@@ -51,6 +64,20 @@ class TransactionViewModel(
 
     private var deleteJob: Job? = null
     private var categoryJob: Job? = null
+
+    /** Foto buatan layar ini yang belum dimiliki transaksi tersimpan. */
+    // shortcut: daftar ini hilang jika proses dimatikan sistem, filenya tersisa sampai "Hapus semua data";
+    // tambahkan pembersihan saat aplikasi dibuka jika menumpuk.
+    private val pendingPhotos = mutableSetOf<String>()
+    private var originalPhoto: String? = null
+    private var savingPhoto: String? = null
+
+    private var scanJob: Job? = null
+    private var scannedPhoto: String? = null
+    private var beforeDraft: TransactionFormUiState? = null
+
+    /** Hasil kamera atau galeri yang datang sebelum transaksi yang diubah termuat. */
+    private var deferredPhoto: TransactionFormEvent? = null
 
     init {
         collectInto(assets.observeAssets(), ::loadFailed) { list ->
@@ -73,38 +100,152 @@ class TransactionViewModel(
             _uiState.update { it.reduce(event) }
             return
         }
+        // Dicatat walau nanti diabaikan, supaya filenya tetap ikut dibersihkan.
+        if (event is TransactionFormEvent.ReceiptCaptured) pendingPhotos += event.path
         val state = _uiState.value
         // Mode ubah diabaikan sampai nilai asli termuat, supaya isian tidak tertimpa.
         val loading = state.isEditing && state.originalType == null
         val busy = state.saveStatus == SaveMorphStatus.LOADING || state.saveStatus == SaveMorphStatus.SUCCESS ||
             deleteJob?.isActive == true || categoryJob?.isActive == true || state.isClosed
+        if (loading && (event is TransactionFormEvent.ReceiptCaptured || event is TransactionFormEvent.ReceiptPicked)) {
+            deferredPhoto = event
+        }
         if (loading || busy) return
         when (event) {
-            TransactionFormEvent.SaveClicked -> save()
+            TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft -> save()
             TransactionFormEvent.DeleteConfirmed -> delete()
             TransactionFormEvent.NewCategoryConfirmed -> createCategory()
-            // Alur suara dan kamera masih contoh; jangan sampai tersimpan sebagai transaksi sungguhan.
+            // Alur suara masih contoh; jangan sampai tersimpan sebagai transaksi sungguhan.
             TransactionFormEvent.VoiceClicked -> showMessage("Input suara belum tersedia.")
-            TransactionFormEvent.CameraClicked -> showMessage("Foto struk belum tersedia.")
-            else -> _uiState.update { old ->
-                val new = old.reduce(event)
-                // Lembar atau tab berganti: tombol yang menampilkan error sudah hilang dan tidak akan melapor selesai.
-                if (new.sheet == old.sheet && new.type == old.type) {
-                    new
-                } else {
-                    new.copy(message = null, saveStatus = SaveMorphStatus.IDLE)
+            is TransactionFormEvent.ReceiptCaptured -> scan(event) { event.path }
+            is TransactionFormEvent.ReceiptPicked -> scan(event) { receipts.importFrom(event.uri) }
+            else -> {
+                if (event == TransactionFormEvent.CloseSheet) abandonScan()
+                apply(event)
+            }
+        }
+    }
+
+    private fun apply(event: TransactionFormEvent) = _uiState.update { old ->
+        val new = old.reduce(event)
+        // Lembar atau tab berganti: tombol yang menampilkan error sudah hilang dan tidak akan melapor selesai.
+        if (new.sheet == old.sheet && new.type == old.type) {
+            new
+        } else {
+            new.copy(message = null, saveStatus = SaveMorphStatus.IDLE)
+        }
+    }
+
+    /** Path relatif dan alamat tulis untuk aplikasi kamera. */
+    fun newPhoto(): Pair<String, Uri> = receipts.newReceipt().let { it to receipts.uriFor(it) }
+
+    /** Membuang foto yang tidak jadi dipakai, mis. memotret dibatalkan. */
+    fun discardPhoto(path: String) {
+        pendingPhotos -= path
+        deletePhotos(listOf(path))
+    }
+
+    private fun scan(event: TransactionFormEvent, photo: suspend () -> String) {
+        abandonScan()
+        scannedPhoto = null
+        beforeDraft = null
+        apply(event)
+        scanJob = viewModelScope.launch {
+            var path: String? = null
+            val bytes = try {
+                val saved = photo()
+                path = saved
+                pendingPhotos += saved
+                scannedPhoto = saved
+                receipts.read(saved)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logFailure(e)
+                path?.let(::discardPhoto)
+                _uiState.update { it.copy(cameraStage = CameraCaptureStage.CAPTURE, message = "Gambar gagal diambil. Coba lagi.") }
+                return@launch
+            }
+            val draft = try {
+                parser.parseReceipt(bytes, today.value)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logFailure(e)
+                null
+            }
+            ensureActive()
+            val state = _uiState.value
+            _uiState.value = if (draft?.amount != null && draft.amount > 0) {
+                beforeDraft = state
+                state.withDraft(draft, today.value).copy(receiptUri = path, cameraStage = CameraCaptureStage.REVIEW)
+            } else {
+                state.copy(receiptUri = path, sheet = null, message = SCAN_FAILED)
+            }
+        }
+    }
+
+    /** Lembar kamera ditutup saat memindai atau meninjau: fotonya dibuang dan isian draf dikembalikan. */
+    private fun abandonScan() {
+        val state = _uiState.value
+        if (state.sheet != TxSheet.CAMERA || state.cameraStage == CameraCaptureStage.CAPTURE) return
+        scanJob?.cancel()
+        beforeDraft?.let { old ->
+            _uiState.update {
+                it.copy(
+                    type = old.type,
+                    category = old.category,
+                    amount = old.amount,
+                    note = old.note,
+                    date = old.date,
+                    source = old.source,
+                    target = old.target,
+                    receiptUri = old.receiptUri,
+                    inputSource = old.inputSource,
+                )
+            }
+        }
+        beforeDraft = null
+        scannedPhoto?.let(::discardPhoto)
+        scannedPhoto = null
+    }
+
+    private fun deletePhotos(paths: Collection<String>) {
+        val targets = paths.toList()
+        cleanupScope.launch {
+            targets.forEach {
+                try {
+                    receipts.delete(it)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logFailure(e)
                 }
             }
         }
+    }
+
+    override fun onCleared() {
+        // Simpan yang masih berjalan mungkin sudah menulis barisnya; fotonya dibiarkan.
+        deletePhotos(pendingPhotos - setOfNotNull(savingPhoto))
     }
 
     private fun save() {
         val state = _uiState.value
         if (state.saveStatus != SaveMorphStatus.IDLE || !state.canSave) return
         val transaction = state.toEntity()
+        savingPhoto = transaction.receiptUri
         launchSave(
             errorMessage = { saveErrorMessage(it, _uiState.value.assets, "Transaksi gagal disimpan. Coba lagi.") },
-            onStatus = { status, message -> _uiState.update { it.copy(saveStatus = status, message = message) } },
+            onStatus = { status, message ->
+                if (status == SaveMorphStatus.SUCCESS) {
+                    // Foto lama atau yang tergantikan baru dibuang setelah barisnya tersimpan.
+                    deletePhotos(pendingPhotos + setOfNotNull(originalPhoto) - setOfNotNull(transaction.receiptUri))
+                    pendingPhotos.clear()
+                }
+                if (status != SaveMorphStatus.LOADING) savingPhoto = null
+                _uiState.update { it.copy(saveStatus = status, message = message) }
+            },
         ) {
             if (state.isEditing) transactions.update(transaction) else transactions.add(transaction)
         }
@@ -116,6 +257,8 @@ class TransactionViewModel(
         deleteJob = viewModelScope.launch {
             try {
                 transactions.delete(id)
+                deletePhotos(pendingPhotos + setOfNotNull(originalPhoto))
+                pendingPhotos.clear()
                 _uiState.update { it.copy(isClosed = true) }
             } catch (e: CancellationException) {
                 throw e
@@ -153,6 +296,7 @@ class TransactionViewModel(
                     return@launch
                 }
                 val tx = entity.toUi(categories.custom.first())
+                originalPhoto = entity.receiptUri
                 _uiState.update {
                     it.copy(
                         type = tx.type,
@@ -168,6 +312,10 @@ class TransactionViewModel(
                         originalAmount = tx.amount,
                         originalSource = tx.source,
                     )
+                }
+                deferredPhoto?.let {
+                    deferredPhoto = null
+                    onEvent(it)
                 }
             } catch (e: CancellationException) {
                 throw e
