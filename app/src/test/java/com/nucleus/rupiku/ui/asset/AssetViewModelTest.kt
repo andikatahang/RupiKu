@@ -101,6 +101,13 @@ class AssetViewModelTest {
         assertNull(vm.uiState.value.message)
     }
 
+    @Test fun `opening the editor drops the leftover page message`() {
+        val vm = viewModel()
+        vm.onEvent(AssetDetailEvent.EditAssetClicked)
+        vm.onEvent(AssetDetailEvent.EditPocketsClicked)
+        assertNull(vm.uiState.value.message)
+    }
+
     @Test fun `saving pockets stores them and closes the editor only after settling`() {
         val vm = viewModel()
         vm.onEvent(AssetDetailEvent.EditPocketsClicked)

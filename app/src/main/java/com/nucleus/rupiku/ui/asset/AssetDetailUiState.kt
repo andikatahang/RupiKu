@@ -60,6 +60,7 @@ fun AssetDetailUiState.reduce(event: AssetDetailEvent): AssetDetailUiState = whe
         } else {
             asset.pockets.map { PocketDraft(it.id, it.name, it.balance) }
         },
+        message = null,
     )
     is AssetDetailEvent.PocketNameChanged -> copy(editor = editor?.mapIndexed { i, p -> if (i == event.index) p.copy(name = event.name) else p })
     is AssetDetailEvent.PocketAmountChanged -> copy(editor = editor?.mapIndexed { i, p -> if (i == event.index) p.copy(amount = event.amount) else p })
