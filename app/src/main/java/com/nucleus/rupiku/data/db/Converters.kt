@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.data.db
 
 import androidx.room.TypeConverter
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
 import com.nucleus.rupiku.domain.budget.LimitType
@@ -21,6 +22,12 @@ class Converters {
 
     @TypeConverter
     fun toTransactionType(value: String?): TransactionType? = value?.let(TransactionType::valueOf)
+
+    @TypeConverter
+    fun fromInputSource(value: InputSource?): String? = value?.name
+
+    @TypeConverter
+    fun toInputSource(value: String?): InputSource? = value?.let(InputSource::valueOf)
 
     @TypeConverter
     fun fromLimitType(value: LimitType?): String? = value?.name

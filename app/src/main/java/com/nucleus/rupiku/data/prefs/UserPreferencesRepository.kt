@@ -16,12 +16,16 @@ import java.time.format.DateTimeFormatter
 data class UserPreferences(
     val chatQuotaDate: LocalDate? = null,
     val chatQuotaCount: Int = 0,
+    val smartInputDate: LocalDate? = null,
+    val smartInputCount: Int = 0,
     val streakDays: Int = 0,
     val streakLastDate: LocalDate? = null,
     val earnedBadges: Set<Int> = emptySet(),
     val budgetNearAlert: Boolean = true,
     val budgetOverAlert: Boolean = true,
     val dailyReminder: Boolean = true,
+    /** Urutan `Category.key` dari halaman Kategori; kosong berarti urutan bawaan. */
+    val categoryOrder: List<String> = emptyList(),
 )
 
 class UserPreferencesRepository(
@@ -31,6 +35,8 @@ class UserPreferencesRepository(
         UserPreferences(
             chatQuotaDate = prefs[Keys.CHAT_QUOTA_DATE]?.let(::parseDate),
             chatQuotaCount = prefs[Keys.CHAT_QUOTA_COUNT] ?: 0,
+            smartInputDate = prefs[Keys.SMART_INPUT_DATE]?.let(::parseDate),
+            smartInputCount = prefs[Keys.SMART_INPUT_COUNT] ?: 0,
             streakDays = prefs[Keys.STREAK_DAYS] ?: 0,
             streakLastDate = prefs[Keys.STREAK_LAST_DATE]?.let(::parseDate),
             earnedBadges = prefs[Keys.EARNED_BADGES]
@@ -40,6 +46,7 @@ class UserPreferencesRepository(
             budgetNearAlert = prefs[Keys.BUDGET_NEAR_ALERT] ?: true,
             budgetOverAlert = prefs[Keys.BUDGET_OVER_ALERT] ?: true,
             dailyReminder = prefs[Keys.DAILY_REMINDER] ?: true,
+            categoryOrder = prefs[Keys.CATEGORY_ORDER]?.split(",") ?: emptyList(),
         )
     }
 
@@ -49,16 +56,27 @@ class UserPreferencesRepository(
     }
 
     /** Menambah kuota chat hari ini; otomatis reset ke 1 jika tanggal berganti (FR-018). */
-    suspend fun incrementChatQuota(today: LocalDate): Int {
-        var newCount = 0
+    suspend fun incrementChatQuota(today: LocalDate): Int =
+        incrementDailyCount(Keys.CHAT_QUOTA_DATE, Keys.CHAT_QUOTA_COUNT, today)
+
+    suspend fun getSmartInputCount(today: LocalDate): Int {
+        val prefs = preferences.first()
+        return if (prefs.smartInputDate == today) prefs.smartInputCount else 0
+    }
+
+    /** Menambah kuota input suara/struk hari ini; otomatis reset ke 1 jika tanggal berganti. */
+    suspend fun incrementSmartInput(today: LocalDate): Int =
+        incrementDailyCount(Keys.SMART_INPUT_DATE, Keys.SMART_INPUT_COUNT, today)
+
+    /** Daftar kosong mengembalikan urutan bawaan. */
+    suspend fun setCategoryOrder(keys: List<String>) {
         dataStore.edit { prefs ->
-            val savedDate = prefs[Keys.CHAT_QUOTA_DATE]?.let(::parseDate)
-            val current = if (savedDate == today) prefs[Keys.CHAT_QUOTA_COUNT] ?: 0 else 0
-            newCount = current + 1
-            prefs[Keys.CHAT_QUOTA_DATE] = formatDate(today)
-            prefs[Keys.CHAT_QUOTA_COUNT] = newCount
+            if (keys.isEmpty()) {
+                prefs.remove(Keys.CATEGORY_ORDER)
+            } else {
+                prefs[Keys.CATEGORY_ORDER] = keys.joinToString(",")
+            }
         }
-        return newCount
     }
 
     suspend fun setStreak(days: Int, lastDate: LocalDate) {
@@ -107,6 +125,21 @@ class UserPreferencesRepository(
         dataStore.edit { prefs -> prefs.clear() }
     }
 
+    private suspend fun incrementDailyCount(
+        dateKey: Preferences.Key<String>,
+        countKey: Preferences.Key<Int>,
+        today: LocalDate,
+    ): Int {
+        var newCount = 0
+        dataStore.edit { prefs ->
+            val savedDate = prefs[dateKey]?.let(::parseDate)
+            newCount = (if (savedDate == today) prefs[countKey] ?: 0 else 0) + 1
+            prefs[dateKey] = formatDate(today)
+            prefs[countKey] = newCount
+        }
+        return newCount
+    }
+
     private fun budgetAlertKey(budgetId: Long, startDate: LocalDate) =
         intPreferencesKey("budget_alert_${budgetId}_${formatDate(startDate)}")
 
@@ -117,11 +150,14 @@ class UserPreferencesRepository(
     private object Keys {
         val CHAT_QUOTA_DATE = stringPreferencesKey("chat_quota_date")
         val CHAT_QUOTA_COUNT = intPreferencesKey("chat_quota_count")
+        val SMART_INPUT_DATE = stringPreferencesKey("smart_input_date")
+        val SMART_INPUT_COUNT = intPreferencesKey("smart_input_count")
         val STREAK_DAYS = intPreferencesKey("streak_days")
         val STREAK_LAST_DATE = stringPreferencesKey("streak_last_date")
         val EARNED_BADGES = stringSetPreferencesKey("earned_badges")
         val BUDGET_NEAR_ALERT = booleanPreferencesKey("budget_near_alert")
         val BUDGET_OVER_ALERT = booleanPreferencesKey("budget_over_alert")
         val DAILY_REMINDER = booleanPreferencesKey("daily_reminder")
+        val CATEGORY_ORDER = stringPreferencesKey("category_order")
     }
 }
