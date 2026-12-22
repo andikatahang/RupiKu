@@ -1,19 +1,12 @@
 package com.nucleus.rupiku.ui.more
 
-import com.nucleus.rupiku.ui.category.reduce
-import com.nucleus.rupiku.ui.category.CategoryEvent
-import com.nucleus.rupiku.domain.sortedByOrder
-import com.nucleus.rupiku.domain.Category
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.rememberSampleState
-import com.nucleus.rupiku.ui.category.CategoryScreen
-import com.nucleus.rupiku.ui.category.CategoryUiState
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
-import com.nucleus.rupiku.ui.sample.SampleCategoryStore
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.sample.SampleSessionStore
 import com.nucleus.rupiku.ui.sample.SampleThemeStore
@@ -48,32 +41,6 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
                     else -> dispatch(event)
                 }
             })
-        }
-    }
-}
-
-fun NavGraphBuilder.categoryDestination(navController: NavController) {
-    composable(Routes.CATEGORY) {
-        ProvideAnimatedVisibilityScope(this) {
-            val (state, dispatch) = rememberSampleState(
-                {
-                    CategoryUiState(
-                        items = Category.orderable(SampleCategoryStore.items.toList()).sortedByOrder(SampleCategoryStore.order.toList()),
-                        usage = SampleData.categoryUsage.associate { it.category.key to it.amount },
-                    )
-                },
-                CategoryUiState::reduce,
-            )
-            CategoryScreen(
-                state = state,
-                onEvent = { event ->
-                    // Urutan langsung disimpan; reset mengosongkan urutan agar tiap grid kembali ke urutan bawaannya.
-                    val next = state.reduce(event)
-                    SampleCategoryStore.saveOrder(if (event == CategoryEvent.Reset) emptyList() else next.items.map { it.key })
-                    dispatch(event)
-                },
-                onBack = { navController.popBackStack() },
-            )
         }
     }
 }

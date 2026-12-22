@@ -48,6 +48,7 @@ import com.nucleus.rupiku.ui.assistant.assistantDestination
 import com.nucleus.rupiku.ui.budget.budgetDestination
 import com.nucleus.rupiku.ui.budget.budgetDetailDestination
 import com.nucleus.rupiku.ui.budget.budgetFormDestination
+import com.nucleus.rupiku.ui.category.categoryDestination
 import com.nucleus.rupiku.ui.components.FabMorphAnchor
 import com.nucleus.rupiku.ui.components.LocalFabMorphAnchor
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
@@ -60,7 +61,6 @@ import com.nucleus.rupiku.ui.components.isAddingTransactionRoute
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.intro.AppIntroScreen
 import com.nucleus.rupiku.ui.login.loginDestination
-import com.nucleus.rupiku.ui.more.categoryDestination
 import com.nucleus.rupiku.ui.more.moreDestination
 import com.nucleus.rupiku.ui.streak.streakDetailDestination
 import com.nucleus.rupiku.ui.subscription.subscriptionDestination

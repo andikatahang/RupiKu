@@ -3,6 +3,7 @@ package com.nucleus.rupiku.ui.category
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +54,9 @@ import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.moved
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryTile
+import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -83,7 +86,12 @@ fun CategoryScreen(
         modifier = modifier,
         header = { TopBar("Kategori", onBack = onBack) },
     ) {
-        ReorderableCategoryGrid(state, onEvent)
+        DataLoadContainer(state.loadStatus, onRetry = { onEvent(CategoryEvent.RetryClicked) }) {
+            ReorderableCategoryGrid(state, onEvent)
+        }
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        MessageSnackbar(state.message, { onEvent(CategoryEvent.MessageShown) })
     }
 }
 
