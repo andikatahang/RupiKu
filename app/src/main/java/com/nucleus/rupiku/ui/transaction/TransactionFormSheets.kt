@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +74,6 @@ import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -186,7 +184,7 @@ internal fun TransactionFormSheets(
 
         TxSheet.NEW_CATEGORY -> NewCategorySheet(state, onEvent)
 
-        TxSheet.VOICE -> VoiceInputSheet(state, onEvent)
+        TxSheet.VOICE -> VoiceInputSheet(state, dateLabel, onEvent)
 
         TxSheet.CAMERA -> CameraInputSheet(state, dateLabel, onEvent)
 
@@ -238,52 +236,56 @@ internal fun TransactionFormSheets(
 @Composable
 private fun VoiceInputSheet(
     state: TransactionFormUiState,
+    dateLabel: String,
     onEvent: (TransactionFormEvent) -> Unit,
 ) {
-    LaunchedEffect(state.voiceStage) {
-        if (state.voiceStage == VoiceCaptureStage.PROCESSING) {
-            delay(900)
-            onEvent(TransactionFormEvent.VoiceStageChanged(VoiceCaptureStage.REVIEW))
-        }
-    }
-
+    val isReview = state.voiceStage == VoiceCaptureStage.REVIEW
     StepBottomSheet(
         title = "Catat dengan suara",
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        primaryLabel = if (state.voiceStage == VoiceCaptureStage.REVIEW) "Simpan pengeluaran" else null,
-        primaryMorphOnClick = state.voiceStage == VoiceCaptureStage.REVIEW,
+        primaryLabel = if (isReview) state.type.draftSaveLabel else null,
+        primaryEnabled = !isReview || state.canSave,
+        primaryMorphOnClick = isReview,
+        primaryMorphStatus = state.saveStatus.takeIf { isReview },
+        onPrimaryMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+        onPrimaryMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+        dismissOnPrimary = false,
+        message = state.message,
         onPrimary = { onEvent(TransactionFormEvent.SaveSmartDraft) },
-        secondary = if (state.voiceStage == VoiceCaptureStage.REVIEW) {
+        secondary = if (isReview) {
             {
                 val dismissSheet = LocalSheetDismiss.current
-                OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.ApplyVoiceDraftAndEdit) } })
+                OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.AmountClicked) } })
+                OutlineButton("Ulangi", { onEvent(TransactionFormEvent.VoiceRetryClicked) })
             }
         } else {
             null
         },
     ) {
         when (state.voiceStage) {
-            VoiceCaptureStage.LISTENING -> VoiceListeningBody(state.voiceTranscript, onEvent)
+            VoiceCaptureStage.LISTENING -> VoiceListeningBody(state.voiceTranscript, state.voiceError, onEvent)
             VoiceCaptureStage.PROCESSING -> VoiceProcessingBody(state.voiceTranscript)
-            VoiceCaptureStage.REVIEW -> SmartDraftReviewBody(
+            VoiceCaptureStage.REVIEW -> FormDraftReviewBody(
+                state = state,
+                dateLabel = dateLabel,
                 bannerText = "Terdeteksi dari suara: \"${state.voiceTranscript}\"",
                 badgeText = null,
-                category = Category.MINUMAN,
-                title = Category.MINUMAN.label,
-                subtitle = "Pengeluaran · Hari ini",
-                amount = 28_000L,
-                rows = listOf(
-                    "Catatan" to "Kopi susu",
-                    "Sumber dana" to "GoPay · Utama",
-                ),
             )
         }
     }
 }
 
+private val TransactionType.draftSaveLabel: String
+    get() = when (this) {
+        TransactionType.EXPENSE -> "Simpan pengeluaran"
+        TransactionType.INCOME -> "Simpan pemasukan"
+        TransactionType.TRANSFER -> "Pindahkan"
+    }
+
 @Composable
 private fun VoiceListeningBody(
     transcript: String,
+    error: String?,
     onEvent: (TransactionFormEvent) -> Unit,
 ) {
     val infinite = rememberInfiniteTransition(label = "voice_pulse")
@@ -305,25 +307,27 @@ private fun VoiceListeningBody(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
-        Row(
-            Modifier
-                .clip(CircleShape)
-                .background(RupiKuColors.BlueLight.copy(alpha = 0.10f))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(RupiKuColors.BlueLight))
-            Text(
-                "Mendengarkan (Bahasa Indonesia)",
-                style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
-                color = RupiKuColors.BlueLight,
-            )
+        if (error == null) {
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .background(RupiKuColors.BlueLight.copy(alpha = 0.10f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(RupiKuColors.BlueLight))
+                Text(
+                    "Mendengarkan (Bahasa Indonesia)",
+                    style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
+                    color = RupiKuColors.BlueLight,
+                )
+            }
         }
         Text(
-            "Sebutkan barang, nominal, dan kantong sumber dana",
+            error ?: "Sebutkan barang, nominal, dan kantong sumber dana",
             style = RupiKuText.Caption13,
-            color = RupiKuColors.Secondary,
+            color = if (error == null) RupiKuColors.Secondary else RupiKuColors.Error,
             textAlign = TextAlign.Center,
         )
 
@@ -378,7 +382,7 @@ private fun VoiceListeningBody(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                "\"$transcript\"",
+                if (transcript.isBlank()) "…" else "\"$transcript\"",
                 style = RupiKuText.LabelStrong14,
                 color = RupiKuColors.Ink,
                 textAlign = TextAlign.Center,
@@ -391,13 +395,14 @@ private fun VoiceListeningBody(
         ) {
             OutlineButton(
                 text = "Ulangi",
-                onClick = { onEvent(TransactionFormEvent.VoiceStageChanged(VoiceCaptureStage.LISTENING)) },
+                onClick = { onEvent(TransactionFormEvent.VoiceRetryClicked) },
                 borderColor = RupiKuColors.TileBorder,
                 modifier = Modifier.weight(1f),
             )
             PrimaryButton(
                 text = "Selesai bicara",
-                onClick = { onEvent(TransactionFormEvent.VoiceStageChanged(VoiceCaptureStage.PROCESSING)) },
+                onClick = { onEvent(TransactionFormEvent.VoiceStopClicked) },
+                enabled = error == null,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -455,11 +460,7 @@ private fun CameraInputSheet(
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
         primaryLabel = when (state.cameraStage) {
             CameraCaptureStage.CAPTURE -> "Ambil foto struk"
-            CameraCaptureStage.REVIEW -> when (state.type) {
-                TransactionType.EXPENSE -> "Simpan pengeluaran"
-                TransactionType.INCOME -> "Simpan pemasukan"
-                TransactionType.TRANSFER -> "Pindahkan"
-            }
+            CameraCaptureStage.REVIEW -> state.type.draftSaveLabel
             CameraCaptureStage.SCANNING -> null
         },
         primaryEnabled = !isReview || state.canSave,

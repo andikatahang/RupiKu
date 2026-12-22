@@ -6,11 +6,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -31,6 +35,8 @@ import com.nucleus.rupiku.ui.components.fabMorphPopExit
 private const val CAMERA_DENIED =
     "RupiKu butuh izin kamera untuk memotret struk. Kamu tetap bisa memilih gambar dari galeri."
 private const val CAMERA_MISSING = "Kamera tidak tersedia. Pilih gambar dari galeri."
+private const val MIC_DENIED =
+    "RupiKu butuh izin mikrofon untuk mencatat lewat suara. Kamu tetap bisa mencatat manual."
 
 fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
     composable(
@@ -73,6 +79,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         val close = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }
         LaunchedEffect(state.isClosed) { if (state.isClosed) close() }
         val photoInput = rememberPhotoInput(viewModel)
+        val voiceInput = rememberVoiceInput(viewModel, state)
         ProvideAnimatedVisibilityScope(this) {
             FabRadialBloomContainer(
                 animatedVisibilityScope = this,
@@ -83,15 +90,54 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     today = today,
                     morphMotion = morphMotion,
                     onEvent = { event ->
-                        if (event == TransactionFormEvent.Back) {
-                            close()
-                        } else {
-                            viewModel.onEvent(event)
-                            photoInput(event)
+                        when (event) {
+                            TransactionFormEvent.Back -> close()
+                            // Lembar suara baru dibuka setelah izin mikrofon diberikan.
+                            TransactionFormEvent.VoiceClicked -> voiceInput(event)
+                            else -> {
+                                viewModel.onEvent(event)
+                                photoInput(event)
+                                voiceInput(event)
+                            }
                         }
                     },
                 )
             }
+        }
+    }
+}
+
+/** Izin mikrofon dan perekam; perekam hanya hidup selama mendengarkan dan layar terlihat. */
+@Composable
+private fun rememberVoiceInput(
+    viewModel: TransactionViewModel,
+    state: TransactionFormUiState,
+): (TransactionFormEvent) -> Unit {
+    val context = LocalContext.current.applicationContext
+    val recorder = remember(viewModel) {
+        VoiceRecorder(
+            context = context,
+            onPartial = { viewModel.onEvent(TransactionFormEvent.VoicePartial(it)) },
+            onFinished = { viewModel.onEvent(TransactionFormEvent.VoiceFinished(it)) },
+            onFailed = { viewModel.onEvent(TransactionFormEvent.VoiceFailed(it)) },
+        )
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.onEvent(
+            if (granted) TransactionFormEvent.VoiceClicked else TransactionFormEvent.InputUnavailable(MIC_DENIED),
+        )
+    }
+    DisposableEffect(recorder) { onDispose { recorder.release() } }
+    val listening = state.isListening && state.voiceError == null
+    LifecycleStartEffect(recorder, listening, state.voiceAttempt) {
+        if (listening) recorder.start()
+        onStopOrDispose { recorder.release() }
+    }
+    return { event ->
+        when (event) {
+            TransactionFormEvent.VoiceClicked -> permission.launch(Manifest.permission.RECORD_AUDIO)
+            TransactionFormEvent.VoiceStopClicked -> recorder.stop()
+            else -> Unit
         }
     }
 }

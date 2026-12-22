@@ -164,10 +164,6 @@ class TransactionFormReducerTest {
         val voice = base.reduce(TransactionFormEvent.VoiceClicked)
         assertEquals(TxSheet.VOICE, voice.sheet)
         assertEquals(VoiceCaptureStage.LISTENING, voice.voiceStage)
-        val editedVoice = voice.reduce(TransactionFormEvent.ApplyVoiceDraftAndEdit)
-        assertEquals(TxSheet.AMOUNT, editedVoice.sheet)
-        assertEquals(Category.MINUMAN, editedVoice.category)
-        assertEquals(28_000L, editedVoice.amountValue)
 
         val cam = base.reduce(TransactionFormEvent.CameraClicked)
         assertEquals(TxSheet.CAMERA, cam.sheet)

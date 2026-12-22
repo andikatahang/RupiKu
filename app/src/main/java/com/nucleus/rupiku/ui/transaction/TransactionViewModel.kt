@@ -38,6 +38,8 @@ private const val SCAN_FAILED =
     "Foto struk sudah terlampir, tetapi belum bisa dibaca otomatis. Pembacaan struk butuh internet. " +
         "Isi nominal dan kategori secara manual."
 
+private const val VOICE_UNREADABLE = "Suara belum bisa diproses. Ketuk Ulangi lalu coba lagi."
+
 /** Catat transaksi ([transactionId] null) dan Ubah transaksi. */
 class TransactionViewModel(
     private val transactionId: Long?,
@@ -72,7 +74,8 @@ class TransactionViewModel(
     private var originalPhoto: String? = null
     private var savingPhoto: String? = null
 
-    private var scanJob: Job? = null
+    /** Pembacaan struk atau ucapan yang sedang berjalan. */
+    private var draftJob: Job? = null
     private var scannedPhoto: String? = null
     private var beforeDraft: TransactionFormUiState? = null
 
@@ -115,12 +118,15 @@ class TransactionViewModel(
             TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft -> save()
             TransactionFormEvent.DeleteConfirmed -> delete()
             TransactionFormEvent.NewCategoryConfirmed -> createCategory()
-            // Alur suara masih contoh; jangan sampai tersimpan sebagai transaksi sungguhan.
-            TransactionFormEvent.VoiceClicked -> showMessage("Input suara belum tersedia.")
+            is TransactionFormEvent.VoiceFinished -> transcribed(event.text)
+            TransactionFormEvent.VoiceRetryClicked -> {
+                abandonDraft()
+                apply(event)
+            }
             is TransactionFormEvent.ReceiptCaptured -> scan(event) { event.path }
             is TransactionFormEvent.ReceiptPicked -> scan(event) { receipts.importFrom(event.uri) }
             else -> {
-                if (event == TransactionFormEvent.CloseSheet) abandonScan()
+                if (event == TransactionFormEvent.CloseSheet) abandonDraft()
                 apply(event)
             }
         }
@@ -146,11 +152,11 @@ class TransactionViewModel(
     }
 
     private fun scan(event: TransactionFormEvent, photo: suspend () -> String) {
-        abandonScan()
+        abandonDraft()
         scannedPhoto = null
         beforeDraft = null
         apply(event)
-        scanJob = viewModelScope.launch {
+        draftJob = viewModelScope.launch {
             var path: String? = null
             val bytes = try {
                 val saved = photo()
@@ -185,11 +191,46 @@ class TransactionViewModel(
         }
     }
 
-    /** Lembar kamera ditutup saat memindai atau meninjau: fotonya dibuang dan isian draf dikembalikan. */
-    private fun abandonScan() {
+    private fun transcribed(text: String) {
+        if (!_uiState.value.isListening) return
+        if (text.isBlank()) {
+            apply(TransactionFormEvent.VoiceFailed(VOICE_NOT_HEARD))
+            return
+        }
+        beforeDraft = null
+        _uiState.update {
+            it.copy(voiceTranscript = text, voiceError = null, voiceStage = VoiceCaptureStage.PROCESSING)
+        }
+        draftJob = viewModelScope.launch {
+            val draft = try {
+                parser.parseVoice(text, today.value)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logFailure(e)
+                null
+            }
+            ensureActive()
+            val state = _uiState.value
+            _uiState.value = if (draft != null) {
+                beforeDraft = state
+                state.withDraft(draft, today.value).copy(voiceStage = VoiceCaptureStage.REVIEW)
+            } else {
+                state.copy(voiceStage = VoiceCaptureStage.LISTENING, voiceError = VOICE_UNREADABLE)
+            }
+        }
+    }
+
+    /**
+     * Lembar ditutup atau diulang saat draf diproses atau ditinjau: isian dikembalikan.
+     * Hanya foto dari pindaian yang dibatalkan yang dibuang, bukan lampiran sebelum suara.
+     */
+    private fun abandonDraft() {
         val state = _uiState.value
-        if (state.sheet != TxSheet.CAMERA || state.cameraStage == CameraCaptureStage.CAPTURE) return
-        scanJob?.cancel()
+        val camera = state.sheet == TxSheet.CAMERA && state.cameraStage != CameraCaptureStage.CAPTURE
+        val voice = state.sheet == TxSheet.VOICE && state.voiceStage != VoiceCaptureStage.LISTENING
+        if (!camera && !voice) return
+        draftJob?.cancel()
         beforeDraft?.let { old ->
             _uiState.update {
                 it.copy(
@@ -206,8 +247,10 @@ class TransactionViewModel(
             }
         }
         beforeDraft = null
-        scannedPhoto?.let(::discardPhoto)
-        scannedPhoto = null
+        if (camera) {
+            scannedPhoto?.let(::discardPhoto)
+            scannedPhoto = null
+        }
     }
 
     private fun deletePhotos(paths: Collection<String>) {

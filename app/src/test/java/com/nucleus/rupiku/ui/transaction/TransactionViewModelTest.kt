@@ -98,8 +98,16 @@ class TransactionViewModelTest {
         TransactionType.EXPENSE, Category.MAKANAN, 32_000, "Kopi", null, "GoPay", null, InputSource.RECEIPT,
     )
     private var draft: suspend () -> TransactionDraft = { fullDraft }
+    private val voiceDraft = TransactionDraft(
+        TransactionType.EXPENSE, Category.MINUMAN, 28_000, "Kopi susu", null, "GoPay", null, InputSource.VOICE,
+    )
+    private val heard = mutableListOf<String>()
+    private var spoken: suspend () -> TransactionDraft = { voiceDraft }
     private val parser = object : TransactionDraftParser {
-        override suspend fun parseVoice(transcript: String, today: LocalDate) = error("tidak dipakai")
+        override suspend fun parseVoice(transcript: String, today: LocalDate): TransactionDraft {
+            heard += transcript
+            return spoken()
+        }
 
         override suspend fun parseReceipt(imageBytes: ByteArray, today: LocalDate) = draft()
     }
@@ -349,17 +357,6 @@ class TransactionViewModelTest {
             "Isi nominal dan kategori secara manual."
 
     @Test
-    fun `suara belum membuka alur palsu`() = runTest {
-        val vm = viewModel()
-        vm.onEvent(TransactionFormEvent.VoiceClicked)
-        assertNull(vm.state.sheet)
-        assertEquals("Input suara belum tersedia.", vm.state.message)
-        vm.onEvent(TransactionFormEvent.CameraClicked)
-        assertEquals(TxSheet.CAMERA, vm.state.sheet)
-        assertEquals(CameraCaptureStage.CAPTURE, vm.state.cameraStage)
-    }
-
-    @Test
     fun `foto dipindai lalu ditinjau dan tersimpan beserta fotonya`() = runTest {
         val gate = CompletableDeferred<Unit>()
         draft = { gate.await(); fullDraft }
@@ -547,5 +544,132 @@ class TransactionViewModelTest {
         vm.discardPhoto(photo)
         assertEquals(listOf(photo), receipts.deleted)
         assertEquals(CameraCaptureStage.CAPTURE, vm.state.cameraStage)
+    }
+
+    private val sentence = "beli kopi susu 28 ribu pakai GoPay"
+
+    private fun TransactionViewModel.speak(text: String = sentence) {
+        onEvent(TransactionFormEvent.VoiceClicked)
+        onEvent(TransactionFormEvent.VoiceFinished(text))
+    }
+
+    @Test
+    fun `ucapan diproses lalu ditinjau dan tersimpan`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        spoken = { gate.await(); voiceDraft }
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.VoiceClicked)
+        vm.onEvent(TransactionFormEvent.VoicePartial("beli kopi"))
+        assertEquals("beli kopi", vm.state.voiceTranscript)
+
+        vm.onEvent(TransactionFormEvent.VoiceFinished(sentence))
+        vm.onEvent(TransactionFormEvent.VoiceFinished(sentence))
+        assertEquals(VoiceCaptureStage.PROCESSING, vm.state.voiceStage)
+        gate.complete(Unit)
+
+        assertEquals(listOf(sentence), heard)
+        assertEquals(VoiceCaptureStage.REVIEW, vm.state.voiceStage)
+        assertEquals(sentence, vm.state.voiceTranscript)
+        assertEquals(28_000L, vm.state.amountValue)
+        assertEquals(gopay, vm.state.source)
+        assertEquals(InputSource.VOICE, vm.state.inputSource)
+
+        vm.onEvent(TransactionFormEvent.SaveSmartDraft)
+        assertEquals(InputSource.VOICE, transactions.added.single().inputSource)
+    }
+
+    @Test
+    fun `draf suara tanpa nominal tetap ditinjau beserta transkripnya`() = runTest {
+        spoken = { voiceDraft.copy(amount = null) }
+        val vm = viewModel()
+        vm.speak()
+
+        assertEquals(VoiceCaptureStage.REVIEW, vm.state.voiceStage)
+        assertEquals(sentence, vm.state.voiceTranscript)
+        assertFalse(vm.state.canSave)
+    }
+
+    @Test
+    fun `gagal mendengar atau memproses tetap di tahap mendengarkan, lalu bisa diulang`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.VoiceClicked)
+        vm.onEvent(TransactionFormEvent.VoiceFailed("Gagal."))
+        assertEquals(VoiceCaptureStage.LISTENING, vm.state.voiceStage)
+        assertEquals("Gagal.", vm.state.voiceError)
+
+        val attempt = vm.state.voiceAttempt
+        vm.onEvent(TransactionFormEvent.VoiceRetryClicked)
+        assertNull(vm.state.voiceError)
+        assertEquals(attempt + 1, vm.state.voiceAttempt)
+
+        vm.onEvent(TransactionFormEvent.VoiceFinished("  "))
+        assertNotNull(vm.state.voiceError)
+        assertTrue(heard.isEmpty())
+
+        spoken = { throw IOException() }
+        vm.onEvent(TransactionFormEvent.VoiceRetryClicked)
+        vm.onEvent(TransactionFormEvent.VoiceFinished(sentence))
+        assertEquals(VoiceCaptureStage.LISTENING, vm.state.voiceStage)
+        assertNotNull(vm.state.voiceError)
+        assertEquals(sentence, vm.state.voiceTranscript)
+    }
+
+    @Test
+    fun `lembar suara ditutup saat memproses membatalkan dan hasil terlambat diabaikan`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        spoken = { withContext(NonCancellable) { gate.await() }; voiceDraft }
+        val vm = viewModel()
+        vm.speak()
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+        gate.complete(Unit)
+        vm.onEvent(TransactionFormEvent.VoicePartial("telat"))
+        vm.onEvent(TransactionFormEvent.VoiceFinished("telat"))
+        vm.onEvent(TransactionFormEvent.VoiceFailed("telat"))
+
+        assertNull(vm.state.sheet)
+        assertEquals(0L, vm.state.amountValue)
+        assertEquals(sentence, vm.state.voiceTranscript)
+        assertNull(vm.state.voiceError)
+        assertEquals(listOf(sentence), heard)
+    }
+
+    @Test
+    fun `ulangi dan tutup dari tinjauan suara memulihkan isian`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.CategorySelected(Category.HIBURAN))
+        vm.type("500")
+        vm.speak()
+        vm.onEvent(TransactionFormEvent.VoiceRetryClicked)
+        assertEquals(TxSheet.VOICE, vm.state.sheet)
+        assertEquals(VoiceCaptureStage.LISTENING, vm.state.voiceStage)
+        assertEquals("", vm.state.voiceTranscript)
+        assertEquals(500L, vm.state.amountValue)
+        assertEquals(InputSource.MANUAL, vm.state.inputSource)
+
+        vm.onEvent(TransactionFormEvent.VoiceFinished(sentence))
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+        assertEquals(Category.HIBURAN, vm.state.category)
+        assertEquals(500L, vm.state.amountValue)
+        assertNull(vm.state.source)
+        assertEquals(InputSource.MANUAL, vm.state.inputSource)
+    }
+
+    @Test
+    fun `suara yang dibatalkan tidak menghapus foto yang sudah terlampir`() = runTest {
+        val vm = viewModel()
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.AmountClicked)
+        vm.onEvent(TransactionFormEvent.NoteChanged("Diedit"))
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+
+        vm.onEvent(TransactionFormEvent.VoiceClicked)
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+        vm.speak()
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+
+        assertEquals(photo, vm.state.receiptUri)
+        assertEquals("Diedit", vm.state.note)
+        assertEquals(InputSource.RECEIPT, vm.state.inputSource)
+        assertTrue(receipts.deleted.isEmpty())
     }
 }
