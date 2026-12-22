@@ -44,6 +44,15 @@ class HomeUiStateTest {
         assertEquals(saving, saving.reduce(HomeEvent.PaySourceClicked))
         assertEquals(saving, saving.reduce(HomeEvent.PayBillClicked(2)))
         assertEquals(saving, saving.reduce(HomeEvent.PayTransferFirstClicked))
+        val saved = saving.copy(saveStatus = SaveMorphStatus.SUCCESS)
+        assertEquals(saved, saved.reduce(HomeEvent.PayClosed))
+    }
+
+    @Test fun `a failed payment sheet can be closed`() {
+        val failed = state.reduce(HomeEvent.PayBillClicked(3)).copy(saveStatus = SaveMorphStatus.ERROR)
+        val closed = failed.reduce(HomeEvent.PayClosed)
+        assertEquals(null, closed.paying)
+        assertEquals(SaveMorphStatus.IDLE, closed.saveStatus)
     }
 
     @Test fun `allowances come from daily-mode budgets and alerts from warning budgets`() {

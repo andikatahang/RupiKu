@@ -62,8 +62,9 @@ fun HomeUiState.reduce(event: HomeEvent): HomeUiState {
         // Sukses: lembar sudah turun. Gagal: lembar tetap terbuka.
         return if (saveStatus == SaveMorphStatus.SUCCESS) closePay() else copy(saveStatus = SaveMorphStatus.IDLE)
     }
-    // Selama menyimpan lembar bayar tidak bisa diubah.
-    if (saveStatus != SaveMorphStatus.IDLE) return this
+    // Selama menyimpan lembar bayar tidak bisa diubah. Saat gagal lembarnya bisa diturunkan, jadi harus ikut dibuang.
+    val closingFailed = event == HomeEvent.PayClosed && saveStatus == SaveMorphStatus.ERROR
+    if (saveStatus != SaveMorphStatus.IDLE && !closingFailed) return this
     return when (event) {
         is HomeEvent.PayBillClicked -> bills.firstOrNull { it.id == event.billId }
             ?.let { copy(paying = it, payingSource = it.source, message = null) } ?: this
