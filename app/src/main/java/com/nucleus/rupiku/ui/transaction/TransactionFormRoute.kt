@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.KEY_INITIAL_TYPE
 import com.nucleus.rupiku.nav.Routes
+import com.nucleus.rupiku.nav.closeScreen
 import com.nucleus.rupiku.nav.transactionIdArg
 import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.common.logFailure
@@ -75,9 +76,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val today by viewModel.today.collectAsStateWithLifecycle()
-        // Form yang sudah ditinggalkan tidak boleh ikut menutup layar di bawahnya.
-        val close = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }
-        LaunchedEffect(state.isClosed) { if (state.isClosed) close() }
+        LaunchedEffect(state.isClosed) { if (state.isClosed) navController.closeScreen(entry) }
         val photoInput = rememberPhotoInput(viewModel)
         val voiceInput = rememberVoiceInput(viewModel, state)
         ProvideAnimatedVisibilityScope(this) {
@@ -91,7 +90,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     morphMotion = morphMotion,
                     onEvent = { event ->
                         when (event) {
-                            TransactionFormEvent.Back -> close()
+                            TransactionFormEvent.Back -> navController.closeScreen(entry)
                             // Lembar suara baru dibuka setelah izin mikrofon diberikan.
                             TransactionFormEvent.VoiceClicked -> voiceInput(event)
                             else -> {
