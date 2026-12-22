@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.formatPercent
@@ -84,7 +85,6 @@ import com.nucleus.rupiku.ui.components.TransactionRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.AssetSource
-import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.model.TransactionUi
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText

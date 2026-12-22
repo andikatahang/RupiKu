@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.assistant
 
+import com.nucleus.rupiku.data.repository.CHAT_QUOTA_LIMIT
 import com.nucleus.rupiku.ui.model.ChatMessageUi
 
 data class AssistantUiState(
@@ -15,7 +16,7 @@ data class AssistantUiState(
 
     companion object {
         /** FR-018: 20 chat per hari. */
-        const val QUOTA_LIMIT = 20
+        const val QUOTA_LIMIT = CHAT_QUOTA_LIMIT
     }
 }
 

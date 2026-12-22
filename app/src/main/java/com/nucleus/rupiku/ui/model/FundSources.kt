@@ -1,5 +1,7 @@
 package com.nucleus.rupiku.ui.model
 
+import com.nucleus.rupiku.domain.FundSource
+
 const val UNALLOCATED = "Tak dialokasikan"
 
 data class FundSourceOption(val source: FundSource, val name: String, val balance: Long)

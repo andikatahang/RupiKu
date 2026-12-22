@@ -1,10 +1,10 @@
 package com.nucleus.rupiku.ui.transaction
 
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
-import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.sample.SampleData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

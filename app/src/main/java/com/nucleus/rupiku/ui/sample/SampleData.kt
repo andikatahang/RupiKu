@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.ui.sample
 
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetCalculator
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
@@ -12,7 +13,6 @@ import com.nucleus.rupiku.ui.model.BudgetUi
 import com.nucleus.rupiku.ui.model.CategoryUsageUi
 import com.nucleus.rupiku.ui.model.ChatMessageUi
 import com.nucleus.rupiku.ui.model.ChatRole
-import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.model.PocketUi
 import com.nucleus.rupiku.ui.model.ReportItemUi
 import com.nucleus.rupiku.ui.model.ReportUi

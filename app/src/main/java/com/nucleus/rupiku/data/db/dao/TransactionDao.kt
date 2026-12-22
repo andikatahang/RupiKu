@@ -24,6 +24,12 @@ interface TransactionDao {
     @Query("SELECT DISTINCT CAST(substr(date, 1, 4) AS INTEGER) FROM transactions ORDER BY 1 DESC")
     fun observeAvailableYears(): Flow<List<Int>>
 
+    @Query("SELECT * FROM transactions WHERE asset_id = :assetId OR to_asset_id = :assetId ORDER BY date DESC, id DESC")
+    fun observeByAsset(assetId: Long): Flow<List<TransactionEntity>>
+
+    @Query("SELECT recorded_at FROM transactions")
+    fun observeRecordedAt(): Flow<List<Long>>
+
     @Query("SELECT * FROM transactions ORDER BY date DESC, id DESC")
     suspend fun getAll(): List<TransactionEntity>
 

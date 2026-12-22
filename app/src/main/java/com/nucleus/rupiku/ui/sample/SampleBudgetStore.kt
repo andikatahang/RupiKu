@@ -2,11 +2,11 @@ package com.nucleus.rupiku.ui.sample
 
 import androidx.compose.runtime.mutableStateListOf
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetCalculator
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
 import com.nucleus.rupiku.ui.model.BudgetUi
-import com.nucleus.rupiku.ui.model.FundSource
 import java.time.LocalDate
 
 /** Penyimpanan bajet sementara di memori untuk Fase 1 (sebelum Room & ViewModel di Fase 2–4). */

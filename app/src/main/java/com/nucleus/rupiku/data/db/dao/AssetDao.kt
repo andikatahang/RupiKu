@@ -4,14 +4,20 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.nucleus.rupiku.data.db.entity.AssetEntity
+import com.nucleus.rupiku.data.db.entity.AssetWithPockets
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AssetDao {
     @Query("SELECT * FROM assets ORDER BY id ASC")
     fun observeAll(): Flow<List<AssetEntity>>
+
+    @Transaction
+    @Query("SELECT * FROM assets ORDER BY id ASC")
+    fun observeWithPockets(): Flow<List<AssetWithPockets>>
 
     @Query("SELECT * FROM assets WHERE id = :id")
     fun observeById(id: Long): Flow<AssetEntity?>

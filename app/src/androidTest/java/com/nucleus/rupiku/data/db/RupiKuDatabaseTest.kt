@@ -7,10 +7,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nucleus.rupiku.data.db.entity.AssetEntity
 import com.nucleus.rupiku.data.db.entity.BudgetEntity
 import com.nucleus.rupiku.data.db.entity.ChatMessageEntity
+import com.nucleus.rupiku.data.db.entity.CustomCategoryEntity
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.SubscriptionEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
 import com.nucleus.rupiku.domain.budget.LimitType
@@ -88,6 +90,7 @@ class RupiKuDatabaseTest {
                 type = TransactionType.EXPENSE,
                 amount = 25_000L,
                 date = LocalDate.of(2026, 12, 10),
+                recordedAt = 1_000L,
                 note = "Nasi goreng",
                 category = Category.MAKANAN.key,
                 assetId = bca,
@@ -99,6 +102,7 @@ class RupiKuDatabaseTest {
                 type = TransactionType.EXPENSE,
                 amount = 40_000L,
                 date = LocalDate.of(2026, 12, 10),
+                recordedAt = 1_000L,
                 note = "Ayam geprek",
                 category = Category.MAKANAN.key,
                 assetId = gopay,
@@ -110,6 +114,7 @@ class RupiKuDatabaseTest {
                 type = TransactionType.INCOME,
                 amount = 1_000_000L,
                 date = LocalDate.of(2026, 12, 11),
+                recordedAt = 1_000L,
                 note = "Uang saku",
                 category = null,
                 assetId = bca,
@@ -120,6 +125,7 @@ class RupiKuDatabaseTest {
                 type = TransactionType.TRANSFER,
                 amount = 100_000L,
                 date = LocalDate.of(2025, 11, 5),
+                recordedAt = 1_000L,
                 note = "Top up",
                 category = null,
                 assetId = bca,
@@ -154,6 +160,45 @@ class RupiKuDatabaseTest {
         db.transactionDao().clearPocketReferences(pocket)
         assertNull(db.transactionDao().getById(expense1)?.pocketId)
         assertNull(db.transactionDao().getById(transferId)?.toPocketId)
+    }
+
+    @Test
+    fun transactionKeepsRecordedAtAndInputSource() = runTest {
+        val manual = TransactionEntity(
+            type = TransactionType.EXPENSE,
+            amount = 25_000L,
+            date = LocalDate.of(2026, 12, 1),
+            recordedAt = 1_797_900_000_000L,
+            note = "Kopi",
+            category = Category.MINUMAN.key,
+            assetId = 1L,
+        )
+        val manualId = db.transactionDao().insert(manual)
+        val voiceId = db.transactionDao().insert(manual.copy(inputSource = InputSource.VOICE))
+
+        assertEquals(manual.copy(id = manualId), db.transactionDao().getById(manualId))
+        assertEquals(InputSource.MANUAL, db.transactionDao().getById(manualId)?.inputSource)
+        assertEquals(InputSource.VOICE, db.transactionDao().getById(voiceId)?.inputSource)
+    }
+
+    @Test
+    fun customCategoriesKeepOrderAndNeverReuseIds() = runTest {
+        val dao = db.customCategoryDao()
+        val nongkrong = CustomCategoryEntity(
+            name = "Nongkrong",
+            iconKey = Category.MINUMAN.key,
+            type = TransactionType.EXPENSE,
+            createdAt = 100L,
+        )
+        val first = dao.insert(nongkrong)
+        val second = dao.insert(nongkrong.copy(name = "Freelance", type = TransactionType.INCOME))
+
+        assertEquals(nongkrong.copy(id = first), dao.observeAll().first().first())
+        assertEquals(listOf("Nongkrong", "Freelance"), dao.getAll().map { it.name })
+
+        dao.deleteAll()
+        assertTrue(dao.getAll().isEmpty())
+        assertTrue(dao.insert(nongkrong) > second)
     }
 
     @Test

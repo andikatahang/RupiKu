@@ -1,10 +1,10 @@
 package com.nucleus.rupiku.ui.activity
 
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.ui.model.AssetUi
-import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.model.ReportUi
 import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.TransactionUi

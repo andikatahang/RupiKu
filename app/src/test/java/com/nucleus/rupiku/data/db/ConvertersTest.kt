@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.data.db
 
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
 import com.nucleus.rupiku.domain.budget.LimitType
@@ -31,6 +32,17 @@ class ConvertersTest {
         }
         assertNull(converters.fromTransactionType(null))
         assertNull(converters.toTransactionType(null))
+    }
+
+    @Test
+    fun inputSourceRoundTrip() {
+        InputSource.entries.forEach { source ->
+            val stored = converters.fromInputSource(source)
+            assertEquals(source.name, stored)
+            assertEquals(source, converters.toInputSource(stored))
+        }
+        assertNull(converters.fromInputSource(null))
+        assertNull(converters.toInputSource(null))
     }
 
     @Test

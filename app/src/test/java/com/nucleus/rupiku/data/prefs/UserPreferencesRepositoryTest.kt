@@ -42,6 +42,9 @@ class UserPreferencesRepositoryTest {
         assertTrue(prefs.budgetNearAlert)
         assertTrue(prefs.budgetOverAlert)
         assertTrue(prefs.dailyReminder)
+        assertNull(prefs.smartInputDate)
+        assertEquals(0, prefs.smartInputCount)
+        assertTrue(prefs.categoryOrder.isEmpty())
         assertEquals(0, repo.getBudgetAlertLevel(1L, LocalDate.of(2026, 12, 1)))
     }
 
@@ -59,6 +62,34 @@ class UserPreferencesRepositoryTest {
         assertEquals(0, repo.getChatQuotaCount(day2))
         assertEquals(1, repo.incrementChatQuota(day2))
         assertEquals(day2, repo.preferences.first().chatQuotaDate)
+    }
+
+    @Test
+    fun smartInputQuotaResetsOnNextDayAndIsSeparateFromChatQuota() = runTest {
+        val repo = createRepository(TestScope(UnconfinedTestDispatcher(testScheduler)))
+        val day1 = LocalDate.of(2026, 12, 21)
+        val day2 = LocalDate.of(2026, 12, 22)
+
+        assertEquals(1, repo.incrementSmartInput(day1))
+        assertEquals(2, repo.incrementSmartInput(day1))
+        assertEquals(2, repo.getSmartInputCount(day1))
+        assertEquals(0, repo.getChatQuotaCount(day1))
+
+        assertEquals(0, repo.getSmartInputCount(day2))
+        assertEquals(1, repo.incrementSmartInput(day2))
+        assertEquals(day2, repo.preferences.first().smartInputDate)
+    }
+
+    @Test
+    fun categoryOrderIsKeptAndEmptyListRestoresDefault() = runTest {
+        val repo = createRepository(TestScope(UnconfinedTestDispatcher(testScheduler)))
+        val order = listOf("minuman", "custom_1", "makanan")
+
+        repo.setCategoryOrder(order)
+        assertEquals(order, repo.preferences.first().categoryOrder)
+
+        repo.setCategoryOrder(emptyList())
+        assertTrue(repo.preferences.first().categoryOrder.isEmpty())
     }
 
     @Test
@@ -117,6 +148,9 @@ class UserPreferencesRepositoryTest {
         repo.setBudgetNearAlert(false)
         repo.setBudgetAlertLevel(1L, today, 100)
 
+        repo.incrementSmartInput(today)
+        repo.setCategoryOrder(listOf("minuman"))
+
         repo.clearAll()
 
         val prefs = repo.preferences.first()
@@ -126,6 +160,8 @@ class UserPreferencesRepositoryTest {
         assertNull(prefs.streakLastDate)
         assertTrue(prefs.earnedBadges.isEmpty())
         assertTrue(prefs.budgetNearAlert)
+        assertEquals(0, prefs.smartInputCount)
+        assertTrue(prefs.categoryOrder.isEmpty())
         assertEquals(0, repo.getBudgetAlertLevel(1L, today))
     }
 }

@@ -6,12 +6,21 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.nucleus.rupiku.data.db.entity.BudgetEntity
+import com.nucleus.rupiku.data.db.entity.BudgetWithUsage
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BudgetDao {
     @Query("SELECT * FROM budgets ORDER BY finished ASC, id ASC")
     fun observeAll(): Flow<List<BudgetEntity>>
+
+    @Query(
+        "SELECT b.*, COALESCE(SUM(t.amount), 0) AS used FROM budgets b " +
+            "LEFT JOIN transactions t ON t.type = 'EXPENSE' AND t.category = b.category " +
+            "AND t.date BETWEEN b.start_date AND b.end_date " +
+            "GROUP BY b.id ORDER BY b.finished ASC, b.id ASC",
+    )
+    fun observeWithUsage(): Flow<List<BudgetWithUsage>>
 
     @Query("SELECT * FROM budgets WHERE finished = 0 ORDER BY id ASC")
     fun observeActive(): Flow<List<BudgetEntity>>

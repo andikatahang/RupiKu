@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import java.time.LocalDate
 
@@ -22,8 +23,11 @@ data class TransactionEntity(
     val type: TransactionType,
     val amount: Long,
     val date: LocalDate,
+    /** Epoch millis saat transaksi disimpan, terpisah dari [date] yang bisa diubah pengguna; dasar hitungan streak. */
+    @ColumnInfo(name = "recorded_at")
+    val recordedAt: Long,
     val note: String,
-    /** Kunci `Category.key`; null untuk pemasukan dan pindah dana. */
+    /** Kunci `Category.key`; null hanya untuk pindah dana. */
     val category: String?,
     @ColumnInfo(name = "asset_id")
     val assetId: Long,
@@ -35,4 +39,6 @@ data class TransactionEntity(
     val toPocketId: Long? = null,
     @ColumnInfo(name = "receipt_uri")
     val receiptUri: String? = null,
+    @ColumnInfo(name = "input_source")
+    val inputSource: InputSource = InputSource.MANUAL,
 )
