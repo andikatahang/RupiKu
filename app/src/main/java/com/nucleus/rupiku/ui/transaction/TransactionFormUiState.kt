@@ -52,6 +52,8 @@ data class TransactionFormUiState(
     val originalType: TransactionType? = null,
     val originalAmount: Long = 0,
     val originalSource: FundSource? = null,
+    /** Pengeluaran yang ditunda oleh "Pindah dana dulu"; kembali setelah pindah dana tersimpan. */
+    val expenseDraft: TransactionFormUiState? = null,
     val inputSource: InputSource = InputSource.MANUAL,
     val saveStatus: SaveMorphStatus = SaveMorphStatus.IDLE,
     val message: String? = null,
@@ -160,7 +162,11 @@ sealed interface TransactionFormEvent {
 }
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
-    is TransactionFormEvent.TypeSelected -> {
+    is TransactionFormEvent.TypeSelected -> if (
+        expenseDraft != null && type != TransactionType.EXPENSE && event.type == TransactionType.EXPENSE
+    ) {
+        resumeExpense()
+    } else {
         val allowed = Category.forType(event.type, customCategories)
         val keptCategory = category?.takeIf { it in allowed }
         val dropAutoSource = !isEditing && event.type != TransactionType.EXPENSE &&
@@ -227,7 +233,18 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     )
     is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
     TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source)
-    TransactionFormEvent.TransferFirstClicked -> copy(type = TransactionType.TRANSFER, target = source, source = null, sheet = null)
+    // Mode ubah diabaikan: transaksi lama tidak boleh berubah menjadi pindah dana.
+    TransactionFormEvent.TransferFirstClicked -> if (isEditing) this else copy(
+        expenseDraft = copy(expenseDraft = null),
+        type = TransactionType.TRANSFER,
+        target = source,
+        source = null,
+        amount = source?.let { KeypadExpression.of(amountValue - assets.available(it)) } ?: amount,
+        note = "",
+        receiptUri = null,
+        inputSource = InputSource.MANUAL,
+        sheet = null,
+    )
     TransactionFormEvent.CloseSheet -> copy(
         sheet = if (sheet == TxSheet.SOURCE && !isEditing && type != TransactionType.TRANSFER) TxSheet.AMOUNT else null,
     )
@@ -235,7 +252,8 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)
     TransactionFormEvent.MessageShown -> copy(message = null)
     TransactionFormEvent.SaveSettled -> when (saveStatus) {
-        SaveMorphStatus.SUCCESS -> copy(sheet = null, isClosed = true)
+        SaveMorphStatus.SUCCESS ->
+            if (expenseDraft != null && type == TransactionType.TRANSFER) resumeExpense() else copy(sheet = null, isClosed = true)
         SaveMorphStatus.ERROR -> copy(saveStatus = SaveMorphStatus.IDLE)
         else -> this
     }
@@ -243,3 +261,24 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteConfirmed,
     TransactionFormEvent.NewCategoryConfirmed -> this
 }
+
+/** Hanya isian pengguna; data dari repository tetap yang terbaru. */
+fun TransactionFormUiState.withFieldsOf(other: TransactionFormUiState): TransactionFormUiState = copy(
+    type = other.type,
+    category = other.category,
+    amount = other.amount,
+    note = other.note,
+    date = other.date,
+    source = other.source,
+    target = other.target,
+    receiptUri = other.receiptUri,
+    inputSource = other.inputSource,
+)
+
+private fun TransactionFormUiState.resumeExpense(): TransactionFormUiState =
+    withFieldsOf(checkNotNull(expenseDraft)).copy(
+        expenseDraft = null,
+        sheet = TxSheet.SOURCE,
+        saveStatus = SaveMorphStatus.IDLE,
+        message = null,
+    )

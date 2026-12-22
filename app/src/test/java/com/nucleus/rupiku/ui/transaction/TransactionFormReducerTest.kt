@@ -7,6 +7,7 @@ import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.ui.model.available
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -57,14 +58,23 @@ class TransactionFormReducerTest {
         assertEquals(TxSheet.AMOUNT, src.reduce(TransactionFormEvent.CloseSheet).sheet)
     }
 
-    @Test fun `transfer first switches to transfer keeping amount and target`() {
-        val s = base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).type(9)
+    @Test fun `transfer first fills the shortfall and keeps the expense`() {
+        val expense = base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).type(9, 0, 0, 0, 0, 0, 0)
             .reduce(TransactionFormEvent.SourceSelected(FundSource(2, 21)))
-            .reduce(TransactionFormEvent.TransferFirstClicked)
+        val s = expense.reduce(TransactionFormEvent.TransferFirstClicked)
         assertEquals(TransactionType.TRANSFER, s.type)
         assertEquals(FundSource(2, 21), s.target)
-        assertEquals(9L, s.amountValue)
+        assertEquals(9_000_000L - base.assets.available(FundSource(2, 21)), s.amountValue)
+        assertNull(s.source)
         assertNull(s.sheet)
+        assertEquals(expense, s.expenseDraft)
+    }
+
+    @Test fun `transfer first without a pocket takes the full amount`() {
+        val s = base.reduce(TransactionFormEvent.CategorySelected(Category.HIBURAN)).type(9)
+            .reduce(TransactionFormEvent.TransferFirstClicked)
+        assertNull(s.target)
+        assertEquals(9L, s.amountValue)
     }
 
     @Test fun `transfer needs different source and target`() {

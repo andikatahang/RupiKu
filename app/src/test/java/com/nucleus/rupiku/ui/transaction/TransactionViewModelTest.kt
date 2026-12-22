@@ -672,4 +672,109 @@ class TransactionViewModelTest {
         assertEquals(InputSource.RECEIPT, vm.state.inputSource)
         assertTrue(receipts.deleted.isEmpty())
     }
+
+    /** Pengeluaran Rp150.000 hasil scan dari GoPay (saldo Rp100.000), lalu Pindah dana dulu. */
+    private fun TransactionViewModel.transferFirst() {
+        draft = { fullDraft.copy(amount = 150_000) }
+        capture()
+        onEvent(TransactionFormEvent.AmountClicked)
+        onEvent(TransactionFormEvent.DatePicked(this@TransactionViewModelTest.today.minusDays(1)))
+        onEvent(TransactionFormEvent.AmountDone)
+        onEvent(TransactionFormEvent.SourceSelected(gopay))
+        onEvent(TransactionFormEvent.TransferFirstClicked)
+    }
+
+    private fun TransactionViewModel.assertExpenseDraft() {
+        assertEquals(TransactionType.EXPENSE, state.type)
+        assertEquals(TxSheet.SOURCE, state.sheet)
+        assertEquals(Category.MAKANAN, state.category)
+        assertEquals(150_000L, state.amountValue)
+        assertEquals("Kopi", state.note)
+        assertEquals(this@TransactionViewModelTest.today.minusDays(1), state.date)
+        assertEquals(gopay, state.source)
+        assertNull(state.target)
+        assertEquals(photo, state.receiptUri)
+        assertEquals(InputSource.RECEIPT, state.inputSource)
+        assertEquals(SaveMorphStatus.IDLE, state.saveStatus)
+        assertFalse(state.isClosed)
+    }
+
+    private fun TransactionViewModel.saveTransfer() {
+        onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
+        onEvent(TransactionFormEvent.SaveClicked)
+        onEvent(TransactionFormEvent.SaveClicked)
+        onEvent(TransactionFormEvent.SaveSettled)
+    }
+
+    @Test
+    fun `pindah dana dulu menyimpan kekurangan lalu kembali ke pengeluaran`() = runTest {
+        val vm = viewModel()
+        vm.transferFirst()
+
+        assertEquals(TransactionType.TRANSFER, vm.state.type)
+        assertNull(vm.state.sheet)
+        assertEquals(gopay, vm.state.target)
+        assertNull(vm.state.source)
+        assertEquals(50_000L, vm.state.amountValue)
+        assertEquals("", vm.state.note)
+        assertEquals(this@TransactionViewModelTest.today.minusDays(1), vm.state.date)
+        assertNull(vm.state.receiptUri)
+        assertEquals(InputSource.MANUAL, vm.state.inputSource)
+
+        vm.saveTransfer()
+
+        val transfer = transactions.added.single()
+        assertEquals(TransactionType.TRANSFER, transfer.type)
+        assertEquals(50_000L, transfer.amount)
+        assertNull(transfer.receiptUri)
+        vm.assertExpenseDraft()
+        assertTrue(receipts.deleted.isEmpty())
+
+        assets.assets.value = assets.assets.value.map {
+            if (it.asset.id != 2L) it
+            else AssetWithPockets(it.asset.copy(balance = 150_000), listOf(PocketEntity(21, 2, "Utama", 150_000)))
+        }
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        vm.onEvent(TransactionFormEvent.SaveSettled)
+        vm.clear()
+
+        assertEquals(photo, transactions.added.last().receiptUri)
+        assertEquals(TransactionType.EXPENSE, transactions.added.last().type)
+        assertTrue(vm.state.isClosed)
+        assertTrue(receipts.deleted.isEmpty())
+    }
+
+    @Test
+    fun `foto draf dihapus jika form ditinggalkan setelah pindah dana`() = runTest {
+        val vm = viewModel()
+        vm.transferFirst()
+        vm.saveTransfer()
+        vm.clear()
+        assertEquals(listOf(photo), receipts.deleted)
+    }
+
+    @Test
+    fun `pindah dana gagal mempertahankan draf, tab Pengeluaran mengembalikannya`() = runTest {
+        val vm = viewModel()
+        vm.transferFirst()
+        transactions.failure = IllegalStateException()
+        vm.saveTransfer()
+        assertEquals(TransactionType.TRANSFER, vm.state.type)
+        assertNotNull(vm.state.message)
+        assertFalse(vm.state.isClosed)
+
+        vm.onEvent(TransactionFormEvent.TypeSelected(TransactionType.EXPENSE))
+        vm.assertExpenseDraft()
+        assertNull(vm.state.message)
+        assertTrue(receipts.deleted.isEmpty())
+    }
+
+    @Test
+    fun `mode ubah tidak bisa diubah menjadi pindah dana lewat pindah dana dulu`() = runTest {
+        transactions.transactions.value = listOf(stored)
+        val vm = viewModel(id = 7)
+        vm.onEvent(TransactionFormEvent.TransferFirstClicked)
+        assertEquals(TransactionType.EXPENSE, vm.state.type)
+        assertEquals(40_000L, vm.state.amountValue)
+    }
 }

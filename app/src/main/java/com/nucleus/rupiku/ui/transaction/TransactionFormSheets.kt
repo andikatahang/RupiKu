@@ -732,7 +732,7 @@ private fun StepSourceSelectionSheet(
     val hasSufficientOption = state.assets.any { asset ->
         asset.fundSourceOptions().any { it.balance >= state.amountValue }
     }
-    val showTransferFirst = state.type == TransactionType.EXPENSE && state.saveStatus == SaveMorphStatus.IDLE &&
+    val showTransferFirst = !state.isEditing && state.type == TransactionType.EXPENSE && state.saveStatus == SaveMorphStatus.IDLE &&
         (!hasSufficientOption || (state.source != null && !state.isSourceSufficient))
 
     StepBottomSheet(

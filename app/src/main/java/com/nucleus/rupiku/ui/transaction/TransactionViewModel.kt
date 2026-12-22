@@ -231,21 +231,7 @@ class TransactionViewModel(
         val voice = state.sheet == TxSheet.VOICE && state.voiceStage != VoiceCaptureStage.LISTENING
         if (!camera && !voice) return
         draftJob?.cancel()
-        beforeDraft?.let { old ->
-            _uiState.update {
-                it.copy(
-                    type = old.type,
-                    category = old.category,
-                    amount = old.amount,
-                    note = old.note,
-                    date = old.date,
-                    source = old.source,
-                    target = old.target,
-                    receiptUri = old.receiptUri,
-                    inputSource = old.inputSource,
-                )
-            }
-        }
+        beforeDraft?.let { old -> _uiState.update { it.withFieldsOf(old) } }
         beforeDraft = null
         if (camera) {
             scannedPhoto?.let(::discardPhoto)
@@ -278,13 +264,15 @@ class TransactionViewModel(
         if (state.saveStatus != SaveMorphStatus.IDLE || !state.canSave) return
         val transaction = state.toEntity()
         savingPhoto = transaction.receiptUri
+        // Foto pengeluaran yang ditunda belum punya transaksi, jadi tetap tercatat sebagai pending.
+        val heldPhoto = state.expenseDraft?.receiptUri.takeIf { transaction.type == TransactionType.TRANSFER }
         launchSave(
             errorMessage = { saveErrorMessage(it, _uiState.value.assets, "Transaksi gagal disimpan. Coba lagi.") },
             onStatus = { status, message ->
                 if (status == SaveMorphStatus.SUCCESS) {
                     // Foto lama atau yang tergantikan baru dibuang setelah barisnya tersimpan.
-                    deletePhotos(pendingPhotos + setOfNotNull(originalPhoto) - setOfNotNull(transaction.receiptUri))
-                    pendingPhotos.clear()
+                    deletePhotos(pendingPhotos + setOfNotNull(originalPhoto) - setOfNotNull(transaction.receiptUri, heldPhoto))
+                    pendingPhotos.retainAll(setOfNotNull(heldPhoto))
                 }
                 if (status != SaveMorphStatus.LOADING) savingPhoto = null
                 _uiState.update { it.copy(saveStatus = status, message = message) }
