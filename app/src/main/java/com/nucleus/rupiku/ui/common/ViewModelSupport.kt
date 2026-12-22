@@ -18,6 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.logging.Logger
 
@@ -32,10 +34,12 @@ inline fun <reified VM : ViewModel> appViewModel(crossinline create: (AppContain
 /** Mengamati [flow]; kegagalan baca dicatat jenisnya lalu diteruskan ke [onError]. */
 fun <T> ViewModel.collectInto(flow: Flow<T>, onError: () -> Unit, onData: (T) -> Unit): Job =
     viewModelScope.launch {
-        flow.catch { e ->
+        // onEach sebelum catch: pemetaan yang melempar di onData juga masuk onError.
+        flow.onEach { onData(it) }.catch { e ->
+            if (e is CancellationException) throw e
             logFailure(e)
             onError()
-        }.collect { onData(it) }
+        }.collect()
     }
 
 /** LOADING dipasang sebelum launch, jadi ketukan kedua sudah melihat status sibuk. */

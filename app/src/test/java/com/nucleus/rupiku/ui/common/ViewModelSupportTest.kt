@@ -59,6 +59,20 @@ class ViewModelSupportTest {
     }
 
     @Test
+    fun `gagal memetakan data diteruskan ke onError`() = runTest {
+        var failures = 0
+        TestViewModel().collectInto(flow { emit("data") }, onError = { failures++ }) { error("rusak") }
+        assertEquals(1, failures)
+    }
+
+    @Test
+    fun `pembatalan saat memetakan tidak dianggap gagal`() = runTest {
+        var failures = 0
+        TestViewModel().collectInto(flow { emit("data") }, onError = { failures++ }) { throw CancellationException() }
+        assertEquals(0, failures)
+    }
+
+    @Test
     fun `saldo kurang menyebut kantong dan kekurangannya`() {
         val assets = listOf(AssetUi(1, "BCA", AssetSource.BANK, 50_000, listOf(PocketUi(2, "Jajan", 10_000))))
         assertEquals(

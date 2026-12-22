@@ -27,9 +27,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 /*
  * Repository palsu untuk test ViewModel. Isi [MutableStateFlow]-nya untuk menyiapkan data, baca daftar
@@ -47,7 +47,7 @@ class FakeAssetRepository : AssetRepository {
 
     override suspend fun addAsset(name: String, provider: String, source: String, balance: Long): Long {
         failure?.let { throw it }
-        val asset = AssetEntity(nextId(assets.value.map { it.asset.id }), name, provider, source, balance)
+        val asset = AssetEntity(nextId(assets.value.map { it.asset.id }), name.trim(), provider, source, balance)
         added += asset
         assets.update { it + AssetWithPockets(asset, emptyList()) }
         return asset.id
@@ -71,41 +71,48 @@ class FakeAssetRepository : AssetRepository {
     }
 }
 
-class FakeTransactionRepository : TransactionRepository {
+private val newestFirst = compareByDescending<TransactionEntity> { it.date }.thenByDescending { it.id }
+
+class FakeTransactionRepository(
+    private val clock: Clock = Clock.systemDefaultZone(),
+) : TransactionRepository {
     val transactions = MutableStateFlow<List<TransactionEntity>>(emptyList())
-    val recordedDates = MutableStateFlow<List<LocalDate>>(emptyList())
     val added = mutableListOf<TransactionEntity>()
     val updated = mutableListOf<TransactionEntity>()
     val deleted = mutableListOf<Long>()
     var failure: Exception? = null
 
     override fun observeRange(start: LocalDate, end: LocalDate): Flow<List<TransactionEntity>> =
-        transactions.map { list -> list.filter { it.date in start..end } }
+        transactions.map { list -> list.filter { it.date in start..end }.sortedWith(newestFirst) }
 
-    override fun observeByAsset(assetId: Long): Flow<List<TransactionEntity>> =
-        transactions.map { list -> list.filter { it.assetId == assetId || it.toAssetId == assetId } }
+    override fun observeByAsset(assetId: Long): Flow<List<TransactionEntity>> = transactions.map { list ->
+        list.filter { it.assetId == assetId || it.toAssetId == assetId }.sortedWith(newestFirst)
+    }
 
     override fun observeAvailableYears(): Flow<List<Int>> =
         transactions.map { list -> list.map { it.date.year }.distinct().sortedDescending() }
 
-    override fun observeRecordedDates(): Flow<List<LocalDate>> = recordedDates
+    /** Diturunkan dari `recordedAt`; untuk menyiapkannya, isi [transactions]. */
+    override fun observeRecordedDates(): Flow<List<LocalDate>> = transactions.map { list ->
+        list.sortedBy { it.id }.map { Instant.ofEpochMilli(it.recordedAt).atZone(clock.zone).toLocalDate() }.distinct()
+    }
 
     override suspend fun getById(id: Long): TransactionEntity? = transactions.value.firstOrNull { it.id == id }
 
     override suspend fun add(transaction: TransactionEntity): Long {
         failure?.let { throw it }
-        val saved = transaction.copy(id = nextId(transactions.value.map { it.id }))
+        val saved = transaction.copy(id = nextId(transactions.value.map { it.id }), recordedAt = clock.millis())
         added += saved
         transactions.update { it + saved }
-        val date = Instant.ofEpochMilli(saved.recordedAt).atZone(ZoneId.systemDefault()).toLocalDate()
-        recordedDates.update { it + date }
         return saved.id
     }
 
     override suspend fun update(transaction: TransactionEntity) {
         failure?.let { throw it }
-        updated += transaction
-        transactions.update { list -> list.map { if (it.id == transaction.id) transaction else it } }
+        val old = checkNotNull(getById(transaction.id)) { "Transaksi ${transaction.id} tidak ada" }
+        val saved = transaction.copy(recordedAt = old.recordedAt, inputSource = old.inputSource)
+        updated += saved
+        transactions.update { list -> list.map { if (it.id == saved.id) saved else it } }
     }
 
     override suspend fun delete(id: Long) {
@@ -166,9 +173,10 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     val paid = mutableListOf<Triple<Long, FundSource, LocalDate>>()
     var failure: Exception? = null
 
-    override fun observeAll(): Flow<List<SubscriptionEntity>> = subscriptions
+    override fun observeAll(): Flow<List<SubscriptionEntity>> =
+        subscriptions.map { list -> list.sortedWith(compareBy({ it.nextDueDate }, { it.id })) }
 
-    override fun observeUnpaid(today: LocalDate): Flow<List<SubscriptionEntity>> = subscriptions.map { list ->
+    override fun observeUnpaid(today: LocalDate): Flow<List<SubscriptionEntity>> = observeAll().map { list ->
         list.filter { !it.nextDueDate.isAfter(today.withDayOfMonth(today.lengthOfMonth())) }
     }
 

@@ -337,7 +337,9 @@ fun StepBottomSheet(
                             if (primaryLabel != null) {
                                 PrimaryButton(
                                     text = primaryLabel,
-                                    onClick = {
+                                    onClick = onClick@{
+                                        // Simpan tidak boleh jalan setelah lembar mulai menutup: saveStatus akan macet.
+                                        if (isDismissing) return@onClick
                                         if (dismissOnPrimary && primaryMorphStatus == null) {
                                             dismissWith { latestOnPrimary() }
                                         } else {
