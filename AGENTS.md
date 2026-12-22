@@ -11,7 +11,7 @@ RupiKu adalah aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kant
 | # | Dokumen | Lokasi |
 | - | ----- | ----- |
 | 1 | Keputusan tim | `docs/DECISIONS.md` |
-| 2 | PRD v2.8 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
+| 2 | PRD v2.15 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
 | 3 | Lembar kerja PAB yang sudah terisi | `docs/PAB Final Project - Nucleus.docx` |
 | 4 | Spec implementasi | `docs/superpowers/specs/2026-12-15-rupiku-android-design.md` |
 | 5 | Rencana fase yang sedang dikerjakan | `docs/superpowers/plans/` |
@@ -46,8 +46,10 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 ## Status (22 Desember 2026)
 
 - Selesai: PRD, keputusan tim, desain UI final, lembar kerja terisi, spec, rencana & implementasi **Fase 1 (UI)** (semua 13 route + komponen bersama + navigasi + unit test domain & reducer dengan `SampleData`, verifikasi lint & screenshot emulator `Medium_Phone`), serta rencana & implementasi **Fase 2 (Database)** (`RupiKuDatabase`, 7 entity, 7 DAO (termasuk `custom_categories`), `Converters`, `UserPreferencesRepository` DataStore, `AppContainer`, `RupiKuApplication`, schema export `1.json`, 144 unit test & 7 instrumented test Room *in-memory* lulus di emulator `Medium_Phone`), dan kode **Fase 3 (Logika, Repository, Firebase & AI)** (`BalanceLedger`, semua repository, `DueDate`, `ReportCalculator`, parser dan asisten offline, `GeminiFinanceAssistant`, `GeminiTransactionParser`, `FirebaseAuthRepository`, tersambung di `AppContainer`; 224 unit test & 94 instrumented test lulus, cakupan baris domain 96%, `ai` selain Gemini 100%, `data` 91%).
-- Belum diuji sungguhan di Fase 3: login Google dan panggilan Gemini. Keduanya butuh akun Google di perangkat dan token debug App Check yang didaftarkan pemilik proyek di konsol Firebase.
-- Belum: rencana & implementasi Fase 4–5 (ViewModel, Sistem/WorkManager). Layar masih memakai `SampleData`.
-- Langkah berikutnya: pemilik proyek memeriksa Fase 3, lalu susun rencana Fase 4 (ViewModel) di `docs/superpowers/plans/` sebelum mulai implementasi.
+- Selesai: **Fase 4 (ViewModel)**. Semua layar membaca dan menulis data sungguhan lewat ViewModel; `SampleData` hanya dipakai preview dan test. Termasuk foto dan scan struk, input suara, tema, ekspor, hapus semua data, serta sesi login. 365 unit test & 104 instrumented test lulus, cakupan baris domain 96%, `ai` selain Gemini 100%, `data` 93%. Alur aset, bajet, transaksi, pindah dana, tagihan, dan chat offline sudah dicoba di emulator `Medium_Phone`.
+- Belum diuji sungguhan: login dan keluar akun Google, jawaban Gemini (chat, struk, suara), dan ucapan lewat mikrofon. Login dan Gemini butuh akun Google di perangkat dan token debug App Check yang didaftarkan pemilik proyek di konsol Firebase.
+- Ditunda sampai setelah Fase 4: Ubah aset (tombolnya baru menampilkan pesan) dan menampilkan foto struk, lihat `docs/superpowers/plans/2026-12-22-setelah-fase-4.md`.
+- Belum: rencana & implementasi Fase 5 (Sistem/WorkManager).
+- Langkah berikutnya: pemilik proyek memeriksa Fase 4 sebelum pekerjaan berikutnya dimulai.
 
 Perbarui bagian Status ini setiap kali sebuah fase selesai.
