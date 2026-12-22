@@ -40,6 +40,7 @@ Menggantikan aturan sebelumnya bahwa nominal aset dihitung dari kantong.
 - Pengeluaran, pemasukan, dan pindah dana memakai sebuah kantong atau bagian Tak dialokasikan dari sebuah aset. Keduanya tidak boleh minus.
 - Atur kantong mengubah pembagian di dalam satu aset tanpa mencatat transaksi. Menghapus kantong mengembalikan saldonya ke Tak dialokasikan.
 - Sumber dana bajet boleh berupa kantong atau bagian Tak dialokasikan sebuah aset.
+- **Ubah aset** (diputuskan 22 Des 2026): ikon pensil di Detail aset membuka pop-up untuk mengubah saldo total aset, mengubah kantong, dan menghapus aset. Hapus aset selalu meminta konfirmasi.
 - Pindah dana boleh antar aset, misalnya dari BCA Utama ke GoPay Utama. Pindah dana tetap tidak dihitung sebagai pengeluaran atau pemasukan.
 
 ## 5. Langganan sebagai tagihan
@@ -63,6 +64,7 @@ Menggantikan aturan `paidMonth` sebelumnya.
 | Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) — dibaca `MoreViewModel` untuk Glass Streak Strip di `more` |
 | Status sesi login / pernah masuk | `FirebaseAuth.currentUser` (Firebase menyimpan sesinya sendiri di HP, tanpa salinan di DataStore) — dibaca saat startup untuk routing `AppIntroScreen` → `home` vs `login` |
 | Riwayat chat | Room, tabel `CHAT_MESSAGES` di ERD, lewat repository chat, supaya ikut diekspor (FR-021) |
+| Backup (FR-024, setelah V1) | Belum dinyalakan. Nanti database dicadangkan ke Firebase per akun Google pengguna, bukan ke Google Drive; backup otomatis Android dimatikan (diputuskan 22 Des 2026) |
 
 ## 7. Package
 
