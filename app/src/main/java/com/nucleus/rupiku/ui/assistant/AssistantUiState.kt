@@ -1,15 +1,20 @@
 package com.nucleus.rupiku.ui.assistant
 
 import com.nucleus.rupiku.data.repository.CHAT_QUOTA_LIMIT
+import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.model.ChatMessageUi
+import com.nucleus.rupiku.ui.model.ChatRole
 
 data class AssistantUiState(
-    val messages: List<ChatMessageUi>,
-    val quotaUsed: Int,
+    val messages: List<ChatMessageUi> = emptyList(),
+    val quotaUsed: Int = 0,
     val input: String = "",
-    val isOffline: Boolean = false,
     val isSending: Boolean = false,
+    val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
+    val message: String? = null,
 ) {
+    /** Banner mengikuti jawaban terakhir, bukan status jaringan saat ini. */
+    val isOffline: Boolean get() = messages.lastOrNull { it.role == ChatRole.ASSISTANT }?.isOffline == true
     val quotaExhausted: Boolean get() = quotaUsed >= QUOTA_LIMIT
     val quotaLabel: String get() = "$quotaUsed/$QUOTA_LIMIT"
     val canSend: Boolean get() = input.isNotBlank() && !quotaExhausted && !isSending
@@ -26,11 +31,6 @@ sealed interface AssistantEvent {
     data object SendClicked : AssistantEvent
     data object RecordPurchaseClicked : AssistantEvent
     data object TransferFirstClicked : AssistantEvent
-}
-
-fun AssistantUiState.reduce(event: AssistantEvent): AssistantUiState = when (event) {
-    is AssistantEvent.InputChanged -> copy(input = event.text)
-    // Fase 1: kirim hanya mengosongkan kolom; jawaban sungguhan di Fase 4.
-    AssistantEvent.SendClicked -> if (canSend) copy(input = "") else this
-    AssistantEvent.Back, AssistantEvent.RecordPurchaseClicked, AssistantEvent.TransferFirstClicked -> this
+    data object RetryClicked : AssistantEvent
+    data object MessageShown : AssistantEvent
 }

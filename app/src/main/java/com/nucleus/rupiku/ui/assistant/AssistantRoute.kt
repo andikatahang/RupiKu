@@ -1,25 +1,26 @@
 package com.nucleus.rupiku.ui.assistant
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.nav.Routes
-import com.nucleus.rupiku.nav.rememberSampleState
+import com.nucleus.rupiku.nav.openTransferForm
+import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
-import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.assistantDestination(navController: NavController) {
     composable(Routes.ASSISTANT) {
-        val (state, dispatch) = rememberSampleState(
-            { AssistantUiState(messages = SampleData.chat, quotaUsed = 17) },
-            AssistantUiState::reduce,
-        )
+        val viewModel = appViewModel { AssistantViewModel(it.chat, it.userPreferences, it.today) }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         ProvideAnimatedVisibilityScope(this) {
             AssistantScreen(state, onEvent = { event ->
                 when (event) {
                     AssistantEvent.Back -> navController.popBackStack()
-                    AssistantEvent.RecordPurchaseClicked, AssistantEvent.TransferFirstClicked -> navController.navigate(Routes.transactionForm())
-                    else -> dispatch(event)
+                    AssistantEvent.RecordPurchaseClicked -> navController.navigate(Routes.transactionForm())
+                    AssistantEvent.TransferFirstClicked -> navController.openTransferForm()
+                    else -> viewModel.onEvent(event)
                 }
             })
         }
