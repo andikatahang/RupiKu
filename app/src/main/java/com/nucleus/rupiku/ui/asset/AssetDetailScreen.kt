@@ -2,6 +2,7 @@ package com.nucleus.rupiku.ui.asset
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,8 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
@@ -87,44 +90,50 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
             }
         },
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            Text("Kantong", style = RupiKuText.Title18, color = RupiKuColors.Ink)
-            asset.pockets.forEachIndexed { index, pocket ->
-                PocketCard(pocket, state.pocketNotes[pocket.id], modifier = Modifier.fadeUpReveal(index))
-            }
-            if (asset.unallocated > 0) UnallocatedCard(asset.unallocated, modifier = Modifier.fadeUpReveal(asset.pockets.size))
-            OutlineButton(
-                text = if (asset.pockets.isEmpty()) "Tambah kantong" else "Atur kantong",
-                onClick = { onEvent(AssetDetailEvent.EditPocketsClicked) },
-                leading = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                modifier = Modifier.fadeUpReveal(asset.pockets.size + 1),
-            )
-            Text("Terakhir di aset ini", style = RupiKuText.Title16, color = RupiKuColors.Ink)
-            if (state.recent.isEmpty()) {
-                Text(
-                    "Belum ada transaksi di aset ini.",
-                    style = RupiKuText.Body15,
-                    color = RupiKuColors.Secondary,
-                )
-            } else {
-                state.recent.forEachIndexed { index, tx ->
-                    TransactionRow(
-                        tx,
-                        state.allAssets,
-                        { onEvent(AssetDetailEvent.TransactionClicked(tx.id)) },
-                        modifier = Modifier.fadeUpReveal(asset.pockets.size + 2 + index),
-                        showDate = true,
-                    )
+        DataLoadContainer(state.loadStatus, onRetry = { onEvent(AssetDetailEvent.RetryClicked) }) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+            ) {
+                Text("Kantong", style = RupiKuText.Title18, color = RupiKuColors.Ink)
+                asset.pockets.forEachIndexed { index, pocket ->
+                    PocketCard(pocket, state.pocketNotes[pocket.id], modifier = Modifier.fadeUpReveal(index))
                 }
+                if (asset.unallocated > 0) UnallocatedCard(asset.unallocated, modifier = Modifier.fadeUpReveal(asset.pockets.size))
+                OutlineButton(
+                    text = if (asset.pockets.isEmpty()) "Tambah kantong" else "Atur kantong",
+                    onClick = { onEvent(AssetDetailEvent.EditPocketsClicked) },
+                    leading = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    modifier = Modifier.fadeUpReveal(asset.pockets.size + 1),
+                )
+                Text("Terakhir di aset ini", style = RupiKuText.Title16, color = RupiKuColors.Ink)
+                if (state.recent.isEmpty()) {
+                    Text(
+                        "Belum ada transaksi di aset ini.",
+                        style = RupiKuText.Body15,
+                        color = RupiKuColors.Secondary,
+                    )
+                } else {
+                    state.recent.forEachIndexed { index, tx ->
+                        TransactionRow(
+                            tx,
+                            state.allAssets,
+                            { onEvent(AssetDetailEvent.TransactionClicked(tx.id)) },
+                            modifier = Modifier.fadeUpReveal(asset.pockets.size + 2 + index),
+                            showDate = true,
+                        )
+                    }
+                }
+                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
             }
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }
+    }
+    // Selama lembar terbuka pesannya tampil di lembar.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        MessageSnackbar(state.message.takeIf { state.editor == null }, { onEvent(AssetDetailEvent.MessageShown) })
     }
     val editor = state.editor
     if (editor != null) {
@@ -134,6 +143,10 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
             primaryLabel = "Simpan",
             primaryEnabled = state.canSaveEditor,
             primaryMorphOnClick = true,
+            primaryMorphStatus = state.saveStatus,
+            onPrimaryMorphErrorSettled = { onEvent(AssetDetailEvent.SaveSettled) },
+            onPrimaryMorphSuccessSettled = { onEvent(AssetDetailEvent.SaveSettled) },
+            message = state.message,
             onPrimary = { onEvent(AssetDetailEvent.SavePocketsClicked) },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
