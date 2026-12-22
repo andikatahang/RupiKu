@@ -27,7 +27,7 @@ data class TransactionEntity(
     @ColumnInfo(name = "recorded_at")
     val recordedAt: Long,
     val note: String,
-    /** Kunci `Category.key`; null untuk pemasukan dan pindah dana. */
+    /** Kunci `Category.key`; null hanya untuk pindah dana. */
     val category: String?,
     @ColumnInfo(name = "asset_id")
     val assetId: Long,

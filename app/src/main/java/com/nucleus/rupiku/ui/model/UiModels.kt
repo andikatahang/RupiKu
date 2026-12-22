@@ -6,10 +6,12 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
+import com.nucleus.rupiku.domain.subscription.DueDate
 import java.time.LocalDate
 
 enum class AssetSource(val label: String, val icon: ImageVector, val providers: List<String>) {
@@ -34,9 +36,6 @@ data class AssetUi(
     /** Saldo yang belum dibagi ke kantong (DECISIONS §4). */
     val unallocated: Long get() = balance - pockets.sumOf { it.balance }
 }
-
-/** Sumber dana: [pocketId] null berarti bagian Tak dialokasikan dari aset itu. */
-data class FundSource(val assetId: Long, val pocketId: Long?)
 
 /** Baris isian kantong di Tambah aset langkah 3 dan Atur kantong. [id] null untuk kantong baru. */
 data class PocketDraft(val id: Long? = null, val name: String = "", val amount: Long = 0)
@@ -90,10 +89,7 @@ data class BillUi(
     fun isDueSoon(today: LocalDate): Boolean = !nextDueDate.isAfter(today.plusDays(3))
 
     /** Jatuh tempo setelah tagihan ini dibayar; tanggal 29–31 bergeser ke akhir bulan pendek (DECISIONS §5). */
-    fun followingDueDate(): LocalDate {
-        val next = if (period == BillingPeriod.MONTHLY) nextDueDate.plusMonths(1) else nextDueDate.plusYears(1)
-        return next.withDayOfMonth(minOf(dueDay, next.lengthOfMonth()))
-    }
+    fun followingDueDate(): LocalDate = DueDate.advance(nextDueDate, period, dueDay)
 }
 
 data class ReportItemUi(val category: Category, val amount: Long, val percent: Int)

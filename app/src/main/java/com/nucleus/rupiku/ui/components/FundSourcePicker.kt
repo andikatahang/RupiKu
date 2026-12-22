@@ -23,9 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.model.AssetUi
-import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.model.fundSourceOptions
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText

@@ -74,7 +74,7 @@ Mengikuti ERD lembar kerja, dengan kolom dan tabel tambahan (ditandai **baru**).
 | ----- | ----- |
 | `assets` | id, name, provider (BCA, GoPay, …, Lainnya), source (BANK/EWALLET/CASH), balance |
 | `pockets` | id, asset_id (FK, cascade), name, balance |
-| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, **recorded_at** (epoch millis saat sistem menyimpan), note, category (kunci enum, null untuk pemasukan dan pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri?, **input_source** (MANUAL/VOICE/RECEIPT) |
+| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, **recorded_at** (epoch millis saat sistem menyimpan), note, category (kunci kategori, null hanya untuk pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri?, **input_source** (MANUAL/VOICE/RECEIPT) |
 | `budgets` | id, **name**, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
 | `subscriptions` | id, name, amount, period (MONTHLY/YEARLY), **due_day**, next_due_date, category, asset_id, pocket_id? |
 | `chat_messages` | id, role (USER/ASSISTANT), text, created_at |
@@ -130,7 +130,7 @@ Kuota chat (`tanggal` + `jumlah`, batas 20/hari), kuota input pintar suara/struk
 - **DueDate.advance(date, period, dueDay)**: maju 1 bulan atau 1 tahun, tanggal = `min(dueDay, panjang bulan)`.
 - **Beranda terpadu (Aset → Tagihan → Ringkasan Keuangan)**: Beranda memakai collapsing header (kartu Jatah hari ini ringkas 1 slide + dot-pill morph + badge peringatan menyusut halus & Total aset mengecil di bar atas saat scroll) dan panel putih `LazyColumn` ber-stagger 50ms yang menampilkan 3 section berurutan tanpa switcher `Aset | Tagihan`: (1) **Aset** (deck kartu rapat 44dp + dot-pill morph & panah `‹ ›`), (2) **Tagihan** (maksimal 3 tagihan belum dibayar terdekat `next_due_date ≤ akhir bulan ini`, aksi Bayar, dan tombol `Lihat detail` untuk melihat sisanya di halaman Langganan; menampilkan `"Tidak ada tagihan dalam waktu dekat"` jika kosong), dan (3) **Ringkasan Keuangan** (circle chart Pengeluaran, Pemasukan, dan Arus kas bulan berjalan + tautan `Lihat detail` ke Laporan). Akibatnya di Fase 4 `HomeViewModel` bergantung pada `SubscriptionRepository`, `BalanceLedger`, dan `ReportCalculator` (untuk ringkasan bulanan & total pemasukan), sedangkan `ActivityViewModel` tidak lagi memuat tagihan.
 - **ReportCalculator**: total per kategori, persentase, kategori terbesar, dan selisih dengan periode sebelumnya (minggu Senin–Minggu atau bulan kalender), mengikuti `selectedPeriod: YearMonth` yang dipilih di dropdown Tahun/Bulan pada Aktivitas.
-- **StreakCalculator**: hari berturut-turut sampai hari ini (atau kemarin, jika hari ini belum ada transaksi) yang punya minimal satu transaksi. Badge 3, 7, dan 30 hari tersimpan permanen setelah didapat; pada UI Laporan, streak ditampilkan ringkas (ikon 3D + angka hari) di kanan atas header.
+- **StreakCalculator**: hari berturut-turut yang punya minimal satu transaksi menurut `recorded_at`; angka 1 menyala di hari ke-2, dengan toleransi 1 hari terlewat (lihat §4.1). Badge 3, 7, dan 30 hari tersimpan permanen setelah didapat; pada UI Laporan, streak ditampilkan ringkas (ikon 3D + angka hari) di kanan atas header.
 
 ## 6. UI
 

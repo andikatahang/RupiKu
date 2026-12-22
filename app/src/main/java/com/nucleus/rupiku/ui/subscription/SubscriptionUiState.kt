@@ -1,12 +1,12 @@
 package com.nucleus.rupiku.ui.subscription
 
 import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
-import com.nucleus.rupiku.ui.model.FundSource
 import java.time.LocalDate
 
 enum class SubSheet { DETAILS, SOURCE }

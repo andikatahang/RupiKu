@@ -1,10 +1,10 @@
 package com.nucleus.rupiku.ui.home
 
+import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
 import com.nucleus.rupiku.ui.model.BudgetUi
-import com.nucleus.rupiku.ui.model.FundSource
 import com.nucleus.rupiku.ui.model.ReportUi
 import com.nucleus.rupiku.ui.model.UserUi
 import com.nucleus.rupiku.ui.model.available
