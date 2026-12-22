@@ -6,7 +6,7 @@
 
 **Architecture:** `domain/` dan `ai/` berisi logika murni yang diuji dengan JUnit. `data/repository/` membungkus DAO; setiap perubahan saldo melewati `BalanceLedger` di dalam satu transaksi Room. Gemini dan Firebase Auth berada di belakang interface, sehingga semua task selain 11 dan 12 tidak membutuhkan Firebase.
 
-**Tech Stack:** Room 2.8.5, DataStore 1.3.0, Coroutines, Firebase BoM 35.3.0 (`firebase-auth`, `firebase-ai`, `firebase-appcheck-debug`), Credential Manager 1.3.0, googleid 1.1.1, `org.json` (bawaan Android; artefak JVM hanya untuk unit test).
+**Tech Stack:** Room 2.8.5, DataStore 1.3.0, Coroutines, Firebase BoM 34.19.0 (`firebase-auth`, `firebase-ai`, `firebase-appcheck-debug`), Credential Manager 1.3.0, googleid 1.1.1, `org.json` (bawaan Android; artefak JVM hanya untuk unit test).
 
 **Spec:** [2026-12-15-rupiku-android-design.md](../specs/2026-12-15-rupiku-android-design.md) §4.2, §4.3, §5, §7, §10–12 dan [DECISIONS.md](../../DECISIONS.md) §2–6, §8, §9.
 
@@ -33,6 +33,9 @@
 6. **Sesi login dibaca dari `FirebaseAuth.currentUser` saja.** Firebase sudah menyimpannya di HP; salinan di DataStore (DECISIONS §6) bisa tidak sinkron.
 7. **Jawaban offline juga mengurangi kuota** (spec §7.3 langkah 6). Pertanyaan balik soal harga tidak.
 8. **Model Gemini `gemini-3.8-flash`**, versi Flash stabil terbaru di dokumentasi Firebase per 22 Desember 2026.
+9. **Firebase BoM 34.19.0, bukan 35.3.0.** `firebase-auth` 25 di BoM 35 dibuat dengan metadata Kotlin 2.4 dan tidak bisa dibaca Kotlin 2.2.10 milik proyek.
+10. **Aset dan kantong dibaca dengan satu query `@Transaction` + `@Relation`**, supaya saldo dan kantong tidak pernah tampil tidak sinkron. `AssetWithPockets` dan `BudgetWithUsage` ada di `data/db/entity`.
+11. **Mengedit bajet yang sudah selesai mengaktifkannya lagi** di periode yang memuat hari ini, sama seperti perilaku form di Fase 1. Batas hasil hitungan saat menambah atau mengubah harus lebih dari 0; hanya pergantian periode yang boleh menghasilkan Rp0.
 
 ## File Structure
 
@@ -76,7 +79,7 @@ Perintah test yang dipakai berulang:
 - `data class FundSource(val assetId: Long, val pocketId: Long?)` di `com.nucleus.rupiku.domain`
 - `DueDate.advance(date: LocalDate, period: BillingPeriod, dueDay: Int): LocalDate`
 
-- [ ] **Step 1: Test gagal**
+- [x] **Step 1: Test gagal**
 
 ```kotlin
 class DueDateTest {
@@ -94,7 +97,7 @@ class DueDateTest {
 }
 ```
 
-- [ ] **Step 2: Implementasi**, lalu `BillUi.followingDueDate()` cukup memanggil `DueDate.advance(nextDueDate, period, dueDay)`.
+- [x] **Step 2: Implementasi**, lalu `BillUi.followingDueDate()` cukup memanggil `DueDate.advance(nextDueDate, period, dueDay)`.
 
 ```kotlin
 object DueDate {
@@ -106,9 +109,9 @@ object DueDate {
 }
 ```
 
-- [ ] **Step 3: Pindahkan `FundSource`** beserta KDoc-nya, ubah semua import. File di paket `ui.model` yang memakainya tanpa import perlu ditambah import.
-- [ ] **Step 4: Betulkan dokumen:** spec §4.1 (kategori pemasukan), spec §5 StreakCalculator (memakai `recorded_at`, angka 1 di hari ke-2, toleransi 1 hari), dan komentar `category` di `TransactionEntity`.
-- [ ] **Step 5:** Semua unit test PASS. Commit `refactor: pindahkan FundSource ke domain dan tambah DueDate`.
+- [x] **Step 3: Pindahkan `FundSource`** beserta KDoc-nya, ubah semua import. File di paket `ui.model` yang memakainya tanpa import perlu ditambah import.
+- [x] **Step 4: Betulkan dokumen:** spec §4.1 (kategori pemasukan), spec §5 StreakCalculator (memakai `recorded_at`, angka 1 di hari ke-2, toleransi 1 hari), dan komentar `category` di `TransactionEntity`.
+- [x] **Step 5:** Semua unit test PASS. Commit `refactor: pindahkan FundSource ke domain dan tambah DueDate`.
 
 ### Task 2: BalanceLedger
 
@@ -247,7 +250,10 @@ private fun validate(t: TransactionEntity) {
 **Interfaces — Produces:**
 
 ```kotlin
-data class AssetWithPockets(val asset: AssetEntity, val pockets: List<PocketEntity>) {
+data class AssetWithPockets(
+    @Embedded val asset: AssetEntity,
+    @Relation(parentColumn = "id", entityColumn = "asset_id") val pockets: List<PocketEntity>,
+) {
     val unallocated: Long get() = asset.balance - pockets.sumOf { it.balance }
 }
 /** [id] null untuk kantong baru. */
@@ -264,7 +270,7 @@ interface AssetRepository {
 ```
 
 - [ ] **Step 1: Test gagal:** `addAsset` mengembalikan id dan semua saldo Tak dialokasikan; `savePockets` menambah, mengubah, dan menghapus dalam satu simpan tanpa mengubah saldo aset; total kantong melebihi aset ditolak tanpa perubahan apa pun; kantong yang dihapus mengubah referensi transaksi, bajet, dan langganan menjadi `null`; id kantong milik aset lain ditolak; nama kosong atau saldo minus ditolak.
-- [ ] **Step 2: Implementasi:** `observeAssets` memakai `combine(assetDao.observeAll(), pocketDao.observeAll())`. `savePockets` di dalam `withTransaction`: untuk setiap kantong terhapus panggil `transactionDao.clearPocketReferences`, `budgetDao.clearSourcePocket`, `subscriptionDao.clearPocketReferences`, lalu `pocketDao.delete`; simpan sisanya; akhiri dengan `ledger.requireValid(assetId)`.
+- [ ] **Step 2: Implementasi:** `observeAssets` memakai query baru `AssetDao.observeWithPockets()` (keputusan 10). `savePockets` di dalam `withTransaction`: untuk setiap kantong terhapus panggil `transactionDao.clearPocketReferences`, `budgetDao.clearSourcePocket`, `subscriptionDao.clearPocketReferences`, lalu `pocketDao.delete`; simpan sisanya; akhiri dengan `ledger.requireValid(assetId)`.
 - [ ] **Step 3:** Test PASS. Commit `feat: tambah AssetRepository`.
 
 ### Task 5: BudgetRepository
@@ -504,7 +510,7 @@ object AmountText {
 
 ### Task 9: Simulasi dan asisten offline
 
-**Files:** Create `ai/PurchaseSimulator.kt`, `ai/FinanceAssistant.kt`, `ai/OfflineFinanceAssistant.kt`, test JVM. Modify `libs.versions.toml` dan `app/build.gradle.kts` (`testImplementation` `org.json:json`, karena `org.json` di `android.jar` hanya kerangka saat unit test).
+**Files:** Create `ai/PurchaseSimulator.kt`, `ai/FinanceAssistant.kt`, `ai/OfflineFinanceAssistant.kt`, test JVM. `org.json` untuk unit test sudah ada di `testImplementation`.
 
 **Interfaces — Produces:**
 
@@ -588,9 +594,9 @@ val (advice, isOffline) = try {
 
 **Prasyarat pemilik proyek:** AI Logic aktif dengan Gemini Developer API.
 
-**Files:** Create `ai/GeminiFinanceAssistant.kt`, `ai/GeminiTransactionParser.kt`, `src/debug/…/AppCheck.kt`, `src/release/…/AppCheck.kt`, `test/ai/GeminiMappingTest.kt`. Modify `libs.versions.toml`, kedua `build.gradle.kts`, `RupiKuApplication.kt`.
+**Files:** Create `ai/GeminiFinanceAssistant.kt`, `ai/GeminiTransactionParser.kt`, `src/debug/…/AppCheck.kt`, `src/release/…/AppCheck.kt`, `test/ai/GeminiMappingTest.kt`. Modify `RupiKuApplication.kt`.
 
-- [ ] **Step 1: Dependensi.** Pindahkan plugin google-services 4.6.0 dan BoM 35.3.0 yang sudah ditambahkan pemilik proyek ke version catalog, lalu tambah `firebase-ai` dan `debugImplementation` `firebase-appcheck-debug`.
+- [x] **Step 1: Dependensi** Firebase, Credential Manager, dan `org.json` untuk Task 9, 11, dan 12 sudah ada di version catalog.
 - [ ] **Step 2: App Check.** Konsol Firebase otomatis mewajibkan App Check untuk AI Logic. Varian debug memasang `DebugAppCheckProviderFactory`; token dari logcat didaftarkan pemilik proyek di konsol **untuk setiap HP atau emulator**. Varian release berisi fungsi kosong, sehingga chatbot memakai jawaban offline sampai Play Integrity disiapkan.
 - [ ] **Step 3: Test gagal untuk pemetaan JSON** (`internal fun parseAdvice(json, simulation)`, `internal fun parseDraft(json, today, inputSource)`): JSON sah; field opsional hilang; keputusan tak dikenal memakai `ruleDecision()`; `NOT_ENOUGH` dari aturan tidak bisa ditimpa Gemini; kunci kategori tak dikenal → `null`; tanggal rusak atau di masa depan → `null`; nominal ≤ 0 → `null`; bukan JSON melempar exception agar fallback berjalan.
 - [ ] **Step 4: Implementasi**
@@ -631,9 +637,9 @@ Prompt memuat angka simulasi, aturan "jangan menghitung ulang angka", dan bahasa
 
 ### Task 12: Login Google
 
-**Prasyarat pemilik proyek (belum terpenuhi per 22 Des 2026):** `oauth_client` di `google-services.json` masih kosong. Tambahkan SHA-1 debug, aktifkan Google di Authentication, lalu unduh ulang file. Tanpa itu `R.string.default_web_client_id` tidak terbentuk dan kode tidak bisa di-compile.
+**Prasyarat pemilik proyek (terpenuhi 22 Des 2026):** `google-services.json` memuat client OAuth, sehingga `R.string.default_web_client_id` terbentuk.
 
-**Files:** Create `AuthRepository.kt`, `FirebaseAuthRepository.kt`, `test/data/repository/SignInErrorTest.kt`. Modify `libs.versions.toml`, `app/build.gradle.kts`.
+**Files:** Create `AuthRepository.kt`, `FirebaseAuthRepository.kt`, `test/data/repository/SignInErrorTest.kt`.
 
 **Interfaces — Produces:**
 
