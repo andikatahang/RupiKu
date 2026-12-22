@@ -4,7 +4,10 @@ import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
+import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
+import com.nucleus.rupiku.ui.components.DataLoadStatus
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.BillUi
 import java.time.LocalDate
@@ -32,6 +35,10 @@ data class SubscriptionUiState(
     val assets: List<AssetUi>,
     /** Alur tambah langganan; null berarti layar daftar. */
     val form: SubscriptionForm? = null,
+    val categoryChoices: List<Category> = Category.forType(TransactionType.EXPENSE),
+    val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
+    val saveStatus: SaveMorphStatus = SaveMorphStatus.IDLE,
+    val message: String? = null,
 ) {
     private val endOfMonth: LocalDate get() = today.withDayOfMonth(today.lengthOfMonth())
 
@@ -55,15 +62,22 @@ sealed interface SubscriptionEvent {
     data class SourceSelected(val source: FundSource) : SubscriptionEvent
     data object CloseSheet : SubscriptionEvent
     data object SaveClicked : SubscriptionEvent
+    data object SaveSettled : SubscriptionEvent
+    data object RetryClicked : SubscriptionEvent
 }
 
 fun SubscriptionUiState.reduce(event: SubscriptionEvent): SubscriptionUiState {
     val current = form
     return when (event) {
         SubscriptionEvent.AddClicked -> copy(form = SubscriptionForm(dueDate = today))
-        SubscriptionEvent.Back -> if (current != null) copy(form = null) else this
-        // Fase 1: simpan menutup alur; penyimpanan di Fase 4.
-        SubscriptionEvent.SaveClicked -> if (current?.canSave == true) copy(form = null) else this
+        // Selama menyimpan alur tidak bisa ditinggalkan.
+        SubscriptionEvent.Back -> if (current != null && saveStatus == SaveMorphStatus.IDLE) copy(form = null, message = null) else this
+        // Sukses: lembar sudah turun, jadi alurnya ditutup. Gagal: lembar tetap terbuka.
+        SubscriptionEvent.SaveSettled -> copy(
+            form = if (saveStatus == SaveMorphStatus.SUCCESS) null else current,
+            saveStatus = SaveMorphStatus.IDLE,
+        )
+        SubscriptionEvent.CloseSheet -> copy(form = current?.reduce(event), saveStatus = SaveMorphStatus.IDLE, message = null)
         else -> if (current == null) this else copy(form = current.reduce(event))
     }
 }
@@ -79,5 +93,7 @@ private fun SubscriptionForm.reduce(event: SubscriptionEvent): SubscriptionForm 
     SubscriptionEvent.DetailsDone -> if (canContinue) copy(sheet = SubSheet.SOURCE) else this
     is SubscriptionEvent.SourceSelected -> copy(source = event.source)
     SubscriptionEvent.CloseSheet -> copy(sheet = if (sheet == SubSheet.SOURCE) SubSheet.DETAILS else null)
-    SubscriptionEvent.Back, SubscriptionEvent.AddClicked, SubscriptionEvent.SaveClicked -> this
+    SubscriptionEvent.Back, SubscriptionEvent.AddClicked, SubscriptionEvent.SaveClicked,
+    SubscriptionEvent.SaveSettled, SubscriptionEvent.RetryClicked,
+    -> this
 }
