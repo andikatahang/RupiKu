@@ -1,22 +1,22 @@
 package com.nucleus.rupiku.ui.transaction
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import com.nucleus.rupiku.domain.KeypadExpression
+import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.nav.KEY_INITIAL_TYPE
 import com.nucleus.rupiku.nav.Routes
-import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.transactionIdArg
+import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.components.FabRadialBloomContainer
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.components.detailZoomEnter
 import com.nucleus.rupiku.ui.components.detailZoomPopExit
 import com.nucleus.rupiku.ui.components.fabMorphEnter
 import com.nucleus.rupiku.ui.components.fabMorphPopExit
-import com.nucleus.rupiku.ui.sample.SampleAssetStore
-import com.nucleus.rupiku.ui.sample.SampleBudgetStore
-import com.nucleus.rupiku.ui.sample.SampleCategoryStore
-import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
     composable(
@@ -38,26 +38,23 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         },
     ) { entry ->
         val id = entry.arguments?.getLong("transactionId")?.takeIf { it != Routes.NO_ID }
-        val budgetSources = SampleBudgetStore.active.mapNotNull { b -> b.source?.let { b.category to it } }.toMap()
-        val (state, dispatch) = rememberSampleState(
-            {
-                val base = TransactionFormUiState(
-                    date = SampleData.today,
-                    assets = SampleAssetStore.assets.toList(),
-                    budgetSources = budgetSources,
-                    customCategories = SampleCategoryStore.items.toList(),
-                    categoryOrder = SampleCategoryStore.order.toList(),
-                )
-                SampleData.transactions.firstOrNull { it.id == id }?.let { tx ->
-                    base.copy(
-                        editingId = tx.id, type = tx.type, category = tx.category, amount = KeypadExpression.of(tx.amount),
-                        note = tx.note, date = tx.date, source = tx.source, target = tx.target,
-                        originalType = tx.type, originalAmount = tx.amount, originalSource = tx.source,
-                    )
-                } ?: base
-            },
-            TransactionFormUiState::reduce,
-        )
+        val viewModel = appViewModel { container ->
+            val initialType = entry.savedStateHandle.get<String>(KEY_INITIAL_TYPE)
+            TransactionViewModel(
+                transactionId = id,
+                initialType = TransactionType.entries.firstOrNull { it.name == initialType },
+                transactions = container.transactions,
+                assets = container.assets,
+                budgets = container.budgets,
+                categories = container.categories,
+                today = container.today,
+            )
+        }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val today by viewModel.today.collectAsStateWithLifecycle()
+        // Form yang sudah ditinggalkan tidak boleh ikut menutup layar di bawahnya.
+        val close = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }
+        LaunchedEffect(state.isClosed) { if (state.isClosed) close() }
         ProvideAnimatedVisibilityScope(this) {
             FabRadialBloomContainer(
                 animatedVisibilityScope = this,
@@ -65,21 +62,10 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
             ) { morphMotion ->
                 TransactionFormScreen(
                     state = state,
-                    today = SampleData.today,
+                    today = today,
                     morphMotion = morphMotion,
                     onEvent = { event ->
-                        when {
-                            event == TransactionFormEvent.Back -> navController.popBackStack()
-                            event == TransactionFormEvent.NewCategoryConfirmed -> state.newCategoryIcon
-                                ?.takeIf { state.canCreateCategory }
-                                ?.let { icon -> SampleCategoryStore.add(state.newCategoryName, icon, state.type) }
-                                ?.let { dispatch(TransactionFormEvent.CustomCategoryCreated(it)) }
-                            // Fase 1: simpan dan hapus hanya kembali; penyimpanan di Fase 4.
-                            event == TransactionFormEvent.SaveClicked && state.canSave -> navController.popBackStack()
-                            event == TransactionFormEvent.SaveSmartDraft -> navController.popBackStack()
-                            event == TransactionFormEvent.DeleteConfirmed -> navController.popBackStack()
-                            else -> dispatch(event)
-                        }
+                        if (event == TransactionFormEvent.Back) close() else viewModel.onEvent(event)
                     },
                 )
             }

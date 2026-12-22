@@ -72,6 +72,7 @@ import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.KeypadFunction
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuDatePicker
@@ -106,98 +107,110 @@ fun TransactionFormScreen(
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
     val slideOffsetPx = with(LocalDensity.current) { 18.dp.roundToPx() }
 
-    HeaderSheetLayout(
-        modifier = modifier,
-        headerModifier = Modifier.graphicsLayer {
-            alpha = morphMotion.headerAlpha
-            translationY = morphMotion.headerTranslationY
-        },
-        sheetModifier = Modifier.graphicsLayer {
-            translationY = morphMotion.sheetTranslationY
-        },
-        sharedSheetKey = null,
-        header = { TransactionFormHeader(state, onEvent) },
-    ) {
-        if (state.isEditing) {
-            EditTransactionPageBody(
-                state = state,
-                slideOffsetPx = slideOffsetPx,
-                onEvent = onEvent,
-            )
-        } else {
-            AnimatedContent(
-                targetState = state.type,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = morphMotion.contentAlpha
-                        scaleX = morphMotion.contentScale
-                        scaleY = morphMotion.contentScale
-                        translationY = morphMotion.contentTranslationY
+    Box(modifier) {
+        HeaderSheetLayout(
+            headerModifier = Modifier.graphicsLayer {
+                alpha = morphMotion.headerAlpha
+                translationY = morphMotion.headerTranslationY
+            },
+            sheetModifier = Modifier.graphicsLayer {
+                translationY = morphMotion.sheetTranslationY
+            },
+            sharedSheetKey = null,
+            header = { TransactionFormHeader(state, onEvent) },
+        ) {
+            if (state.isEditing) {
+                EditTransactionPageBody(
+                    state = state,
+                    slideOffsetPx = slideOffsetPx,
+                    onEvent = onEvent,
+                )
+            } else {
+                AnimatedContent(
+                    targetState = state.type,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = morphMotion.contentAlpha
+                            scaleX = morphMotion.contentScale
+                            scaleY = morphMotion.contentScale
+                            translationY = morphMotion.contentTranslationY
+                        },
+                    transitionSpec = {
+                        val forward = targetState.ordinal > initialState.ordinal
+                        val enter = fadeIn(tween(durationMillis = 190, delayMillis = 55, easing = FastOutSlowInEasing)) +
+                            slideInHorizontally(tween(durationMillis = 220, delayMillis = 55, easing = FastOutSlowInEasing)) {
+                                if (forward) slideOffsetPx else -slideOffsetPx
+                            }
+                        val exit = fadeOut(tween(durationMillis = 110))
+                        (enter togetherWith exit).using(SizeTransform(clip = false))
                     },
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val enter = fadeIn(tween(durationMillis = 190, delayMillis = 55, easing = FastOutSlowInEasing)) +
-                        slideInHorizontally(tween(durationMillis = 220, delayMillis = 55, easing = FastOutSlowInEasing)) {
-                            if (forward) slideOffsetPx else -slideOffsetPx
-                        }
-                    val exit = fadeOut(tween(durationMillis = 110))
-                    (enter togetherWith exit).using(SizeTransform(clip = false))
-                },
-                label = "transaction_type_body",
-            ) { type ->
-                val tabPrimaryLabel = when (type) {
-                    TransactionType.TRANSFER -> "Pindahkan"
-                    TransactionType.EXPENSE, TransactionType.INCOME -> null
-                }
-                val tabPrimaryEnabled = state.canSave
-                val tabOnPrimary: () -> Unit = { onEvent(TransactionFormEvent.SaveClicked) }
-
-                Column(Modifier.fillMaxSize()) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(
-                                start = RupiKuTokens.Space.Screen,
-                                end = RupiKuTokens.Space.Screen,
-                                top = RupiKuTokens.Space.Xxl,
-                                bottom = RupiKuTokens.Space.Md,
-                            )
-                            .then(if (tabPrimaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
-                        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-                    ) {
-                        when (type) {
-                            TransactionType.TRANSFER -> TransferKeypadBody(state, dateLabel, onEvent)
-                            TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
-                            TransactionType.INCOME -> IncomeCategoryBody(state, onEvent)
-                        }
-                        if (tabPrimaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                    label = "transaction_type_body",
+                ) { type ->
+                    val tabPrimaryLabel = when (type) {
+                        TransactionType.TRANSFER -> "Pindahkan"
+                        TransactionType.EXPENSE, TransactionType.INCOME -> null
                     }
-                    if (tabPrimaryLabel != null) {
-                        Box(
+                    val tabPrimaryEnabled = state.canSave
+                    val tabOnPrimary: () -> Unit = { onEvent(TransactionFormEvent.SaveClicked) }
+
+                    Column(Modifier.fillMaxSize()) {
+                        Column(
                             Modifier
                                 .fillMaxWidth()
-                                .navigationBarsPadding()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
                                 .padding(
                                     start = RupiKuTokens.Space.Screen,
                                     end = RupiKuTokens.Space.Screen,
-                                    top = RupiKuTokens.Space.Sm,
+                                    top = RupiKuTokens.Space.Xxl,
                                     bottom = RupiKuTokens.Space.Md,
-                                ),
+                                )
+                                .then(if (tabPrimaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
+                            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                         ) {
-                            PrimaryButton(
-                                text = tabPrimaryLabel,
-                                onClick = tabOnPrimary,
-                                enabled = tabPrimaryEnabled,
-                                morphOnClick = true,
-                            )
+                            when (type) {
+                                TransactionType.TRANSFER -> TransferKeypadBody(state, dateLabel, onEvent)
+                                TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
+                                TransactionType.INCOME -> IncomeCategoryBody(state, onEvent)
+                            }
+                            if (tabPrimaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                        }
+                        if (tabPrimaryLabel != null) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(
+                                        start = RupiKuTokens.Space.Screen,
+                                        end = RupiKuTokens.Space.Screen,
+                                        top = RupiKuTokens.Space.Sm,
+                                        bottom = RupiKuTokens.Space.Md,
+                                    ),
+                            ) {
+                                PrimaryButton(
+                                    text = tabPrimaryLabel,
+                                    onClick = tabOnPrimary,
+                                    enabled = tabPrimaryEnabled,
+                                    morphOnClick = true,
+                                    morphStatus = state.saveStatus,
+                                    onMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+                                    onMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+
+        MessageSnackbar(
+            message = state.message.takeIf { state.sheet == null },
+            onShown = { onEvent(TransactionFormEvent.MessageShown) },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (state.isEditing || state.type == TransactionType.TRANSFER) 64.dp else 0.dp),
+        )
     }
 
     TransactionFormSheets(state, dateLabel, onEvent)
@@ -727,6 +740,9 @@ private fun EditTransactionPageBody(
                 onClick = { onEvent(TransactionFormEvent.SaveClicked) },
                 enabled = state.canSave,
                 morphOnClick = true,
+                morphStatus = state.saveStatus,
+                onMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+                onMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
                 modifier = Modifier.weight(1f),
             )
         }

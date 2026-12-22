@@ -2,9 +2,11 @@ package com.nucleus.rupiku.ui.transaction
 
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
@@ -45,6 +47,11 @@ data class TransactionFormUiState(
     val originalType: TransactionType? = null,
     val originalAmount: Long = 0,
     val originalSource: FundSource? = null,
+    val inputSource: InputSource = InputSource.MANUAL,
+    val saveStatus: SaveMorphStatus = SaveMorphStatus.IDLE,
+    val message: String? = null,
+    /** Route menutup form. */
+    val isClosed: Boolean = false,
 ) {
     val isEditing: Boolean get() = editingId != null
 
@@ -62,6 +69,8 @@ data class TransactionFormUiState(
     val isSourceSufficient: Boolean
         get() {
             val src = source ?: return false
+            // Saldo yang sudah terpotong oleh simpan ini tidak boleh memunculkan peringatan saat animasi sukses.
+            if (saveStatus == SaveMorphStatus.LOADING || saveStatus == SaveMorphStatus.SUCCESS) return true
             val sameKind = isEditing && originalType != null &&
                 (originalType == TransactionType.INCOME) == (type == TransactionType.INCOME)
             if (type == TransactionType.INCOME) {
@@ -129,6 +138,9 @@ sealed interface TransactionFormEvent {
     data object DeleteClicked : TransactionFormEvent
     data object DeleteConfirmed : TransactionFormEvent
     data object DeleteDismissed : TransactionFormEvent
+    /** Animasi tombol simpan selesai. */
+    data object SaveSettled : TransactionFormEvent
+    data object MessageShown : TransactionFormEvent
 }
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
@@ -158,7 +170,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     is TransactionFormEvent.NewCategoryNameChanged -> copy(newCategoryName = event.name.take(Category.MAX_CUSTOM_NAME))
     is TransactionFormEvent.NewCategoryIconPicked -> copy(newCategoryIcon = event.icon)
     is TransactionFormEvent.CustomCategoryCreated ->
-        copy(customCategories = customCategories + event.category, newCategoryName = "", newCategoryIcon = null)
+        copy(customCategories = (customCategories + event.category).distinctBy { it.key }, newCategoryName = "", newCategoryIcon = null)
             .reduce(TransactionFormEvent.CategorySelected(event.category))
     is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key))
     is TransactionFormEvent.NoteChanged -> copy(note = event.note)
@@ -209,6 +221,12 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     )
     TransactionFormEvent.DeleteClicked -> copy(confirmDelete = true)
     TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)
+    TransactionFormEvent.MessageShown -> copy(message = null)
+    TransactionFormEvent.SaveSettled -> when (saveStatus) {
+        SaveMorphStatus.SUCCESS -> copy(sheet = null, isClosed = true)
+        SaveMorphStatus.ERROR -> copy(saveStatus = SaveMorphStatus.IDLE)
+        else -> this
+    }
     TransactionFormEvent.Back, TransactionFormEvent.ReceiptClicked,
     TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteConfirmed,
     TransactionFormEvent.NewCategoryConfirmed -> this

@@ -5,6 +5,7 @@ import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.sample.SampleData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -241,5 +242,18 @@ class TransactionFormReducerTest {
         assertEquals(Category.SEWA, s.categoryChoices.first())
         assertEquals(Category.LAINNYA, s.categoryChoices.last())
         assertEquals(Category.GAJI, s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)).categoryChoices.first())
+    }
+
+    @Test fun `created category already delivered by the flow is not listed twice`() {
+        val created = Category.custom(7, "Nongkrong", Category.HIBURAN, TransactionType.EXPENSE)
+        val s = base.copy(customCategories = listOf(created))
+            .reduce(TransactionFormEvent.CustomCategoryCreated(created))
+        assertEquals(listOf(created), s.customCategories)
+    }
+
+    @Test fun `balance drop from a successful save does not flag the source as insufficient`() {
+        val s = base.copy(source = gopay, amount = KeypadExpression.of(200_000))
+        assertFalse(s.isSourceSufficient)
+        assertTrue(s.copy(saveStatus = SaveMorphStatus.SUCCESS).isSourceSufficient)
     }
 }

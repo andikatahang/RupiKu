@@ -66,6 +66,7 @@ import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.SummaryCard
 import com.nucleus.rupiku.ui.model.fundSourceOptions
@@ -97,6 +98,7 @@ internal fun TransactionFormSheets(
                     KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) }
                 },
                 primaryLabel = "Selesai",
+                message = state.message,
                 onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
                 titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
                 amountLeading = if (state.isEditing) {
@@ -191,11 +193,13 @@ internal fun TransactionFormSheets(
     }
 
     if (state.confirmDelete) {
-        val sourceName = state.source?.let(state.assets::labelOf) ?: "kantong terkait"
-        val impactText = when (state.type) {
-            TransactionType.EXPENSE -> "Saldo $sourceName akan dikembalikan ${state.amountValue.toRupiah()} dan pemakaian bajet diperbarui."
-            TransactionType.INCOME -> "Saldo $sourceName akan dikurangi ${state.amountValue.toRupiah()} sesuai pencatatan awal."
-            TransactionType.TRANSFER -> "Perpindahan dana sebesar ${state.amountValue.toRupiah()} akan dibatalkan dan saldo kedua kantong dikembalikan."
+        // Hapus membatalkan transaksi yang tersimpan, bukan isian yang sedang diubah.
+        val sourceName = (state.originalSource ?: state.source)?.let(state.assets::labelOf) ?: "kantong terkait"
+        val amount = (if (state.originalType != null) state.originalAmount else state.amountValue).toRupiah()
+        val impactText = when (state.originalType ?: state.type) {
+            TransactionType.EXPENSE -> "Saldo $sourceName akan dikembalikan $amount dan pemakaian bajet diperbarui."
+            TransactionType.INCOME -> "Saldo $sourceName akan dikurangi $amount sesuai pencatatan awal."
+            TransactionType.TRANSFER -> "Perpindahan dana sebesar $amount akan dibatalkan dan saldo kedua kantong dikembalikan."
         }
         StepBottomSheet(
             title = "Hapus transaksi ini?",
@@ -705,7 +709,7 @@ private fun StepSourceSelectionSheet(
     val hasSufficientOption = state.assets.any { asset ->
         asset.fundSourceOptions().any { it.balance >= state.amountValue }
     }
-    val showTransferFirst = state.type == TransactionType.EXPENSE &&
+    val showTransferFirst = state.type == TransactionType.EXPENSE && state.saveStatus == SaveMorphStatus.IDLE &&
         (!hasSufficientOption || (state.source != null && !state.isSourceSufficient))
 
     StepBottomSheet(
@@ -714,6 +718,10 @@ private fun StepSourceSelectionSheet(
         primaryLabel = if (isIncome) "Simpan pemasukan" else "Simpan pengeluaran",
         primaryEnabled = state.canSave,
         primaryMorphOnClick = true,
+        primaryMorphStatus = state.saveStatus,
+        onPrimaryMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+        onPrimaryMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+        message = state.message,
         onPrimary = { onEvent(TransactionFormEvent.SaveClicked) },
         secondary = if (showTransferFirst) {
             {
