@@ -121,7 +121,7 @@ class TransactionViewModel(
                 throw e
             } catch (e: Exception) {
                 logFailure(e)
-                showMessage(saveErrorMessage(e, _uiState.value.assets, "Transaksi gagal dihapus. Coba lagi."))
+                showMessage(saveErrorMessage(e, _uiState.value.assets, "Transaksi gagal dihapus. Coba lagi.", advice = "Pindah dana ke kantong itu dulu."))
             }
         }
     }

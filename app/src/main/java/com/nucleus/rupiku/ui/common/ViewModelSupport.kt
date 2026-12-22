@@ -67,9 +67,14 @@ internal fun logFailure(e: Throwable) =
     Logger.getLogger("RupiKu").warning("Operasi gagal: ${e.javaClass.simpleName}")
 
 /** Saldo kurang menyebut kantong dan kekurangannya; error lain memakai [fallback]. */
-fun saveErrorMessage(e: Exception, assets: List<AssetUi>, fallback: String): String =
+fun saveErrorMessage(
+    e: Exception,
+    assets: List<AssetUi>,
+    fallback: String,
+    advice: String = "Pilih kantong lain atau pindah dana dulu.",
+): String =
     if (e is InsufficientBalanceException) {
-        "Saldo ${assets.labelOf(e.source)} kurang ${e.shortfall.toRupiah()}. Pilih kantong lain atau pindah dana dulu."
+        "Saldo ${assets.labelOf(e.source)} kurang ${e.shortfall.toRupiah()}. $advice"
     } else {
         fallback
     }

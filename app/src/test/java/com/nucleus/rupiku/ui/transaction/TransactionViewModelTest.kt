@@ -247,7 +247,7 @@ class TransactionViewModelTest {
 
         assertFalse(vm.state.isClosed)
         assertFalse(vm.state.confirmDelete)
-        assertNotNull(vm.state.message)
+        assertTrue(vm.state.message.orEmpty().endsWith("kurang Rp5.000. Pindah dana ke kantong itu dulu."))
     }
 
     @Test
