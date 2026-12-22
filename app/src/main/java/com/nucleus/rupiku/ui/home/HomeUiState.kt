@@ -35,8 +35,7 @@ data class HomeUiState(
     val alerts: List<BudgetUi> get() = budgets.filter { it.status != BudgetStatus.SAFE && !it.finished }
     val unpaidBills: List<BillUi> get() = bills.filter { it.isUnpaid(today) }.sortedBy { it.nextDueDate }
     val unpaidTotal: Long get() = unpaidBills.sumOf { it.amount }
-    /** Saldo kantong tidak boleh minus: bayar hanya jika sumber dana cukup. */
-    /** Selama animasi simpan saldo sudah terpotong, jadi tidak diperiksa lagi. */
+    /** Saldo kantong tidak boleh minus: bayar hanya jika sumber dana cukup. Selama animasi simpan saldo sudah terpotong, jadi tidak diperiksa lagi. */
     val canPay: Boolean get() = paying != null && payingSource != null &&
         (saveStatus != SaveMorphStatus.IDLE || assets.available(payingSource) >= paying.amount)
 }

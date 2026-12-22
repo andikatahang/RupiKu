@@ -86,7 +86,7 @@ class HomeViewModel(
                 state.copy(
                     today = day,
                     assets = assetUi,
-                    budgets = budgetList.map { it.toUi(custom, day) },
+                    budgets = budgetList.filterNot { it.budget.finished }.map { it.toUi(custom, day) },
                     bills = bills.map { it.toUi(custom) },
                     monthlyReport = expenseReport(transactionUi, ReportRange.MONTHLY, month, day),
                     monthlyIncome = incomeReport(transactionUi, assetUi, ReportRange.MONTHLY, month, day),
