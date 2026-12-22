@@ -74,6 +74,7 @@ import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.components.tiltLiftIcon
+import com.nucleus.rupiku.ui.model.ReportRange
 import com.nucleus.rupiku.ui.model.fundSourceOptions
 import com.nucleus.rupiku.domain.sortedByOrder
 import com.nucleus.rupiku.ui.sample.SampleCategoryStore

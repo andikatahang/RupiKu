@@ -16,6 +16,8 @@ data class StreakStatus(
     val recoverableDays: Int,
     /** True jika notifikasi pengingat pukul 19.00 perlu dikirim agar streak tidak padam saat pergantian hari. */
     val needsReminderToday: Boolean,
+    /** Streak terpanjang dari seluruh tanggal, termasuk yang sudah putus. */
+    val bestDays: Int,
 ) {
     val isLit: Boolean get() = activeDays >= 1
 }
@@ -37,11 +39,12 @@ object StreakCalculator {
             .sorted()
 
         if (uniqueDates.isEmpty()) {
-            return StreakStatus(activeDays = 0, inGraceDay = false, recoverableDays = 0, needsReminderToday = false)
+            return StreakStatus(activeDays = 0, inGraceDay = false, recoverableDays = 0, needsReminderToday = false, bestDays = 0)
         }
 
         var lit = false
         var streak = 0
+        var best = 0
         var prevDate = uniqueDates.first()
 
         for (i in 1 until uniqueDates.size) {
@@ -71,6 +74,7 @@ object StreakCalculator {
                     streak = 0
                 }
             }
+            best = maxOf(best, streak)
             prevDate = current
         }
 
@@ -81,24 +85,28 @@ object StreakCalculator {
                 inGraceDay = false,
                 recoverableDays = if (lit) streak else 0,
                 needsReminderToday = false,
+                bestDays = best,
             )
             gapToToday == 1L -> StreakStatus(
                 activeDays = if (lit) streak else 0,
                 inGraceDay = false,
                 recoverableDays = if (lit) streak else 0,
                 needsReminderToday = lit,
+                bestDays = best,
             )
             gapToToday == 2L && lit -> StreakStatus(
                 activeDays = 0,
                 inGraceDay = true,
                 recoverableDays = streak,
                 needsReminderToday = true,
+                bestDays = best,
             )
             else -> StreakStatus(
                 activeDays = 0,
                 inGraceDay = false,
                 recoverableDays = 0,
                 needsReminderToday = false,
+                bestDays = best,
             )
         }
     }

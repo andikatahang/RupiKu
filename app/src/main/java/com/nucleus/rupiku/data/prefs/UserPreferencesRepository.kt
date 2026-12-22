@@ -26,6 +26,8 @@ data class UserPreferences(
     val dailyReminder: Boolean = true,
     /** Urutan `Category.key` dari halaman Kategori; kosong berarti urutan bawaan. */
     val categoryOrder: List<String> = emptyList(),
+    /** Nama `AppThemeMode`; String karena enum itu milik ui/. Null berarti belum dipilih. */
+    val themeMode: String? = null,
 )
 
 class UserPreferencesRepository(
@@ -47,6 +49,7 @@ class UserPreferencesRepository(
             budgetOverAlert = prefs[Keys.BUDGET_OVER_ALERT] ?: true,
             dailyReminder = prefs[Keys.DAILY_REMINDER] ?: true,
             categoryOrder = prefs[Keys.CATEGORY_ORDER]?.split(",") ?: emptyList(),
+            themeMode = prefs[Keys.THEME_MODE],
         )
     }
 
@@ -76,6 +79,12 @@ class UserPreferencesRepository(
             } else {
                 prefs[Keys.CATEGORY_ORDER] = keys.joinToString(",")
             }
+        }
+    }
+
+    suspend fun setThemeMode(name: String) {
+        dataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = name
         }
     }
 
@@ -159,5 +168,6 @@ class UserPreferencesRepository(
         val BUDGET_OVER_ALERT = booleanPreferencesKey("budget_over_alert")
         val DAILY_REMINDER = booleanPreferencesKey("daily_reminder")
         val CATEGORY_ORDER = stringPreferencesKey("category_order")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 }

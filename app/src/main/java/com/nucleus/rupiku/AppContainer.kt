@@ -25,6 +25,12 @@ import com.nucleus.rupiku.data.repository.RoomSubscriptionRepository
 import com.nucleus.rupiku.data.repository.RoomTransactionRepository
 import com.nucleus.rupiku.data.repository.SubscriptionRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
+import com.nucleus.rupiku.ui.common.logFailure
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDate
 
 private val Context.rupikuDataStore: DataStore<Preferences> by preferencesDataStore(name = "rupiku_prefs")
 
@@ -57,5 +63,21 @@ class AppContainer(context: Context) {
 
     val transactionParser: TransactionDraftParser by lazy {
         SmartTransactionParser(GeminiTransactionParser(), OfflineTransactionParser(), userPreferences)
+    }
+
+    private val _today = MutableStateFlow(LocalDate.now())
+    val today: StateFlow<LocalDate> = _today.asStateFlow()
+
+    // shortcut: tanggal baru berganti saat aplikasi dibuka lagi, bukan tepat tengah malam.
+    suspend fun onAppResumed() {
+        val now = LocalDate.now()
+        _today.value = now
+        try {
+            budgets.refreshPeriods(now)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logFailure(e)
+        }
     }
 }

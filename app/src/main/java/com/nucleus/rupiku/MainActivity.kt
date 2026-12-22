@@ -6,11 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
 import com.nucleus.rupiku.nav.RupiKuNavHost
 import com.nucleus.rupiku.ui.sample.SampleThemeStore
 import com.nucleus.rupiku.ui.theme.AppThemeMode
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuThemeState
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,6 +30,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             RupiKuTheme { RupiKuNavHost(debugRoute = debugRoute) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { (application as RupiKuApplication).container.onAppResumed() }
     }
 
     companion object {

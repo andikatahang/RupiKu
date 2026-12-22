@@ -64,4 +64,12 @@ class StreakCalculatorTest {
         assertEquals(1, litAgain.activeDays)
         assertTrue(litAgain.isLit)
     }
+
+    @Test
+    fun `streak terbaik tetap tercatat setelah streak putus`() {
+        val dates = (1..6).map { LocalDate.of(2026, 12, it) } + LocalDate.of(2026, 12, 20)
+        val status = StreakCalculator.calculate(dates, today = LocalDate.of(2026, 12, 20))
+        assertEquals(0, status.activeDays)
+        assertEquals(5, status.bestDays) // hari pertama belum menyala
+    }
 }

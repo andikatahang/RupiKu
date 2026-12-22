@@ -1,5 +1,18 @@
 package com.nucleus.rupiku.nav
 
+import androidx.navigation.NavController
+import com.nucleus.rupiku.domain.TransactionType
+
+/** Kunci `savedStateHandle` untuk isian awal form transaksi. */
+const val KEY_INITIAL_TYPE = "initialType"
+const val KEY_INITIAL_CATEGORY = "initialCategory"
+
+/** Tab awal form dikirim di luar route, karena tabel route di lembar kerja tidak memuatnya. */
+fun NavController.openTransferForm() {
+    navigate(Routes.transactionForm())
+    currentBackStackEntry?.savedStateHandle?.set(KEY_INITIAL_TYPE, TransactionType.TRANSFER.name)
+}
+
 /** Route persis seperti Tabel Route di lembar kerja PAB. */
 object Routes {
     const val NO_ID = -1L

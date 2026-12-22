@@ -139,6 +139,7 @@ data class ChatMessageUi(
     val reasons: String? = null,
     val alternatives: String? = null,
     val timeLabel: String = "",
+    val isOffline: Boolean = false,
 )
 
 data class CategoryUsageUi(val category: Category, val count: Int, val amount: Long)

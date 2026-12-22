@@ -5,6 +5,7 @@ import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.ui.model.AssetUi
+import com.nucleus.rupiku.ui.model.ReportRange
 import com.nucleus.rupiku.ui.model.ReportUi
 import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.TransactionUi
@@ -24,8 +25,6 @@ data class HistoryFilter(
         return typeOk && categoryOk && sourceOk
     }
 }
-
-enum class ReportRange(val label: String) { WEEKLY("Mingguan"), MONTHLY("Bulanan") }
 
 enum class ReportChartKind(val label: String) { EXPENSE("Pengeluaran"), INCOME("Pemasukan") }
 

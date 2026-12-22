@@ -164,4 +164,13 @@ class UserPreferencesRepositoryTest {
         assertTrue(prefs.categoryOrder.isEmpty())
         assertEquals(0, repo.getBudgetAlertLevel(1L, today))
     }
+
+    @Test
+    fun `mode tema tersimpan dan hilang setelah clearAll`() = runTest {
+        val repository = createRepository(TestScope(UnconfinedTestDispatcher(testScheduler)))
+        repository.setThemeMode("DARK")
+        assertEquals("DARK", repository.preferences.first().themeMode)
+        repository.clearAll()
+        assertNull(repository.preferences.first().themeMode)
+    }
 }
