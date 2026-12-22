@@ -1,6 +1,6 @@
 # Fase 3 (Logika, Repository, Firebase & AI) RupiKu — Implementation Plan
 
-> **For agentic workers:** Kerjakan per task secara berurutan setelah pemilik proyek menyetujui rencana ini (superpowers:executing-plans atau superpowers:subagent-driven-development). Langkah memakai checkbox (`- [ ]`) untuk pelacakan.
+> **For agentic workers:** Kerjakan per task secara berurutan setelah pemilik proyek menyetujui rencana ini (superpowers:executing-plans atau superpowers:subagent-driven-development). Langkah memakai checkbox (`- [x]`) untuk pelacakan.
 
 **Goal:** Semua aturan bisnis RupiKu berjalan dan teruji di luar UI: saldo tidak pernah minus, bajet dan tagihan berganti periode dengan benar, laporan terhitung, chatbot dan input pintar punya jalur Gemini sekaligus jalur offline, dan login Google siap dipakai ViewModel di Fase 4.
 
@@ -123,7 +123,7 @@ object DueDate {
 - `class BalanceLedger(db: RupiKuDatabase) { suspend fun applyDeltas(deltas: List<BalanceDelta>); suspend fun requireValid(assetId: Long) }`
 - `class InsufficientBalanceException(val source: FundSource, val shortfall: Long) : Exception()`
 
-- [ ] **Step 1: Test gagal** (Room in-memory; BCA 5.000.000 dengan kantong Utama 500.000, GoPay 300.000 tanpa kantong)
+- [x] **Step 1: Test gagal** (Room in-memory; BCA 5.000.000 dengan kantong Utama 500.000, GoPay 300.000 tanpa kantong)
 
 | Kasus | Harapan |
 | --- | --- |
@@ -134,7 +134,7 @@ object DueDate {
 | Pindah 400.000 GoPay → BCA | exception; BCA **tidak** bertambah (rollback) |
 | `undo()` lalu efek baru dalam satu panggilan | hanya hasil akhir yang diperiksa |
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 ```kotlin
 data class BalanceDelta(val source: FundSource, val amount: Long)
@@ -180,7 +180,7 @@ class BalanceLedger(private val db: RupiKuDatabase) {
 }
 ```
 
-- [ ] **Step 3:** Test PASS. Commit `feat: tambah BalanceLedger dengan rollback saldo minus`.
+- [x] **Step 3:** Test PASS. Commit `feat: tambah BalanceLedger dengan rollback saldo minus`.
 
 ### Task 3: TransactionRepository
 
@@ -203,9 +203,9 @@ interface TransactionRepository {
 class RoomTransactionRepository(db: RupiKuDatabase, ledger: BalanceLedger, clock: Clock = Clock.systemDefaultZone())
 ```
 
-- [ ] **Step 1: DAO baru:** `observeRecordedAt(): Flow<List<Long>>` (`SELECT recorded_at FROM transactions`) dan `observeByAsset(assetId)` (`WHERE asset_id = :assetId OR to_asset_id = :assetId ORDER BY date DESC, id DESC`). `observeByMonth` sudah menerima rentang bebas dan dipakai untuk `observeRange`.
-- [ ] **Step 2: Test gagal:** tambah mengubah saldo dan mengisi `recorded_at` dari `clock`; ubah nominal 200.000 → 50.000 mengembalikan 150.000; ubah kantong memindahkan efeknya; ubah **tidak** mengganti `recorded_at` dan `input_source`; hapus pemasukan yang uangnya sudah dipakai ditolak dan barisnya tetap ada; hapus pindah dana membalik kedua sisi; nominal 0, kategori kosong pada pengeluaran/pemasukan, dan pindah dana ke sumber yang sama melempar `IllegalArgumentException`; `recorded_at` pukul 23.59 dan 00.01 WIB menjadi dua tanggal berbeda.
-- [ ] **Step 3: Implementasi inti**
+- [x] **Step 1: DAO baru:** `observeRecordedAt(): Flow<List<Long>>` (`SELECT recorded_at FROM transactions`) dan `observeByAsset(assetId)` (`WHERE asset_id = :assetId OR to_asset_id = :assetId ORDER BY date DESC, id DESC`). `observeByMonth` sudah menerima rentang bebas dan dipakai untuk `observeRange`.
+- [x] **Step 2: Test gagal:** tambah mengubah saldo dan mengisi `recorded_at` dari `clock`; ubah nominal 200.000 → 50.000 mengembalikan 150.000; ubah kantong memindahkan efeknya; ubah **tidak** mengganti `recorded_at` dan `input_source`; hapus pemasukan yang uangnya sudah dipakai ditolak dan barisnya tetap ada; hapus pindah dana membalik kedua sisi; nominal 0, kategori kosong pada pengeluaran/pemasukan, dan pindah dana ke sumber yang sama melempar `IllegalArgumentException`; `recorded_at` pukul 23.59 dan 00.01 WIB menjadi dua tanggal berbeda.
+- [x] **Step 3: Implementasi inti**
 
 ```kotlin
 override suspend fun add(transaction: TransactionEntity): Long {
@@ -241,7 +241,7 @@ private fun validate(t: TransactionEntity) {
 }
 ```
 
-- [ ] **Step 4:** Test PASS. Commit `feat: tambah TransactionRepository`.
+- [x] **Step 4:** Test PASS. Commit `feat: tambah TransactionRepository`.
 
 ### Task 4: AssetRepository
 
@@ -269,9 +269,9 @@ interface AssetRepository {
 }
 ```
 
-- [ ] **Step 1: Test gagal:** `addAsset` mengembalikan id dan semua saldo Tak dialokasikan; `savePockets` menambah, mengubah, dan menghapus dalam satu simpan tanpa mengubah saldo aset; total kantong melebihi aset ditolak tanpa perubahan apa pun; kantong yang dihapus mengubah referensi transaksi, bajet, dan langganan menjadi `null`; id kantong milik aset lain ditolak; nama kosong atau saldo minus ditolak.
-- [ ] **Step 2: Implementasi:** `observeAssets` memakai query baru `AssetDao.observeWithPockets()` (keputusan 10). `savePockets` di dalam `withTransaction`: untuk setiap kantong terhapus panggil `transactionDao.clearPocketReferences`, `budgetDao.clearSourcePocket`, `subscriptionDao.clearPocketReferences`, lalu `pocketDao.delete`; simpan sisanya; akhiri dengan `ledger.requireValid(assetId)`.
-- [ ] **Step 3:** Test PASS. Commit `feat: tambah AssetRepository`.
+- [x] **Step 1: Test gagal:** `addAsset` mengembalikan id dan semua saldo Tak dialokasikan; `savePockets` menambah, mengubah, dan menghapus dalam satu simpan tanpa mengubah saldo aset; total kantong melebihi aset ditolak tanpa perubahan apa pun; kantong yang dihapus mengubah referensi transaksi, bajet, dan langganan menjadi `null`; id kantong milik aset lain ditolak; nama kosong atau saldo minus ditolak.
+- [x] **Step 2: Implementasi:** `observeAssets` memakai query baru `AssetDao.observeWithPockets()` (keputusan 10). `savePockets` di dalam `withTransaction`: untuk setiap kantong terhapus panggil `transactionDao.clearPocketReferences`, `budgetDao.clearSourcePocket`, `subscriptionDao.clearPocketReferences`, lalu `pocketDao.delete`; simpan sisanya; akhiri dengan `ledger.requireValid(assetId)`.
+- [x] **Step 3:** Test PASS. Commit `feat: tambah AssetRepository`.
 
 ### Task 5: BudgetRepository
 
@@ -299,7 +299,7 @@ interface BudgetRepository {
 }
 ```
 
-- [ ] **Step 1: Query pemakaian** (FR-026; ikut berubah saat transaksi berubah)
+- [x] **Step 1: Query pemakaian** (FR-026; ikut berubah saat transaksi berubah)
 
 ```kotlin
 @Query(
@@ -311,7 +311,7 @@ interface BudgetRepository {
 fun observeWithUsage(): Flow<List<BudgetWithUsage>>
 ```
 
-- [ ] **Step 2: Test gagal**
+- [x] **Step 2: Test gagal**
 
 | Kasus | Harapan |
 | --- | --- |
@@ -325,7 +325,7 @@ fun observeWithUsage(): Flow<List<BudgetWithUsage>>
 | Ubah nama setelah saldo sumber berubah | batas tetap |
 | Value tanpa sumber dana, nama kosong, batas ≤ 0 | `IllegalArgumentException` |
 
-- [ ] **Step 3: Implementasi inti**
+- [x] **Step 3: Implementasi inti**
 
 ```kotlin
 override suspend fun refreshPeriods(today: LocalDate) = db.withTransaction {
@@ -351,7 +351,7 @@ private suspend fun limitOf(b: BudgetEntity): Long = when (b.limitType) {
 
 Saat periode baru dimulai dan saldo sumbernya Rp0, batas menjadi Rp0; bajet tidak dihapus.
 
-- [ ] **Step 4:** Test PASS. Commit `feat: tambah BudgetRepository dan pergantian periode`.
+- [x] **Step 4:** Test PASS. Commit `feat: tambah BudgetRepository dan pergantian periode`.
 
 ### Task 6: SubscriptionRepository
 
@@ -370,8 +370,8 @@ interface SubscriptionRepository {
 }
 ```
 
-- [ ] **Step 1: Test gagal:** bayar mencatat pengeluaran berkategori langganan dengan catatan nama tagihan dan memajukan jatuh tempo; saldo kurang membuat jatuh tempo **dan** transaksi tidak berubah; jatuh tempo 31 Jan → 28 Feb → 31 Mar; tagihan terlewat dua bulan maju satu periode per pembayaran; nama kosong dan total ≤ 0 ditolak.
-- [ ] **Step 2: Implementasi inti**
+- [x] **Step 1: Test gagal:** bayar mencatat pengeluaran berkategori langganan dengan catatan nama tagihan dan memajukan jatuh tempo; saldo kurang membuat jatuh tempo **dan** transaksi tidak berubah; jatuh tempo 31 Jan → 28 Feb → 31 Mar; tagihan terlewat dua bulan maju satu periode per pembayaran; nama kosong dan total ≤ 0 ditolak.
+- [x] **Step 2: Implementasi inti**
 
 ```kotlin
 override suspend fun pay(id: Long, source: FundSource, today: LocalDate): Long = db.withTransaction {
@@ -387,7 +387,7 @@ override suspend fun pay(id: Long, source: FundSource, today: LocalDate): Long =
 }
 ```
 
-- [ ] **Step 3:** Test PASS. Commit `feat: tambah SubscriptionRepository dan pembayaran tagihan`.
+- [x] **Step 3:** Test PASS. Commit `feat: tambah SubscriptionRepository dan pembayaran tagihan`.
 
 ### Task 7: CategoryRepository dan ReportCalculator
 
@@ -419,9 +419,9 @@ object ReportCalculator {
 }
 ```
 
-- [ ] **Step 1: Test gagal:** irisan digabung per kunci dan diurutkan dari terbesar; daftar kosong menghasilkan total 0 tanpa pembagian nol; minggu 14 Des 2026 = 14–20 Des dan sebelumnya 7–13 Des; minggu pada bulan lampau Nov 2026 = 30 Nov–6 Des; bulan sebelum Jan 2027 = Des 2026. Kategori: nama kembar beda huruf besar ditolak, ikon dipulihkan dari `icon_key`, `icon_key` tak dikenal memakai ikon Lainnya, reset urutan mengosongkan daftar.
-- [ ] **Step 2: Implementasi** `summarize`: `groupBy` kunci, `sumOf`, urutkan menurun, `percent = (amount * 100.0 / total).roundToInt()`. Rentang minggu memakai `WeeklyPeriod`, rentang bulan memakai `MonthlyPeriod`.
-- [ ] **Step 3:** Test PASS. Commit `feat: tambah ReportCalculator dan CategoryRepository`.
+- [x] **Step 1: Test gagal:** irisan digabung per kunci dan diurutkan dari terbesar; daftar kosong menghasilkan total 0 tanpa pembagian nol; minggu 14 Des 2026 = 14–20 Des dan sebelumnya 7–13 Des; minggu pada bulan lampau Nov 2026 = 30 Nov–6 Des; bulan sebelum Jan 2027 = Des 2026. Kategori: nama kembar beda huruf besar ditolak, ikon dipulihkan dari `icon_key`, `icon_key` tak dikenal memakai ikon Lainnya, reset urutan mengosongkan daftar.
+- [x] **Step 2: Implementasi** `summarize`: `groupBy` kunci, `sumOf`, urutkan menurun, `percent = (amount * 100.0 / total).roundToInt()`. Rentang minggu memakai `WeeklyPeriod`, rentang bulan memakai `MonthlyPeriod`.
+- [x] **Step 3:** Test PASS. Commit `feat: tambah ReportCalculator dan CategoryRepository`.
 
 ### Task 8: Parser teks offline
 
@@ -453,7 +453,7 @@ interface TransactionDraftParser {
 }
 ```
 
-- [ ] **Step 1: Test gagal untuk `AmountText`**
+- [x] **Step 1: Test gagal untuk `AmountText`**
 
 | Teks | Hasil |
 | --- | --- |
@@ -466,7 +466,7 @@ interface TransactionDraftParser {
 | `sepatu 800000` | 800.000 |
 | `Rp99999999999999999999` | null |
 
-- [ ] **Step 2: Implementasi `AmountText`**
+- [x] **Step 2: Implementasi `AmountText`**
 
 ```kotlin
 object AmountText {
@@ -500,13 +500,13 @@ object AmountText {
 }
 ```
 
-- [ ] **Step 3: Test dan implementasi sisanya.** Kata dicocokkan utuh, bukan potongan ("air" tidak cocok dengan "pairing"). Kata kunci: Makanan (makan, nasi, ayam, bakso, sarapan), Minuman (minum, kopi, teh, jus, boba), Transportasi (ojek, gojek, grab, bensin, parkir, bus, kereta), Belanja (sepatu, baju, tas, celana, keyboard, hp, laptop), Pulsa & Internet (pulsa, kuota, wifi, internet), Kebutuhan Pribadi (sabun, sampo, skincare), Hiburan (film, bioskop, game, konser), Langganan (spotify, netflix, langganan), Listrik (listrik, token), Air (pdam, air), Kesehatan (obat, dokter, vitamin), Pendidikan (buku, kuliah, kursus, ukt), Sewa (kos, kost, sewa), Keluarga (keluarga, orang tua), Hadiah (hadiah, kado); pemasukan: Gaji (gaji, freelance, honor), Investasi (dividen, investasi), Bunga (bunga), Cashback (cashback). Saat dua kategori cocok, kata yang muncul lebih dulu yang dipakai.
+- [x] **Step 3: Test dan implementasi sisanya.** Kata dicocokkan utuh, bukan potongan ("air" tidak cocok dengan "pairing"). Kata kunci: Makanan (makan, nasi, ayam, bakso, sarapan), Minuman (minum, kopi, teh, jus, boba), Transportasi (ojek, gojek, grab, bensin, parkir, bus, kereta), Belanja (sepatu, baju, tas, celana, keyboard, hp, laptop), Pulsa & Internet (pulsa, kuota, wifi, internet), Kebutuhan Pribadi (sabun, sampo, skincare), Hiburan (film, bioskop, game, konser), Langganan (spotify, netflix, langganan), Listrik (listrik, token), Air (pdam, air), Kesehatan (obat, dokter, vitamin), Pendidikan (buku, kuliah, kursus, ukt), Sewa (kos, kost, sewa), Keluarga (keluarga, orang tua), Hadiah (hadiah, kado); pemasukan: Gaji (gaji, freelance, honor), Investasi (dividen, investasi), Bunga (bunga), Cashback (cashback). Saat dua kategori cocok, kata yang muncul lebih dulu yang dipakai.
 
 `OfflineTransactionParser.parseVoice`: jenis INCOME jika ada `gaji|terima|dapat|masuk|cashback|dividen`, TRANSFER jika ada `pindah|top up|topup`, selain itu EXPENSE; tanggal `kemarin` = kemarin, selain itu hari ini; `sourceHint` = teks setelah `pakai|dari|lewat|via`; catatan = transkrip. `"Beli kopi susu 28 ribu pakai GoPay"` → EXPENSE, Minuman, 28.000, hint `GoPay`. `parseReceipt` mengembalikan draft `RECEIPT` dengan nominal `null`, sehingga layar meminta isi manual.
 
 `SourceMatcher.find`: nama aset **dan** kantong > nama aset saja > nama kantong saja jika hanya satu yang cocok; ragu berarti `null`.
 
-- [ ] **Step 4:** Test PASS. Commit `feat: tambah parser nominal, kategori, dan transaksi offline`.
+- [x] **Step 4:** Test PASS. Commit `feat: tambah parser nominal, kategori, dan transaksi offline`.
 
 ### Task 9: Simulasi dan asisten offline
 
@@ -534,7 +534,7 @@ interface FinanceAssistant {
 }
 ```
 
-- [ ] **Step 1: Test gagal**
+- [x] **Step 1: Test gagal**
 
 | Kasus | Keputusan |
 | --- | --- |
@@ -544,8 +544,8 @@ interface FinanceAssistant {
 | Bajet menjadi 80–100% | CAUTION |
 | Tanpa bajet, saldo longgar | SAFE, tanpa kalimat bajet |
 
-- [ ] **Step 2: Implementasi.** Urutan aturan: `balanceAfter < 0` → NOT_ENOUGH, lalu `balanceAfterBills < 0 || percentAfter > 100` → RISKY, lalu `percentAfter >= 80` → CAUTION, selain itu SAFE. Aturan ini berada di `fun PurchaseSimulation.ruleDecision()` agar dipakai juga oleh Task 11. Persen memakai `BudgetCalculator.usedPercent`, jatah memakai `dailyAllowance`, angka di kalimat memakai `toRupiah()`.
-- [ ] **Step 3:** Test PASS. Commit `feat: tambah simulasi pembelian dan asisten offline`.
+- [x] **Step 2: Implementasi.** Urutan aturan: `balanceAfter < 0` → NOT_ENOUGH, lalu `balanceAfterBills < 0 || percentAfter > 100` → RISKY, lalu `percentAfter >= 80` → CAUTION, selain itu SAFE. Aturan ini berada di `fun PurchaseSimulation.ruleDecision()` agar dipakai juga oleh Task 11. Persen memakai `BudgetCalculator.usedPercent`, jatah memakai `dailyAllowance`, angka di kalimat memakai `toRupiah()`.
+- [x] **Step 3:** Test PASS. Commit `feat: tambah simulasi pembelian dan asisten offline`.
 
 ### Task 10: ChatRepository dan input pintar
 
@@ -570,8 +570,8 @@ interface ChatRepository {
 class SmartTransactionParser(gemini: TransactionDraftParser, offline: TransactionDraftParser, prefs: UserPreferencesRepository) : TransactionDraftParser
 ```
 
-- [ ] **Step 1: Test gagal** (asisten palsu): alur normal menyimpan dua pesan dan kuota menjadi 1; pertanyaan ke-21 → `QUOTA_EXHAUSTED` tanpa pesan baru; tanpa harga → pertanyaan balik dan kuota tetap 0; lalu `"800rb"` digabung dengan pertanyaan sebelumnya; asisten melempar error atau lewat 20 detik → jawaban offline dengan `isOffline = true`; pembatalan coroutine tidak menghasilkan jawaban offline; teks yang diterima asisten tidak memuat "BCA" atau "Utama"; JSON bolak-balik utuh. Input pintar: kuota habis tidak memanggil Gemini; Gemini gagal memakai offline; kuota hanya bertambah jika Gemini berhasil.
-- [ ] **Step 2: Implementasi `ask`:** cek kuota → `PurchaseParser` (gabungkan dengan pertanyaan pengguna sebelumnya jika pesan terakhir asisten adalah pertanyaan harga) → tentukan sumber: disebut di pertanyaan > sumber bajet kategori > semua saldo → bangun `PurchaseContext` (tagihan belum dibayar dari sumber itu saja, atau semua jika sumber tidak diketahui) → `withTimeout(20_000)` ke asisten utama dengan teks tersamar → simpan pesan dan naikkan kuota. Baris simulasi boleh memuat nama aset karena hanya disimpan di HP.
+- [x] **Step 1: Test gagal** (asisten palsu): alur normal menyimpan dua pesan dan kuota menjadi 1; pertanyaan ke-21 → `QUOTA_EXHAUSTED` tanpa pesan baru; tanpa harga → pertanyaan balik dan kuota tetap 0; lalu `"800rb"` digabung dengan pertanyaan sebelumnya; asisten melempar error atau lewat 20 detik → jawaban offline dengan `isOffline = true`; pembatalan coroutine tidak menghasilkan jawaban offline; teks yang diterima asisten tidak memuat "BCA" atau "Utama"; JSON bolak-balik utuh. Input pintar: kuota habis tidak memanggil Gemini; Gemini gagal memakai offline; kuota hanya bertambah jika Gemini berhasil.
+- [x] **Step 2: Implementasi `ask`:** cek kuota → `PurchaseParser` (gabungkan dengan pertanyaan pengguna sebelumnya jika pesan terakhir asisten adalah pertanyaan harga) → tentukan sumber: disebut di pertanyaan > sumber bajet kategori > semua saldo → bangun `PurchaseContext` (tagihan belum dibayar dari sumber itu saja, atau semua jika sumber tidak diketahui) → `withTimeout(20_000)` ke asisten utama dengan teks tersamar → simpan pesan dan naikkan kuota. Baris simulasi boleh memuat nama aset karena hanya disimpan di HP.
 
 `TimeoutCancellationException` adalah turunan `CancellationException`, jadi harus ditangkap lebih dulu:
 
@@ -588,7 +588,7 @@ val (advice, isOffline) = try {
 }
 ```
 
-- [ ] **Step 3:** Test PASS. Commit `feat: tambah ChatRepository dan fallback input pintar`.
+- [x] **Step 3:** Test PASS. Commit `feat: tambah ChatRepository dan fallback input pintar`.
 
 ### Task 11: Gemini lewat Firebase AI Logic
 
@@ -597,9 +597,9 @@ val (advice, isOffline) = try {
 **Files:** Create `ai/GeminiFinanceAssistant.kt`, `ai/GeminiTransactionParser.kt`, `src/debug/…/AppCheck.kt`, `src/release/…/AppCheck.kt`, `test/ai/GeminiMappingTest.kt`. Modify `RupiKuApplication.kt`.
 
 - [x] **Step 1: Dependensi** Firebase, Credential Manager, dan `org.json` untuk Task 9, 11, dan 12 sudah ada di version catalog.
-- [ ] **Step 2: App Check.** Konsol Firebase otomatis mewajibkan App Check untuk AI Logic. Varian debug memasang `DebugAppCheckProviderFactory`; token dari logcat didaftarkan pemilik proyek di konsol **untuk setiap HP atau emulator**. Varian release berisi fungsi kosong, sehingga chatbot memakai jawaban offline sampai Play Integrity disiapkan.
-- [ ] **Step 3: Test gagal untuk pemetaan JSON** (`internal fun parseAdvice(json, simulation)`, `internal fun parseDraft(json, today, inputSource)`): JSON sah; field opsional hilang; keputusan tak dikenal memakai `ruleDecision()`; `NOT_ENOUGH` dari aturan tidak bisa ditimpa Gemini; kunci kategori tak dikenal → `null`; tanggal rusak atau di masa depan → `null`; nominal ≤ 0 → `null`; bukan JSON melempar exception agar fallback berjalan.
-- [ ] **Step 4: Implementasi**
+- [x] **Step 2: App Check.** Konsol Firebase otomatis mewajibkan App Check untuk AI Logic. Varian debug memasang `DebugAppCheckProviderFactory`; token dari logcat didaftarkan pemilik proyek di konsol **untuk setiap HP atau emulator**. Varian release berisi fungsi kosong, sehingga chatbot memakai jawaban offline sampai Play Integrity disiapkan.
+- [x] **Step 3: Test gagal untuk pemetaan JSON** (`internal fun parseAdvice(json, simulation)`, `internal fun parseDraft(json, today, inputSource)`): JSON sah; field opsional hilang; keputusan tak dikenal memakai `ruleDecision()`; `NOT_ENOUGH` dari aturan tidak bisa ditimpa Gemini; kunci kategori tak dikenal → `null`; tanggal rusak atau di masa depan → `null`; nominal ≤ 0 → `null`; bukan JSON melempar exception agar fallback berjalan.
+- [x] **Step 4: Implementasi**
 
 ```kotlin
 const val GEMINI_MODEL = "gemini-3.8-flash"
@@ -658,19 +658,22 @@ interface AuthRepository {
 }
 ```
 
-- [ ] **Step 1: Test gagal** untuk `internal fun signInResultFor(error: Exception): SignInResult`: dibatalkan pengguna → `Cancelled`; `FirebaseNetworkException` → pesan sambungkan internet; tidak ada akun Google → pesan tambah akun; selain itu → pesan umum tanpa isi error mentah.
-- [ ] **Step 2: Implementasi:** `GetGoogleIdOption` dengan `setServerClientId(default_web_client_id)` dan `setFilterByAuthorizedAccounts(false)` agar pengguna baru bisa memilih akun, `getCredential`, `GoogleIdTokenCredential.createFrom`, `signInWithCredential(...).await()`. `signOut`: `auth.signOut()` lalu `clearCredentialState`; kegagalan membersihkan kredensial dicatat di log dan tidak membatalkan keluar.
+- [x] **Step 1: Test gagal** untuk `internal fun signInResultFor(error: Exception): SignInResult`: dibatalkan pengguna → `Cancelled`; `FirebaseNetworkException` → pesan sambungkan internet; tidak ada akun Google → pesan tambah akun; selain itu → pesan umum tanpa isi error mentah.
+- [x] **Step 2: Implementasi:** `GetGoogleIdOption` dengan `setServerClientId(default_web_client_id)` dan `setFilterByAuthorizedAccounts(false)` agar pengguna baru bisa memilih akun, `getCredential`, `GoogleIdTokenCredential.createFrom`, `signInWithCredential(...).await()`. `signOut`: `auth.signOut()` lalu `clearCredentialState`; kegagalan membersihkan kredensial dicatat di log dan tidak membatalkan keluar.
 - [ ] **Step 3:** Login, tutup aplikasi, buka lagi (`currentUser` masih ada), dan keluar dicoba di emulator dengan Play Store; akun Google dimasukkan pemilik proyek. Commit `feat: tambah login Google lewat Firebase`.
 
 ### Task 13: AppContainer dan pemeriksaan akhir
 
-- [ ] **Step 1:** Daftarkan ledger, semua repository, asisten, dan parser di `AppContainer` sebagai `by lazy`. Perbarui KDoc-nya.
-- [ ] **Step 2:** Unit test, instrumented test, lint, dan `assembleDebug` lulus. Cakupan `domain`, `ai` (selain Gemini), dan `data` diukur; target 80%.
-- [ ] **Step 3:** `grep -rn 'import com.nucleus.rupiku.ui' app/src/main/java/com/nucleus/rupiku/{domain,data,ai}` tidak menghasilkan apa pun.
-- [ ] **Step 4:** Aplikasi dibuka di emulator; tampilan sama seperti akhir Fase 1.
-- [ ] **Step 5:** Perbarui Status di `AGENTS.md`. Commit `docs: tandai Fase 3 selesai`. Berhenti dan minta pemilik proyek memeriksa sebelum Fase 4.
+- [x] **Step 1:** Daftarkan ledger, semua repository, asisten, dan parser di `AppContainer` sebagai `by lazy`. Perbarui KDoc-nya.
+- [x] **Step 2:** Unit test, instrumented test, lint, dan `assembleDebug` lulus. Cakupan `domain`, `ai` (selain Gemini), dan `data` diukur; target 80%.
+- [x] **Step 3:** `grep -rn 'import com.nucleus.rupiku.ui' app/src/main/java/com/nucleus/rupiku/{domain,data,ai}` tidak menghasilkan apa pun.
+- [x] **Step 4:** Aplikasi dibuka di emulator; tampilan sama seperti akhir Fase 1.
+- [x] **Step 5:** Perbarui Status di `AGENTS.md`. Commit `docs: tandai Fase 3 selesai`. Berhenti dan minta pemilik proyek memeriksa sebelum Fase 4.
 
 ## Catatan untuk Fase 4
 
 - Mode tema (`ThemeModeSelected`) dan streak terbaik (`bestDays`) ada di UI, tetapi belum punya tempat penyimpanan di spec.
 - Tombol "Ubah aset" di Detail aset belum punya alur di desain.
+- `BudgetRepository.refreshPeriods(today)` harus dipanggil saat aplikasi dibuka, sebelum layar bajet dan chatbot membaca bajet.
+- `ChatRepository.ask` dan tombol simpan tidak dikunci; ViewModel harus mencegah ketukan ganda selama proses berjalan.
+- Keputusan Gemini tidak pernah lebih longgar dari `ruleDecision()`.

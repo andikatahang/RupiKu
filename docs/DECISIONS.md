@@ -61,7 +61,7 @@ Menggantikan aturan `paidMonth` sebelumnya.
 | Kuota chat harian (FR-018) | `UserPreferencesRepository` (DataStore) |
 | Kuota input pintar harian (suara/scan struk, FR-038/FR-039) | `UserPreferencesRepository` (DataStore) |
 | Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) — dibaca `MoreViewModel` untuk Glass Streak Strip di `more` |
-| Status sesi login / pernah masuk | `FirebaseAuth.currentUser` + `UserPreferencesRepository` (DataStore) — dibaca saat startup untuk routing `AppIntroScreen` → `home` vs `login` |
+| Status sesi login / pernah masuk | `FirebaseAuth.currentUser` (Firebase menyimpan sesinya sendiri di HP, tanpa salinan di DataStore) — dibaca saat startup untuk routing `AppIntroScreen` → `home` vs `login` |
 | Riwayat chat | Room, tabel `CHAT_MESSAGES` di ERD, lewat repository chat, supaya ikut diekspor (FR-021) |
 
 ## 7. Package

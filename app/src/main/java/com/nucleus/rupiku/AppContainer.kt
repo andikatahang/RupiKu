@@ -4,14 +4,32 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.nucleus.rupiku.ai.GeminiFinanceAssistant
+import com.nucleus.rupiku.ai.GeminiTransactionParser
+import com.nucleus.rupiku.ai.OfflineTransactionParser
+import com.nucleus.rupiku.ai.SmartTransactionParser
+import com.nucleus.rupiku.ai.TransactionDraftParser
+import com.nucleus.rupiku.data.balance.BalanceLedger
 import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
+import com.nucleus.rupiku.data.repository.AssetRepository
+import com.nucleus.rupiku.data.repository.AuthRepository
+import com.nucleus.rupiku.data.repository.BudgetRepository
+import com.nucleus.rupiku.data.repository.CategoryRepository
+import com.nucleus.rupiku.data.repository.ChatRepository
+import com.nucleus.rupiku.data.repository.FirebaseAuthRepository
+import com.nucleus.rupiku.data.repository.RoomAssetRepository
+import com.nucleus.rupiku.data.repository.RoomBudgetRepository
+import com.nucleus.rupiku.data.repository.RoomChatRepository
+import com.nucleus.rupiku.data.repository.RoomSubscriptionRepository
+import com.nucleus.rupiku.data.repository.RoomTransactionRepository
+import com.nucleus.rupiku.data.repository.SubscriptionRepository
+import com.nucleus.rupiku.data.repository.TransactionRepository
 
 private val Context.rupikuDataStore: DataStore<Preferences> by preferencesDataStore(name = "rupiku_prefs")
 
 /**
- * Container DI manual untuk dependensi tingkat aplikasi.
- * Repository Room, BalanceLedger, Auth, dan AI ditambahkan pada Fase 3.
+ * Container DI manual untuk dependensi tingkat aplikasi: database, preferensi, repository, login, dan AI.
  */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -22,5 +40,22 @@ class AppContainer(context: Context) {
 
     val userPreferences: UserPreferencesRepository by lazy {
         UserPreferencesRepository(appContext.rupikuDataStore)
+    }
+
+    private val ledger by lazy { BalanceLedger(database) }
+
+    val assets: AssetRepository by lazy { RoomAssetRepository(database, ledger) }
+    val transactions: TransactionRepository by lazy { RoomTransactionRepository(database, ledger) }
+    val budgets: BudgetRepository by lazy { RoomBudgetRepository(database, assets) }
+    val subscriptions: SubscriptionRepository by lazy { RoomSubscriptionRepository(database, transactions) }
+    val categories: CategoryRepository by lazy { CategoryRepository(database.customCategoryDao(), userPreferences) }
+    val auth: AuthRepository by lazy { FirebaseAuthRepository(appContext) }
+
+    val chat: ChatRepository by lazy {
+        RoomChatRepository(database, assets, budgets, subscriptions, userPreferences, GeminiFinanceAssistant())
+    }
+
+    val transactionParser: TransactionDraftParser by lazy {
+        SmartTransactionParser(GeminiTransactionParser(), OfflineTransactionParser(), userPreferences)
     }
 }
