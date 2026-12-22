@@ -53,6 +53,9 @@ class UserPreferencesRepository(
         )
     }
 
+    /** Semua kunci tersimpan apa adanya, untuk ekspor. */
+    suspend fun snapshot(): Map<String, Any> = dataStore.data.first().asMap().mapKeys { it.key.name }
+
     suspend fun getChatQuotaCount(today: LocalDate): Int {
         val prefs = preferences.first()
         return if (prefs.chatQuotaDate == today) prefs.chatQuotaCount else 0

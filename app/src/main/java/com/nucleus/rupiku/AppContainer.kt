@@ -12,12 +12,15 @@ import com.nucleus.rupiku.ai.TransactionDraftParser
 import com.nucleus.rupiku.data.balance.BalanceLedger
 import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
+import com.nucleus.rupiku.data.receipt.FileReceiptStore
+import com.nucleus.rupiku.data.receipt.ReceiptStore
 import com.nucleus.rupiku.data.repository.AssetRepository
 import com.nucleus.rupiku.data.repository.AuthRepository
 import com.nucleus.rupiku.data.repository.BudgetRepository
 import com.nucleus.rupiku.data.repository.CategoryRepository
 import com.nucleus.rupiku.data.repository.ChatRepository
 import com.nucleus.rupiku.data.repository.FirebaseAuthRepository
+import com.nucleus.rupiku.data.repository.LocalUserDataRepository
 import com.nucleus.rupiku.data.repository.RoomAssetRepository
 import com.nucleus.rupiku.data.repository.RoomBudgetRepository
 import com.nucleus.rupiku.data.repository.RoomChatRepository
@@ -25,6 +28,7 @@ import com.nucleus.rupiku.data.repository.RoomSubscriptionRepository
 import com.nucleus.rupiku.data.repository.RoomTransactionRepository
 import com.nucleus.rupiku.data.repository.SubscriptionRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
+import com.nucleus.rupiku.data.repository.UserDataRepository
 import com.nucleus.rupiku.ui.common.logFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +60,11 @@ class AppContainer(context: Context) {
     val subscriptions: SubscriptionRepository by lazy { RoomSubscriptionRepository(database, transactions) }
     val categories: CategoryRepository by lazy { CategoryRepository(database.customCategoryDao(), userPreferences) }
     val auth: AuthRepository by lazy { FirebaseAuthRepository(appContext) }
+
+    val receipts: ReceiptStore by lazy { FileReceiptStore(appContext) }
+    val userData: UserDataRepository by lazy {
+        LocalUserDataRepository(appContext, database, userPreferences, receipts)
+    }
 
     val chat: ChatRepository by lazy {
         RoomChatRepository(database, assets, budgets, subscriptions, userPreferences, GeminiFinanceAssistant())

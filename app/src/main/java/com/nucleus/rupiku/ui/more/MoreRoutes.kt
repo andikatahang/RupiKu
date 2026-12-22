@@ -1,24 +1,39 @@
 package com.nucleus.rupiku.ui.more
 
-import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.nav.Routes
-import com.nucleus.rupiku.nav.rememberSampleState
+import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
-import com.nucleus.rupiku.ui.sample.SampleData
-import com.nucleus.rupiku.ui.sample.SampleSessionStore
-import com.nucleus.rupiku.ui.sample.SampleThemeStore
-import com.nucleus.rupiku.ui.theme.RupiKuThemeState
+
+/** Dipakai juga oleh route detail streak. */
+@Composable
+fun moreViewModel(): MoreViewModel = appViewModel {
+    MoreViewModel(it.auth, it.userPreferences, it.transactions, it.userData, it.today)
+}
 
 fun NavGraphBuilder.moreDestination(navController: NavController) {
     composable(Routes.MORE) {
-        val context = LocalContext.current
-        val (state, dispatch) = rememberSampleState(
-            { MoreUiState(user = SampleData.user, streak = SampleData.streak, themeMode = RupiKuThemeState.mode) },
-            MoreUiState::reduce,
-        )
+        val viewModel = moreViewModel()
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        // Uri null berarti pengguna batal memilih lokasi.
+        val exportLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json"),
+        ) { uri -> if (uri != null) viewModel.export(uri) }
+        LaunchedEffect(state.isSignedOut) {
+            if (state.isSignedOut) {
+                navController.navigate(Routes.LOGIN) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
         ProvideAnimatedVisibilityScope(this) {
             MoreScreen(state, onEvent = { event ->
                 when (event) {
@@ -26,19 +41,11 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
                     MoreEvent.AssistantClicked -> navController.navigate(Routes.ASSISTANT)
                     MoreEvent.SubscriptionClicked -> navController.navigate(Routes.SUBSCRIPTION)
                     MoreEvent.CategoryClicked -> navController.navigate(Routes.CATEGORY)
-                    // Fase 1: keluar dan hapus data kembali ke login; data sungguhan di Fase 4.
-                    MoreEvent.LogoutConfirmed, MoreEvent.DeleteConfirmed -> {
-                        SampleSessionStore.setLoggedIn(context, false)
-                        navController.navigate(Routes.LOGIN) {
-                            popUpTo(0) { inclusive = true }
-                        }
+                    MoreEvent.ExportClicked, MoreEvent.ExportFirstClicked -> {
+                        viewModel.onEvent(event)
+                        exportLauncher.launch(viewModel.exportFileName())
                     }
-                    is MoreEvent.ThemeModeSelected -> {
-                        SampleThemeStore.setThemeMode(context, event.mode)
-                        RupiKuThemeState.mode = event.mode
-                        dispatch(event)
-                    }
-                    else -> dispatch(event)
+                    else -> viewModel.onEvent(event)
                 }
             })
         }

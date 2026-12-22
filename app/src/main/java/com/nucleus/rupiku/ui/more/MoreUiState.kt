@@ -13,7 +13,13 @@ data class MoreUiState(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val confirmDelete: Boolean = false,
     val confirmLogout: Boolean = false,
+    val message: String? = null,
+    val isSignedOut: Boolean = false,
 )
+
+/** Nama tersimpan yang kosong atau tidak dikenal berarti mengikuti sistem. */
+fun themeModeOf(name: String?): AppThemeMode =
+    AppThemeMode.entries.firstOrNull { it.name == name } ?: AppThemeMode.SYSTEM
 
 sealed interface MoreEvent {
     data object StreakClicked : MoreEvent
@@ -32,17 +38,17 @@ sealed interface MoreEvent {
     data object LogoutClicked : MoreEvent
     data object LogoutConfirmed : MoreEvent
     data object LogoutDismissed : MoreEvent
+    data object MessageShown : MoreEvent
 }
 
 fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
-    is MoreEvent.BudgetNearToggled -> copy(budgetNearAlert = event.on)
-    is MoreEvent.BudgetOverToggled -> copy(budgetOverAlert = event.on)
-    is MoreEvent.ReminderToggled -> copy(dailyReminder = event.on)
-    is MoreEvent.ThemeModeSelected -> copy(themeMode = event.mode)
     MoreEvent.DeleteAllClicked -> copy(confirmDelete = true)
-    MoreEvent.DeleteDismissed, MoreEvent.ExportFirstClicked -> copy(confirmDelete = false)
+    MoreEvent.DeleteDismissed, MoreEvent.DeleteConfirmed, MoreEvent.ExportFirstClicked -> copy(confirmDelete = false)
     MoreEvent.LogoutClicked -> copy(confirmLogout = true)
-    MoreEvent.LogoutDismissed -> copy(confirmLogout = false)
-    MoreEvent.StreakClicked, MoreEvent.AssistantClicked, MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked,
-    MoreEvent.ExportClicked, MoreEvent.DeleteConfirmed, MoreEvent.LogoutConfirmed -> this
+    MoreEvent.LogoutDismissed, MoreEvent.LogoutConfirmed -> copy(confirmLogout = false)
+    MoreEvent.MessageShown -> copy(message = null)
+    // Pengaturan baru berubah setelah tersimpan, lewat aliran preferensi.
+    is MoreEvent.BudgetNearToggled, is MoreEvent.BudgetOverToggled, is MoreEvent.ReminderToggled,
+    is MoreEvent.ThemeModeSelected, MoreEvent.StreakClicked, MoreEvent.AssistantClicked,
+    MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked, MoreEvent.ExportClicked -> this
 }

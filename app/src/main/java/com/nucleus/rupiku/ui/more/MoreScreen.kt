@@ -58,6 +58,7 @@ import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
@@ -193,6 +194,14 @@ fun MoreScreen(
 
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
         }
+    }
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        MessageSnackbar(
+            state.message,
+            { onEvent(MoreEvent.MessageShown) },
+            Modifier.padding(bottom = RupiKuTokens.Size.BottomBarClearance),
+        )
     }
 
     if (state.confirmDelete) {
