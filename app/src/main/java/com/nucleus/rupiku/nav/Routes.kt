@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.nav
 
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import com.nucleus.rupiku.domain.TransactionType
 
@@ -11,6 +12,11 @@ const val KEY_INITIAL_CATEGORY = "initialCategory"
 fun NavController.openTransferForm() {
     navigate(Routes.transactionForm())
     currentBackStackEntry?.savedStateHandle?.set(KEY_INITIAL_TYPE, TransactionType.TRANSFER.name)
+}
+
+/** Tombol Kembali dan penutupan otomatis bisa datang hampir bersamaan; hanya layar teratas yang boleh ditutup. */
+fun NavController.closeScreen(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
 }
 
 /** Route persis seperti Tabel Route di lembar kerja PAB. */

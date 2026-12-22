@@ -11,6 +11,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.nav.KEY_INITIAL_CATEGORY
 import com.nucleus.rupiku.nav.Routes
+import com.nucleus.rupiku.nav.closeScreen
 import com.nucleus.rupiku.nav.budgetIdArg
 import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
@@ -75,11 +76,11 @@ fun NavGraphBuilder.budgetFormDestination(navController: NavController) {
         ProvideAnimatedVisibilityScope(this) {
             BudgetFormScreen(state, onEvent = { event ->
                 if (event == BudgetFormEvent.Back) {
-                    navController.popBackStack()
+                    navController.closeScreen(entry)
                 } else {
                     val saved = event == BudgetFormEvent.SaveSettled && state.saveStatus == SaveMorphStatus.SUCCESS
                     viewModel.onEvent(event)
-                    if (saved) navController.popBackStack()
+                    if (saved) navController.closeScreen(entry)
                 }
             })
         }
@@ -99,12 +100,12 @@ fun NavGraphBuilder.budgetDetailDestination(navController: NavController) {
         }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         LaunchedEffect(state.isMissing) {
-            if (state.isMissing) navController.popBackStack()
+            if (state.isMissing) navController.closeScreen(entry)
         }
         ProvideAnimatedVisibilityScope(this) {
             BudgetDetailScreen(state, onEvent = { event ->
                 when (event) {
-                    BudgetDetailEvent.Back -> navController.popBackStack()
+                    BudgetDetailEvent.Back -> navController.closeScreen(entry)
                     BudgetDetailEvent.EditClicked -> navController.navigate(Routes.budgetForm(budgetId))
                     is BudgetDetailEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
                     else -> viewModel.onEvent(event)
