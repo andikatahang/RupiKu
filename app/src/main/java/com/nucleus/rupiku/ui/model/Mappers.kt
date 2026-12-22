@@ -86,8 +86,8 @@ fun ChatMessageEntity.toUi(zone: ZoneId): ChatMessageUi {
         text = answer.text,
         simulation = answer.simulation.map { SimulationLine(it.label, it.value) },
         decision = answer.advice?.decision?.label,
-        reasons = answer.advice?.reasons?.joinToString(" "),
-        alternatives = answer.advice?.alternatives?.joinToString(" "),
+        reasons = answer.advice?.reasons?.joinToString(" ")?.ifBlank { null },
+        alternatives = answer.advice?.alternatives?.joinToString(" ")?.ifBlank { null },
         timeLabel = timeLabel,
         isOffline = answer.isOffline,
     )

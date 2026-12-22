@@ -127,6 +127,14 @@ class MappersTest {
     }
 
     @Test
+    fun `saran tanpa alternatif tidak menampilkan bagian kosong`() {
+        val answer = ChatAnswer(advice = FinanceAdvice(PurchaseDecision.entries.first(), listOf("Satu."), emptyList()))
+        val ui = ChatMessageEntity(9, ChatMessageEntity.ROLE_ASSISTANT, answer.toJson(), millis).toUi(zone)
+        assertEquals("Satu.", ui.reasons)
+        assertNull(ui.alternatives)
+    }
+
+    @Test
     fun `pesan pengguna tidak diurai sebagai JSON`() {
         val ui = ChatMessageEntity(8, ChatMessageEntity.ROLE_USER, "{beli sepatu", millis).toUi(zone)
         assertEquals(ChatRole.USER, ui.role)
