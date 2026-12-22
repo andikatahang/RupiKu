@@ -88,7 +88,7 @@ fun AssistantScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val itemCount = state.messages.size + if (state.isSending) 1 else 0
+    val itemCount = state.messages.size + if (state.isSending) 2 else 0
     // loadStatus ikut jadi kunci: daftar baru terpasang setelah kerangka muat hilang.
     LaunchedEffect(itemCount, state.loadStatus) {
         if (itemCount > 0) {
@@ -161,7 +161,10 @@ fun AssistantScreen(
                             }
                         }
                     }
-                    if (state.isSending) {
+                    state.pendingQuestion?.let { question ->
+                        item(key = "pending") {
+                            UserMessageBubble(ChatMessageUi(id = -2L, role = ChatRole.USER, text = question))
+                        }
                         item(key = "sending") {
                             AssistantMessageBubble(SendingMessage, onEvent)
                         }

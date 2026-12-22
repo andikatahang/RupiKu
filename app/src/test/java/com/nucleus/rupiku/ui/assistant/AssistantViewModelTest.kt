@@ -68,10 +68,11 @@ class AssistantViewModelTest {
 
         assertEquals("", vm.uiState.value.input)
         assertTrue(vm.uiState.value.isSending)
+        assertEquals(QUESTION, vm.uiState.value.pendingQuestion)
         assertEquals(listOf(QUESTION), calls)
 
         gate.complete(ChatResult.ANSWERED)
-        assertFalse(vm.uiState.value.isSending)
+        assertNull(vm.uiState.value.pendingQuestion)
         assertEquals("", vm.uiState.value.input)
         assertNull(vm.uiState.value.message)
     }
@@ -84,7 +85,7 @@ class AssistantViewModelTest {
 
         assertEquals(QUESTION, vm.uiState.value.input)
         assertEquals(FAILED, vm.uiState.value.message)
-        assertFalse(vm.uiState.value.isSending)
+        assertNull(vm.uiState.value.pendingQuestion)
 
         vm.onEvent(AssistantEvent.MessageShown)
         assertNull(vm.uiState.value.message)
@@ -110,6 +111,7 @@ class AssistantViewModelTest {
 
         assertEquals(QUESTION, vm.uiState.value.input)
         assertNull(vm.uiState.value.message)
+        assertNull(vm.uiState.value.pendingQuestion)
         assertEquals(listOf(QUESTION to today.value), fake.asked)
     }
 

@@ -66,7 +66,7 @@ class AssistantViewModel(
         val state = _uiState.value
         if (!state.canSend) return
         val question = state.input
-        _uiState.update { it.copy(input = "", isSending = true) }
+        _uiState.update { it.copy(input = "", pendingQuestion = question) }
         viewModelScope.launch {
             try {
                 val result = chat.ask(question, today.value)
@@ -84,7 +84,7 @@ class AssistantViewModel(
     private fun finishSend(restore: String?, message: String? = null) {
         _uiState.update {
             it.copy(
-                isSending = false,
+                pendingQuestion = null,
                 input = if (restore != null && it.input.isEmpty()) restore else it.input,
                 message = message,
             )

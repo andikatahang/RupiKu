@@ -9,12 +9,14 @@ data class AssistantUiState(
     val messages: List<ChatMessageUi> = emptyList(),
     val quotaUsed: Int = 0,
     val input: String = "",
-    val isSending: Boolean = false,
+    /** Ditampilkan selama menunggu jawaban; pesan tersimpan baru muncul setelah jawaban ada. */
+    val pendingQuestion: String? = null,
     val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
     val message: String? = null,
 ) {
     /** Banner mengikuti jawaban terakhir, bukan status jaringan saat ini. */
     val isOffline: Boolean get() = messages.lastOrNull { it.role == ChatRole.ASSISTANT }?.isOffline == true
+    val isSending: Boolean get() = pendingQuestion != null
     val quotaExhausted: Boolean get() = quotaUsed >= QUOTA_LIMIT
     val quotaLabel: String get() = "$quotaUsed/$QUOTA_LIMIT"
     val canSend: Boolean get() = input.isNotBlank() && !quotaExhausted && !isSending

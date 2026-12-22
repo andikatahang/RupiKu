@@ -14,7 +14,7 @@ class AssistantReducerTest {
         assertFalse(state.copy(input = "   ").canSend)
         assertTrue(state.copy(input = "Beli jaket 300rb?").canSend)
         assertFalse(state.copy(quotaUsed = 20, input = "x").canSend)
-        assertFalse(state.copy(isSending = true, input = "x").canSend)
+        assertFalse(state.copy(pendingQuestion = "y", input = "x").canSend)
     }
 
     @Test fun `quota label`() {
