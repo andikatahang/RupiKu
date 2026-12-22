@@ -73,12 +73,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.nucleus.rupiku.domain.Category
-import com.nucleus.rupiku.domain.FundSource
-import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
-import java.time.YearMonth
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.MorphDotIndicator
 import com.nucleus.rupiku.ui.components.TransactionRow
@@ -244,11 +241,11 @@ fun LazyListScope.reportTabItems(state: ActivityUiState, onEvent: (ActivityEvent
                 ) { kind ->
                     val data = remember(
                         kind,
-                        state.reportRange,
                         state.report,
+                        state.incomeReport,
+                        state.reportDates,
                         state.transactions,
                         state.assets,
-                        state.today,
                     ) {
                         buildChartData(state, kind)
                     }
@@ -290,167 +287,62 @@ fun LazyListScope.reportTabItems(state: ActivityUiState, onEvent: (ActivityEvent
     }
 }
 
-private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): ReportChartData {
-    val selectedMonth = state.selectedPeriod
-    if (kind == ReportChartKind.EXPENSE) {
-        val report = state.report
-        val expenseTxs = state.transactions.filter {
-            it.type == TransactionType.EXPENSE && YearMonth.from(it.date) == selectedMonth
-        }
-        val slices = report.items.mapIndexed { index, item ->
-            val matched = expenseTxs.filter { it.category == item.category }
-            ReportSlice(
-                key = "exp_${item.category.key}",
-                label = item.category.label,
-                amount = item.amount,
-                percent = item.percent,
-                color = ExpenseSlicePalette[index % ExpenseSlicePalette.size],
-                category = item.category,
-                transactions = matched,
-            )
-        }
-        val groupedDonut = groupReportDonutSlices(slices, "exp_others", ExpenseSlicePalette[4])
-        return ReportChartData(
-            kind = kind,
-            totalLabel = "Total Pengeluaran",
-            total = report.total,
-            previousLabel = report.previousLabel,
-            previousTotal = report.previousTotal,
-            changePercent = report.changePercent,
-            slices = slices,
-            donutSlices = groupedDonut.donutSlices,
-            othersKey = groupedDonut.othersKey,
-            groupedChildKeys = groupedDonut.groupedChildKeys,
+private fun buildChartData(state: ActivityUiState, kind: ReportChartKind): ReportChartData =
+    if (kind == ReportChartKind.EXPENSE) expenseChartData(state) else incomeChartData(state)
+
+private fun expenseChartData(state: ActivityUiState): ReportChartData {
+    val report = state.report
+    val transactions = state.reportTransactions(TransactionType.EXPENSE)
+    val slices = report.items.mapIndexed { index, item ->
+        ReportSlice(
+            key = "exp_${item.category.key}",
+            label = item.category.label,
+            amount = item.amount,
+            percent = item.percent,
+            color = ExpenseSlicePalette[index % ExpenseSlicePalette.size],
+            category = item.category,
+            transactions = transactions.filter { (it.category ?: Category.LAINNYA) == item.category },
         )
     }
-
-    val realIncomes = state.transactions.filter {
-        it.type == TransactionType.INCOME && YearMonth.from(it.date) == selectedMonth
-    }
-    if (realIncomes.isNotEmpty()) {
-        val total = realIncomes.sumOf { it.amount }.coerceAtLeast(1L)
-        val prevMonth = selectedMonth.minusMonths(1)
-        val prevTotal = state.transactions
-            .filter { it.type == TransactionType.INCOME && YearMonth.from(it.date) == prevMonth }
-            .sumOf { it.amount }
-        val prevLabel = if (prevTotal > 0L) IndoDate.monthName(prevMonth.atDay(1)) else null
-        val changePct = if (prevTotal > 0L) ((total - prevTotal).toDouble() / prevTotal.toDouble()) * 100.0 else null
-
-        val grouped = realIncomes.groupBy { it.source.assetId }
-            .entries
-            .sortedByDescending { entry -> entry.value.sumOf { it.amount } }
-        val slices = grouped.mapIndexed { index, (assetId, txs) ->
-            val asset = state.assets.firstOrNull { it.id == assetId }
-            val sum = txs.sumOf { it.amount }
-            val pct = ((sum.toDouble() / total) * 100.0).roundToInt()
-            ReportSlice(
-                key = "inc_$assetId",
-                label = asset?.name ?: "Aset",
-                amount = sum,
-                percent = pct,
-                color = IncomeSlicePalette[index % IncomeSlicePalette.size],
-                assetSource = asset?.source ?: AssetSource.BANK,
-                transactions = txs.sortedByDescending { it.date },
-            )
-        }
-        val groupedDonut = groupReportDonutSlices(slices, "inc_others", IncomeSlicePalette[3])
-        return ReportChartData(
-            kind = kind,
-            totalLabel = "Total Pemasukan",
-            total = realIncomes.sumOf { it.amount },
-            previousLabel = prevLabel,
-            previousTotal = if (prevTotal > 0L) prevTotal else null,
-            changePercent = changePct,
-            slices = slices,
-            donutSlices = groupedDonut.donutSlices,
-            othersKey = groupedDonut.othersKey,
-            groupedChildKeys = groupedDonut.groupedChildKeys,
-        )
-    }
-
-    // Data contoh Pemasukan untuk Fase 1 (agar chart Pemasukan & detail transaksinya dapat diuji interaktif).
-    val isMonthly = state.reportRange == ReportRange.MONTHLY
-    val bcaSource = state.assets.firstOrNull { it.source == AssetSource.BANK }
-        ?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) } ?: FundSource(1L, 11L)
-    val gopaySource = state.assets.firstOrNull { it.source == AssetSource.EWALLET }
-        ?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) } ?: FundSource(2L, 21L)
-    val cashSource = state.assets.firstOrNull { it.source == AssetSource.CASH }
-        ?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) } ?: FundSource(3L, 31L)
-
-    val sampleSlices = if (isMonthly) {
-        listOf(
-            ReportSlice(
-                key = "inc_sample_bca",
-                label = "BCA",
-                amount = 2_500_000L,
-                percent = 77,
-                color = IncomeSlicePalette[0],
-                assetSource = AssetSource.BANK,
-                transactions = listOf(
-                    TransactionUi(901L, TransactionType.INCOME, 2_000_000L, state.today.minusDays(13), null, "Kiriman bulanan orang tua", bcaSource),
-                    TransactionUi(902L, TransactionType.INCOME, 500_000L, state.today.minusDays(8), null, "Honor asisten praktikum", bcaSource),
-                ),
-            ),
-            ReportSlice(
-                key = "inc_sample_gopay",
-                label = "GoPay",
-                amount = 500_000L,
-                percent = 15,
-                color = IncomeSlicePalette[1],
-                assetSource = AssetSource.EWALLET,
-                transactions = listOf(
-                    TransactionUi(903L, TransactionType.INCOME, 350_000L, state.today.minusDays(4), null, "Freelance desain poster", gopaySource),
-                    TransactionUi(904L, TransactionType.INCOME, 150_000L, state.today.minusDays(10), null, "Refund & cashback teman", gopaySource),
-                ),
-            ),
-            ReportSlice(
-                key = "inc_sample_cash",
-                label = "Dompet",
-                amount = 250_000L,
-                percent = 8,
-                color = IncomeSlicePalette[2],
-                assetSource = AssetSource.CASH,
-                transactions = listOf(
-                    TransactionUi(905L, TransactionType.INCOME, 250_000L, state.today.minusDays(11), null, "Uang saku tambahan", cashSource),
-                ),
-            ),
-        )
-    } else {
-        listOf(
-            ReportSlice(
-                key = "inc_sample_gopay_w",
-                label = "GoPay",
-                amount = 350_000L,
-                percent = 70,
-                color = IncomeSlicePalette[1],
-                assetSource = AssetSource.EWALLET,
-                transactions = listOf(
-                    TransactionUi(903L, TransactionType.INCOME, 350_000L, state.today.minusDays(1), null, "Freelance desain poster", gopaySource),
-                ),
-            ),
-            ReportSlice(
-                key = "inc_sample_bca_w",
-                label = "BCA",
-                amount = 150_000L,
-                percent = 30,
-                color = IncomeSlicePalette[0],
-                assetSource = AssetSource.BANK,
-                transactions = listOf(
-                    TransactionUi(906L, TransactionType.INCOME, 150_000L, state.today, null, "Transfer ganti patungan", bcaSource),
-                ),
-            ),
-        )
-    }
-
-    val groupedDonut = groupReportDonutSlices(sampleSlices, "inc_others", IncomeSlicePalette[3])
+    val groupedDonut = groupReportDonutSlices(slices, "exp_others", ExpenseSlicePalette[4])
     return ReportChartData(
-        kind = kind,
+        kind = ReportChartKind.EXPENSE,
+        totalLabel = "Total Pengeluaran",
+        total = report.total,
+        previousLabel = report.previousLabel,
+        previousTotal = report.previousTotal,
+        changePercent = report.changePercent,
+        slices = slices,
+        donutSlices = groupedDonut.donutSlices,
+        othersKey = groupedDonut.othersKey,
+        groupedChildKeys = groupedDonut.groupedChildKeys,
+    )
+}
+
+private fun incomeChartData(state: ActivityUiState): ReportChartData {
+    val report = state.incomeReport
+    val transactions = state.reportTransactions(TransactionType.INCOME)
+    val slices = report.items.mapIndexed { index, item ->
+        ReportSlice(
+            key = "inc_${item.assetId}",
+            label = item.assetName,
+            amount = item.amount,
+            percent = item.percent,
+            color = IncomeSlicePalette[index % IncomeSlicePalette.size],
+            assetSource = item.source,
+            transactions = transactions.filter { it.source.assetId == item.assetId },
+        )
+    }
+    val groupedDonut = groupReportDonutSlices(slices, "inc_others", IncomeSlicePalette[3])
+    val previous = report.previousTotal
+    return ReportChartData(
+        kind = ReportChartKind.INCOME,
         totalLabel = "Total Pemasukan",
-        total = sampleSlices.sumOf { it.amount },
-        previousLabel = if (isMonthly) "November" else "7–13 Des",
-        previousTotal = if (isMonthly) 2_900_000L else 420_000L,
-        changePercent = if (isMonthly) 12.1 else 19.0,
-        slices = sampleSlices,
+        total = report.total,
+        previousLabel = report.previousLabel,
+        previousTotal = previous,
+        changePercent = if (previous == 0L) null else (report.total - previous) * 100.0 / previous,
+        slices = slices,
         donutSlices = groupedDonut.donutSlices,
         othersKey = groupedDonut.othersKey,
         groupedChildKeys = groupedDonut.groupedChildKeys,
@@ -497,11 +389,11 @@ private fun ReportBreakdownContent(
     ) { (targetKind, targetKey) ->
         val data = remember(
             targetKind,
-            state.reportRange,
             state.report,
+            state.incomeReport,
+            state.reportDates,
             state.transactions,
             state.assets,
-            state.today,
         ) {
             buildChartData(state, targetKind)
         }
@@ -512,6 +404,14 @@ private fun ReportBreakdownContent(
                 slice = targetSlice,
                 state = state,
                 onShowAll = { onSelectSlice(null) },
+            )
+        } else if (data.slices.isEmpty()) {
+            Text(
+                "Belum ada ${targetKind.label.lowercase()} di periode ini",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Xxxl),
             )
         } else {
             ReportSliceSummaryList(
@@ -741,18 +641,20 @@ private fun InteractiveReportDonut(
                         maxLines = 1,
                         modifier = Modifier.padding(top = 2.dp),
                     )
-                    Text(
-                        text = if (active != null) {
-                            "${active.percent}% · ${active.transactions.size} transaksi"
-                        } else {
-                            "Ketuk ikon untuk detail"
-                        },
-                        style = RupiKuText.Small12,
-                        color = if (active != null) RupiKuColors.Secondary else RupiKuColors.BlueLight,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
+                    if (data.slices.isNotEmpty()) {
+                        Text(
+                            text = if (active != null) {
+                                "${active.percent}% · ${active.transactions.size} transaksi"
+                            } else {
+                                "Ketuk ikon untuk detail"
+                            },
+                            style = RupiKuText.Small12,
+                            color = if (active != null) RupiKuColors.Secondary else RupiKuColors.BlueLight,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
                 }
             }
 

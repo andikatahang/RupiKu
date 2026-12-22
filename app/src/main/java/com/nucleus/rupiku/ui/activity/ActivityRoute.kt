@@ -3,13 +3,15 @@ package com.nucleus.rupiku.ui.activity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.nav.Routes
-import com.nucleus.rupiku.nav.rememberSampleState
 import com.nucleus.rupiku.nav.tabArg
+import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 import com.nucleus.rupiku.ui.components.SHARED_PANEL_DURATION_MS
 import com.nucleus.rupiku.ui.components.fabMorphUnderlyingExit
@@ -17,7 +19,6 @@ import com.nucleus.rupiku.ui.components.fabMorphUnderlyingPopEnter
 import com.nucleus.rupiku.ui.components.isAddingTransactionRoute
 import com.nucleus.rupiku.ui.components.listZoomInPopEnter
 import com.nucleus.rupiku.ui.components.listZoomOutExit
-import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.activityDestination(navController: NavController) {
     composable(
@@ -41,22 +42,15 @@ fun NavGraphBuilder.activityDestination(navController: NavController) {
         },
     ) { entry ->
         val tab = ActivityTab.fromRoute(entry.arguments?.getString("tab"))
-        val (state, dispatch) = rememberSampleState(
-            {
-                ActivityUiState(
-                    tab = tab, today = SampleData.today, assets = SampleData.assets,
-                    transactions = SampleData.transactions,
-                    monthlyReport = SampleData.reportMonthly, weeklyReport = SampleData.reportWeekly,
-                    streak = SampleData.streak,
-                )
-            },
-            ActivityUiState::reduce,
-        )
+        val viewModel = appViewModel {
+            ActivityViewModel(tab, it.transactions, it.assets, it.categories, it.today)
+        }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         ProvideAnimatedVisibilityScope(this) {
             ActivityScreen(state, onEvent = { event ->
                 when (event) {
                     is ActivityEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
-                    else -> dispatch(event)
+                    else -> viewModel.onEvent(event)
                 }
             })
         }

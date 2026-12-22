@@ -56,11 +56,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
+import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
@@ -76,8 +76,6 @@ import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.components.tiltLiftIcon
 import com.nucleus.rupiku.ui.model.ReportRange
 import com.nucleus.rupiku.ui.model.fundSourceOptions
-import com.nucleus.rupiku.domain.sortedByOrder
-import com.nucleus.rupiku.ui.sample.SampleCategoryStore
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -96,55 +94,57 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
         header = { ActivityHeader(state, onEvent) },
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = RupiKuTokens.Space.Screen,
-                end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Xxl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            if (state.tab == ActivityTab.HISTORY) {
-                item(key = "history_actions") {
-                    HistoryPanelActions(
-                        period = state.selectedPeriod,
-                        availableYears = state.availableYears,
-                        filterActive = state.filter != HistoryFilter(),
-                        onPeriodSelected = { onEvent(ActivityEvent.PeriodSelected(it)) },
-                        onReport = { onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT)) },
-                        onFilter = { onEvent(ActivityEvent.FilterClicked) },
-                    )
-                }
-                historyTabItems(state, onEvent)
-            } else {
-                item(key = "report_top_controls") {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SegmentedControl(
-                            options = ReportRange.entries.map { it.label },
-                            selectedIndex = state.reportRange.ordinal,
-                            onSelect = { onEvent(ActivityEvent.ReportRangeSelected(ReportRange.entries[it])) },
-                            modifier = Modifier.width(184.dp),
-                            height = 40.dp,
-                            outerRadius = RupiKuTokens.Radius.Xl,
-                            innerRadius = 20.dp,
-                            fillWidth = false,
-                        )
-                        MonthYearDropdownChip(
+        DataLoadContainer(state.loadStatus, onRetry = { onEvent(ActivityEvent.RetryClicked) }) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = RupiKuTokens.Space.Screen,
+                    end = RupiKuTokens.Space.Screen,
+                    top = RupiKuTokens.Space.Xxl,
+                ),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+            ) {
+                if (state.tab == ActivityTab.HISTORY) {
+                    item(key = "history_actions") {
+                        HistoryPanelActions(
                             period = state.selectedPeriod,
-                            availableYears = state.availableYears,
+                            availableYears = state.years,
+                            filterActive = state.filter != HistoryFilter(),
                             onPeriodSelected = { onEvent(ActivityEvent.PeriodSelected(it)) },
+                            onReport = { onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT)) },
+                            onFilter = { onEvent(ActivityEvent.FilterClicked) },
                         )
                     }
+                    historyTabItems(state, onEvent)
+                } else {
+                    item(key = "report_top_controls") {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SegmentedControl(
+                                options = ReportRange.entries.map { it.label },
+                                selectedIndex = state.reportRange.ordinal,
+                                onSelect = { onEvent(ActivityEvent.ReportRangeSelected(ReportRange.entries[it])) },
+                                modifier = Modifier.width(184.dp),
+                                height = 40.dp,
+                                outerRadius = RupiKuTokens.Radius.Xl,
+                                innerRadius = 20.dp,
+                                fillWidth = false,
+                            )
+                            MonthYearDropdownChip(
+                                period = state.selectedPeriod,
+                                availableYears = state.years,
+                                onPeriodSelected = { onEvent(ActivityEvent.PeriodSelected(it)) },
+                            )
+                        }
+                    }
+                    reportTabItems(state, onEvent)
                 }
-                reportTabItems(state, onEvent)
-            }
-            item(key = "bottom_clearance") {
-                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+                item(key = "bottom_clearance") {
+                    Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+                }
             }
         }
     }
@@ -354,7 +354,7 @@ private fun FilterHistorySheet(state: ActivityUiState, draft: HistoryFilter, onE
 
         FieldLabel("Kategori")
         CategoryTileGrid(
-            categories = Category.orderable(SampleCategoryStore.items).sortedByOrder(SampleCategoryStore.order),
+            categories = state.categoryChoices,
             onSelect = { onEvent(ActivityEvent.FilterCategoryToggled(it)) },
             isSelected = { it in draft.categories },
         )
@@ -461,9 +461,6 @@ private val sampleState = ActivityUiState(
     today = SampleData.today,
     assets = SampleData.assets,
     transactions = SampleData.transactions,
-    monthlyReport = SampleData.reportMonthly,
-    weeklyReport = SampleData.reportWeekly,
-    streak = SampleData.streak,
 )
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)

@@ -3,12 +3,17 @@ package com.nucleus.rupiku.ui.activity
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.report.DateRange
 import com.nucleus.rupiku.nav.ActivityTab
+import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.model.AssetUi
+import com.nucleus.rupiku.ui.model.IncomeReportUi
 import com.nucleus.rupiku.ui.model.ReportRange
 import com.nucleus.rupiku.ui.model.ReportUi
-import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.TransactionUi
+import com.nucleus.rupiku.ui.model.expenseReport
+import com.nucleus.rupiku.ui.model.incomeReport
+import com.nucleus.rupiku.ui.model.reportDates
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -35,23 +40,32 @@ data class DayGroup(val date: LocalDate, val items: List<TransactionUi>) {
 data class ActivityUiState(
     val tab: ActivityTab,
     val today: LocalDate,
-    val assets: List<AssetUi>,
-    val transactions: List<TransactionUi>,
-    val monthlyReport: ReportUi,
-    val weeklyReport: ReportUi,
-    val streak: StreakUi,
+    val assets: List<AssetUi> = emptyList(),
+    /** Seluruh rentang yang diamati: lebih lebar dari bulan terpilih. */
+    val transactions: List<TransactionUi> = emptyList(),
     val filter: HistoryFilter = HistoryFilter(),
     val filterDraft: HistoryFilter? = null,
     val reportRange: ReportRange = ReportRange.MONTHLY,
     val reportChartKind: ReportChartKind = ReportChartKind.EXPENSE,
     val selectedReportSliceKey: String? = null,
     val selectedPeriod: YearMonth = YearMonth.from(today),
+    val report: ReportUi = expenseReport(transactions, reportRange, selectedPeriod, today),
+    val incomeReport: IncomeReportUi = incomeReport(transactions, assets, reportRange, selectedPeriod, today),
+    val reportDates: DateRange = reportDates(reportRange, selectedPeriod, today),
+    val years: List<Int> = listOf(today.year),
+    val categoryChoices: List<Category> = Category.orderable(emptyList()),
+    val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
 ) {
-    val availableYears: List<Int>
-        get() = ((today.year - 3)..today.year).toList()
-            .plus(transactions.map { it.date.year })
-            .distinct()
-            .sortedDescending()
+    /** Menghitung ulang laporan setelah data, periode, atau rentangnya berganti. */
+    fun withReports(): ActivityUiState = copy(
+        report = expenseReport(transactions, reportRange, selectedPeriod, today),
+        incomeReport = incomeReport(transactions, assets, reportRange, selectedPeriod, today),
+        reportDates = reportDates(reportRange, selectedPeriod, today),
+    )
+
+    /** Transaksi penyusun laporan, pada tanggal yang sama dengan totalnya. */
+    fun reportTransactions(type: TransactionType): List<TransactionUi> =
+        transactions.filter { it.type == type && it.date in reportDates.start..reportDates.end }
 
     val history: List<DayGroup>
         get() = transactions
@@ -59,8 +73,6 @@ data class ActivityUiState(
             .groupBy { it.date }
             .toSortedMap(compareByDescending { it })
             .map { (date, items) -> DayGroup(date, items) }
-
-    val report: ReportUi get() = if (reportRange == ReportRange.MONTHLY) monthlyReport else weeklyReport
 
     /** Segmen cepat di atas riwayat: null = Semua. */
     val quickType: TransactionType? get() = filter.types.singleOrNull()
@@ -81,6 +93,7 @@ sealed interface ActivityEvent {
     data class ReportChartKindSelected(val kind: ReportChartKind) : ActivityEvent
     data class ReportSliceSelected(val sliceKey: String?) : ActivityEvent
     data class PeriodSelected(val period: YearMonth) : ActivityEvent
+    data object RetryClicked : ActivityEvent
 }
 
 private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
@@ -103,5 +116,5 @@ fun ActivityUiState.reduce(event: ActivityEvent): ActivityUiState = when (event)
         selectedReportSliceKey = if (event.sliceKey == null || selectedReportSliceKey == event.sliceKey) null else event.sliceKey,
     )
     is ActivityEvent.PeriodSelected -> copy(selectedPeriod = event.period, selectedReportSliceKey = null)
-    is ActivityEvent.TransactionClicked -> this
+    is ActivityEvent.TransactionClicked, ActivityEvent.RetryClicked -> this
 }
