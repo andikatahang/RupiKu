@@ -26,6 +26,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.FileNotFoundException
 
 @RunWith(AndroidJUnit4::class)
 class UserDataRepositoryTest {
@@ -122,6 +123,16 @@ class UserDataRepositoryTest {
         assertEquals("DARK", preferences.getString("theme_mode"))
         assertEquals(false, preferences.getBoolean("budget_near_alert"))
         assertEquals("3", preferences.getJSONArray("earned_badges").getString(0))
+    }
+
+    /** Menghapus dokumennya juga gagal (bukan URI dokumen); error aslinya yang harus sampai. */
+    @Test
+    fun eksporGagalMelemparErrorAsli() = runBlocking {
+        val uri = Uri.fromFile(File(root, "tidak-ada/ekspor.json"))
+
+        val failure = runCatching { repository.exportTo(uri) }.exceptionOrNull()
+
+        assertTrue(failure is FileNotFoundException)
     }
 
     @Test

@@ -3,11 +3,13 @@ package com.nucleus.rupiku.data.repository
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.room.withTransaction
 import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
 import com.nucleus.rupiku.data.receipt.ReceiptStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -27,6 +29,23 @@ class LocalUserDataRepository(
     private val receipts: ReceiptStore,
 ) : UserDataRepository {
     override suspend fun exportTo(uri: Uri) {
+        try {
+            write(uri)
+        } catch (e: Throwable) {
+            // Dokumennya sudah dibuat pemilih lokasi; file kosong atau terpotong bisa dikira cadangan utuh.
+            // NonCancellable: tetap dihapus saat coroutine dibatalkan.
+            withContext(NonCancellable + Dispatchers.IO) {
+                try {
+                    DocumentsContract.deleteDocument(context.contentResolver, uri)
+                } catch (deleteFailure: Exception) {
+                    e.addSuppressed(deleteFailure)
+                }
+            }
+            throw e
+        }
+    }
+
+    private suspend fun write(uri: Uri) {
         // Satu transaksi agar isi antartabel konsisten.
         val tables = db.withTransaction {
             val names = db.query(
