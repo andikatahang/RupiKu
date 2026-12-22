@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ai
 
+/** Diurutkan dari yang paling longgar; urutannya dibandingkan di parseAdvice. */
 enum class PurchaseDecision(val label: String) {
     SAFE("Aman"), CAUTION("Aman dengan catatan"), RISKY("Bisa, tapi berisiko"), NOT_ENOUGH("Saldo belum cukup")
 }
