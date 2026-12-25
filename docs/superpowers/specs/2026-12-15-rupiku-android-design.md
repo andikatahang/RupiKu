@@ -51,7 +51,7 @@ com.nucleus.rupiku/
 │   └── CurrencyFormat.kt
 ├── ai/FinanceAssistant.kt, GeminiFinanceAssistant.kt, OfflineFinanceAssistant.kt, PurchaseParser.kt, PurchaseSimulator.kt
 │      TransactionDraftParser.kt, GeminiTransactionParser.kt, OfflineTransactionParser.kt
-├── work/BudgetAlertWorker.kt, DailyReminderWorker.kt, Notifications.kt
+├── notification/BudgetAlertWorker.kt, DailyReminderWorker.kt, WorkScheduler.kt, Notifier.kt
 └── ui/
     ├── theme/      RupiKuTheme, RupiKuTokens, Type, Color
     ├── components/ CategoryTileGrid, AmountKeypadSheet, FundSourcePicker, StepBottomSheet, RupiKuBackground, …
@@ -225,7 +225,7 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 
 ## 8. Notifikasi dan pekerjaan latar
 
-- Izin `POST_NOTIFICATIONS` diminta saat pengguna menyalakan notifikasi pertama kali (Android 13+).
+- Izin `POST_NOTIFICATIONS` diminta sekali saat Beranda pertama kali dibuka, dan lagi saat pengguna menyalakan toggle notifikasi yang masih ditolak HP (Android 13+). Lihat DECISIONS §12.
 - `BudgetAlertWorker`: `OneTimeWorkRequest` setelah pengeluaran tersimpan, berisi kunci kategori. Worker menghitung pemakaian untuk **setiap bajet aktif** pada kategori tersebut, membandingkannya dengan level terakhir yang sudah dikirim di DataStore (berkunci `budget.id + start_date`), lalu mengirim notifikasi 80% atau 100% menyebut `budget.name` hanya sekali per periode (FR-032).
 - `DailyReminderWorker`: `PeriodicWorkRequest` 24 jam dengan jeda awal sampai pukul **19.00** (menjelang pergantian tanggal); mengirim pengingat jaga streak jika `StreakCalculator` menandakan `needsReminderToday == true` (streak sedang menyala atau di hari toleransi 1 hari, dan hari itu belum ada transaksi dengan `recorded_at` hari ini) (FR-033, FR-036).
 - Kedua worker hanya mengirim jika toggle-nya di Lainnya aktif (FR-020).

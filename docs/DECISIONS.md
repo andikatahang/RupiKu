@@ -136,3 +136,13 @@ Diputuskan 22 Des 2026; menggantikan aturan chat yang hanya menjawab rencana pem
 - **Menanyakan aset tanpa izin** dijawab di dalam chat dengan tombol **Atur izin aset**, bukan pop-up (25 Des 2026).
 - **Nama disamarkan.** Nama aset, kantong, dan kategori kustom dikirim sebagai kode (`ASET1`), lalu diganti kembali menjadi nama asli di HP.
 - **Rencana pembelian** ("pengen beli sepatu 800rb") tetap memakai simulasi RupiKu. Jika harganya belum disebut, chatbot menanyakannya tanpa mengurangi kuota.
+
+## 12. Notifikasi dan badge
+
+Diputuskan 25 Des 2026 bersama rencana Fase 5.
+
+- **Izin notifikasi** (Android 13+) diminta sekali saat Beranda pertama kali dibuka. Selama HP menolak notifikasi, ketiga toggle di Lainnya tampil mati tanpa mengubah pilihan yang tersimpan. Menyalakan toggle meminta izin lagi; jika tetap ditolak, muncul pesan "Nyalakan notifikasi RupiKu di Pengaturan HP dulu."
+- **Peringatan bajet** diperiksa setiap kali pengeluaran tersimpan, termasuk saat membayar tagihan. Tiap level (80% dan di atas 100%) dikirim sekali per bajet per periode.
+- **Pengingat streak pukul 19.00**, bukan 20.00 seperti di papan desain. Jadwalnya disetel ulang setiap kali aplikasi dibuka dan setelah pengingat dijalankan, supaya tetap tepat setelah jam atau zona waktu berubah.
+- **Badge streak** 3, 7, dan 30 hari tampil satu baris di Detail streak dan tetap dimiliki walau streak putus. Tidak ada notifikasi badge.
+- **Mengetuk notifikasi** membuka aplikasi seperti biasa, tidak ke layar tertentu.
