@@ -23,10 +23,8 @@ class AssistantReducerTest {
         assertTrue(state.copy(quotaUsed = 20).quotaExhausted)
     }
 
-    @Test fun `offline follows the last assistant message`() {
-        assertFalse(state.isOffline)
-        val offline = state.copy(messages = SampleData.chat.map { it.copy(isOffline = true) })
-        assertTrue(offline.isOffline)
-        assertFalse(offline.copy(messages = offline.messages + SampleData.chat).isOffline)
+    @Test fun `offline mematikan tombol kirim`() {
+        assertTrue(state.copy(input = "Hi?").canSend)
+        assertFalse(state.copy(input = "Hi?", isOnline = false).canSend)
     }
 }

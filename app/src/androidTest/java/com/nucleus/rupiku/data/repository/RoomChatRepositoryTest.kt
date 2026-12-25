@@ -5,8 +5,10 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.nucleus.rupiku.ai.ChatTurn
 import com.nucleus.rupiku.ai.FinanceAdvice
 import com.nucleus.rupiku.ai.FinanceAssistant
+import com.nucleus.rupiku.ai.FinanceSummary
 import com.nucleus.rupiku.ai.PurchaseDecision
 import com.nucleus.rupiku.ai.PurchaseSimulation
 import com.nucleus.rupiku.data.balance.BalanceLedger
@@ -43,6 +45,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
@@ -87,6 +90,7 @@ class RoomChatRepositoryTest {
         gopay = db.assetDao().insert(
             AssetEntity(name = "GoPay", provider = "GoPay", source = AssetEntity.SOURCE_EWALLET, balance = 100_000L),
         )
+        prefs.setChatAssets(setOf(bca, gopay), changedAt = 0)
         bill(10_000L, FundSource(bca, utama))
         bill(20_000L, FundSource(bca, null))
         bill(5_000L, FundSource(gopay, null))
@@ -176,9 +180,10 @@ class RoomChatRepositoryTest {
     @Test
     fun noBillsMeansNoBillRow() = runTest {
         db.clearAllTables()
-        db.assetDao().insert(
+        val dompet = db.assetDao().insert(
             AssetEntity(name = "Dompet", provider = "Tunai", source = AssetEntity.SOURCE_CASH, balance = 50_000L),
         )
+        prefs.setChatAssets(setOf(dompet), changedAt = 0)
 
         repo.ask("Beli sepatu 100rb", TODAY)
 
@@ -191,13 +196,12 @@ class RoomChatRepositoryTest {
         val reply = lastAnswer()
         assertTrue(reply.text.isNotBlank())
         assertNull(reply.advice)
-        assertEquals(ChatResult.NEEDS_PRICE, repo.ask("yang warna hitam", TODAY))
         assertEquals(0, quota())
         assertNull(assistant.question)
 
         assertEquals(ChatResult.ANSWERED, repo.ask("800rb", TODAY))
 
-        assertEquals("Mau beli sepatu pakai sumber dana sumber dana yang warna hitam 800rb", assistant.question)
+        assertEquals("Mau beli sepatu pakai sumber dana sumber dana 800rb", assistant.question)
         assertEquals("800rb", db.chatMessageDao().getAll().takeLast(2).first().text)
         assertSource("BCA · Utama", "Rp1.000.000 → Rp200.000", "Rp10.000")
         assertEquals(1, quota())
@@ -219,7 +223,7 @@ class RoomChatRepositoryTest {
 
         repo.ask("50rb", TODAY)
 
-        assertEquals("50rb", assistant.question)
+        assertEquals("50rb", assistant.freeQuestion)
     }
 
     @Test
@@ -243,24 +247,93 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun assistantFailureUsesOfflineAnswer() = runTest {
+    fun assistantFailureStoresNothing() = runTest {
         assistant.behavior = { error("jaringan") }
 
-        assertEquals(ChatResult.ANSWERED, repo.ask("Beli sepatu 100rb", TODAY))
+        assertTrue(runCatching { repo.ask("Beli sepatu 100rb", TODAY) }.isFailure)
+        assertTrue(runCatching { repo.ask("Hi?", TODAY) }.isFailure)
 
-        assertTrue(lastAnswer().isOffline)
-        assertTrue(lastAnswer().advice!!.reasons.isNotEmpty())
+        assertTrue(db.chatMessageDao().getAll().isEmpty())
+        assertEquals(0, quota())
+    }
+
+    @Test
+    fun timeoutIsOrdinaryFailure() = runTest {
+        assistant.behavior = { delay(20_001) }
+
+        val error = runCatching { repo.ask("Hi?", TODAY) }.exceptionOrNull()
+
+        assertTrue("$error", error is IOException)
+        assertTrue(db.chatMessageDao().getAll().isEmpty())
+        assertEquals(0, quota())
+    }
+
+    @Test
+    fun freeQuestionIsMaskedAndAnswerShowsRealNames() = runTest {
+        assertEquals(ChatResult.ANSWERED, repo.ask("Saldo BCA Utama berapa?", TODAY))
+
+        assertEquals("Saldo ASET1 ASET1KANTONG1 berapa?", assistant.freeQuestion)
+        assertEquals(listOf("ASET1", "ASET2"), assistant.summary!!.assets.map { it.name })
+        assertEquals("Isi BCA aman.", lastAnswer().text)
+        assertNull(lastAnswer().advice)
+        assertEquals(1, quota())
+
+        repo.ask("Hi?", TODAY)
+        assertEquals(
+            listOf(ChatTurn(true, "Saldo ASET1 ASET1KANTONG1 berapa?"), ChatTurn(false, "Isi ASET1 aman.")),
+            assistant.history,
+        )
+    }
+
+    @Test
+    fun priceQuestionDoesNotTrapOtherQuestions() = runTest {
+        assertEquals(ChatResult.NEEDS_PRICE, repo.ask("aku pengen beli sepatu", TODAY))
+
+        assertEquals(ChatResult.ANSWERED, repo.ask("kamu siapa", TODAY))
+
+        assertEquals("kamu siapa", assistant.freeQuestion)
+    }
+
+    @Test
+    fun closedAssetIsNeverSent() = runTest {
+        repo.ask("Saldo BCA berapa?", TODAY)
+        prefs.setChatAssets(setOf(gopay), changedAt = 1234L)
+
+        repo.ask("Saldo BCA berapa?", TODAY)
+
+        assertEquals("Saldo aset tanpa izin berapa?", assistant.freeQuestion)
+        assertTrue(lastAnswer().needsAccess)
+        assertEquals(listOf(100_000L), assistant.summary!!.assets.map { it.balance })
+        assertEquals(1, assistant.summary!!.closedAssets)
+        assertEquals(listOf(5_000L), assistant.summary!!.unpaidBills.map { it.amount })
+        assertTrue(assistant.history.isEmpty())
+    }
+
+    @Test
+    fun purchaseUsesOnlyAllowedAssets() = runTest {
+        prefs.setChatAssets(setOf(gopay), changedAt = 0)
+
+        repo.ask("Beli sepatu 10rb", TODAY)
+        assertSource("Aset yang diizinkan", "Rp100.000 → Rp90.000", "Rp5.000")
+
+        assertFalse(lastAnswer().needsAccess)
+
+        assertEquals(ChatResult.NEEDS_ACCESS, repo.ask("Beli sepatu 10rb pakai BCA", TODAY))
+        assertTrue(lastAnswer().needsAccess)
+        prefs.setChatAssets(emptySet(), changedAt = 0)
+        assertEquals(ChatResult.NEEDS_ACCESS, repo.ask("Beli sepatu 10rb", TODAY))
         assertEquals(1, quota())
     }
 
     @Test
-    fun assistantSlowerThanTwentySecondsUsesOfflineAnswer() = runTest {
-        assistant.behavior = { delay(20_001) }
+    fun budgetFromClosedAssetIsNotCounted() = runTest {
+        budget("Gaya", limit = 430_000L, used = 265_500L)
+        prefs.setChatAssets(setOf(bca), changedAt = 0)
 
         repo.ask("Beli sepatu 100rb", TODAY)
 
-        assertTrue(lastAnswer().isOffline)
-        assertEquals(1, quota())
+        assertTrue(assistant.simulation!!.budgets.isEmpty())
+        assertEquals(SimulationRow("1 bajet memakai aset tanpa izin", "tidak dihitung"), lastAnswer().simulation.last())
     }
 
     @Test
@@ -368,6 +441,18 @@ class RoomChatRepositoryTest {
             this.simulation = simulation
             behavior()
             return ADVICE
+        }
+
+        var freeQuestion: String? = null
+        var summary: FinanceSummary? = null
+        var history: List<ChatTurn> = emptyList()
+
+        override suspend fun answer(question: String, summary: FinanceSummary, history: List<ChatTurn>): String {
+            freeQuestion = question
+            this.summary = summary
+            this.history = history
+            behavior()
+            return "Isi ASET1 aman."
         }
 
         companion object {

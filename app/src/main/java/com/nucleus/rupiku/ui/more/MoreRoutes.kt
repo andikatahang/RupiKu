@@ -15,7 +15,7 @@ import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 /** Dipakai juga oleh route detail streak. */
 @Composable
 fun moreViewModel(): MoreViewModel = appViewModel {
-    MoreViewModel(it.auth, it.userPreferences, it.transactions, it.userData, it.today)
+    MoreViewModel(it.auth, it.userPreferences, it.transactions, it.userData, it.today, it.assets)
 }
 
 fun NavGraphBuilder.moreDestination(navController: NavController) {

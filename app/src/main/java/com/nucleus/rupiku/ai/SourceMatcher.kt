@@ -6,6 +6,7 @@ data class NamedSource(val source: FundSource, val assetName: String, val pocket
 
 object SourceMatcher {
     private const val PLACEHOLDER = "sumber dana"
+    private val EMAIL = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
 
     /** Null jika tidak ada yang cocok atau cocoknya lebih dari satu. */
     fun find(text: String, sources: List<NamedSource>): NamedSource? {
@@ -17,27 +18,25 @@ object SourceMatcher {
     }
 
     /** Mengganti nama aset dan kantong dengan "sumber dana" sebelum teks dikirim ke Gemini. */
-    fun redact(text: String, sources: List<NamedSource>): String {
+    fun redact(text: String, sources: List<NamedSource>): String =
+        replaceNames(text, sources.flatMap { listOf(it.assetName, it.pocketName) }.map { it.orEmpty() to PLACEHOLDER })
+
+    /** Pasangan nama dan penggantinya; nama terpanjang menang, lalu yang lebih dulu di [names]. Email ikut disamarkan. */
+    internal fun replaceNames(rawText: String, names: List<Pair<String, String>>): String {
+        val text = rawText.replace(EMAIL, "email")
         // Semua posisi dikumpulkan dari teks asli dulu (FR-034): nama yang bertumpuk tidak menyisakan potongan,
-        // dan "sumber dana" hasil penggantian tidak kena lagi oleh aset bernama "DANA".
-        val ranges = sources.flatMap { listOf(it.assetName, it.pocketName) }
-            .mapNotNull(::nameRegex)
-            .flatMap { regex -> regex.findAll(text).map { it.groups[1]!!.range } }
-            .sortedBy { it.first }
+        // dan hasil penggantian tidak kena lagi oleh aset bernama "DANA".
+        val matches = names
+            .flatMap { (name, replacement) ->
+                nameRegex(name)?.findAll(text)?.map { it.groups[1]!!.range to replacement }?.toList().orEmpty()
+            }
+            .sortedWith(compareBy<Pair<IntRange, String>> { it.first.first }.thenByDescending { it.first.last })
         val result = StringBuilder()
         var end = 0
-        var start = -1
-        for (range in ranges) {
-            if (start >= 0 && range.first < end) {
-                end = maxOf(end, range.last + 1)
-                continue
-            }
-            if (start >= 0) result.append(PLACEHOLDER)
-            result.append(text, end, range.first)
-            start = range.first
-            end = range.last + 1
+        for ((range, replacement) in matches) {
+            if (range.first >= end) result.append(text, end, range.first).append(replacement)
+            end = maxOf(end, range.last + 1)
         }
-        if (start >= 0) result.append(PLACEHOLDER)
         return result.append(text.substring(end)).toString()
     }
 

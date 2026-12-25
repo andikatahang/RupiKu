@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nucleus.rupiku.ui.assistant.AssetAccessSheet
+import com.nucleus.rupiku.ui.assistant.accessLabel
 import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
@@ -107,6 +110,14 @@ fun MoreScreen(
                     leading = { IconCircle(Icons.Rounded.Forum) },
                     trailing = { Chevron() },
                     onClick = { onEvent(MoreEvent.AssistantClicked) },
+                )
+                RowDivider()
+                ListRow(
+                    title = "Izin aset Tanya RupiKu",
+                    subtitle = accessLabel(state.assets, state.allowedAssets),
+                    leading = { IconCircle(Icons.Rounded.PrivacyTip) },
+                    trailing = { Chevron() },
+                    onClick = { onEvent(MoreEvent.AccessClicked) },
                 )
                 RowDivider()
                 ListRow(
@@ -201,6 +212,16 @@ fun MoreScreen(
             state.message,
             { onEvent(MoreEvent.MessageShown) },
             Modifier.padding(bottom = RupiKuTokens.Size.BottomBarClearance),
+        )
+    }
+
+    state.accessDraft?.let { draft ->
+        AssetAccessSheet(
+            assets = state.assets,
+            selected = draft,
+            onChange = { onEvent(MoreEvent.AccessChanged(it)) },
+            onSave = { onEvent(MoreEvent.AccessSaved) },
+            onClose = { onEvent(MoreEvent.AccessClosed) },
         )
     }
 

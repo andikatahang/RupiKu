@@ -13,7 +13,7 @@ import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 
 fun NavGraphBuilder.assistantDestination(navController: NavController) {
     composable(Routes.ASSISTANT) { entry ->
-        val viewModel = appViewModel { AssistantViewModel(it.chat, it.userPreferences, it.today) }
+        val viewModel = appViewModel { AssistantViewModel(it.chat, it.userPreferences, it.today, it.assets, it.online) }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         ProvideAnimatedVisibilityScope(this) {
             AssistantScreen(state, onEvent = { event ->

@@ -63,6 +63,7 @@ Menggantikan aturan `paidMonth` sebelumnya.
 | Kuota input pintar harian (suara/scan struk, FR-038/FR-039) | `UserPreferencesRepository` (DataStore) |
 | Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) — dibaca `MoreViewModel` untuk Glass Streak Strip di `more` |
 | Status sesi login / pernah masuk | `FirebaseAuth.currentUser` (Firebase menyimpan sesinya sendiri di HP, tanpa salinan di DataStore) — dibaca saat startup untuk routing `AppIntroScreen` → `home` vs `login` |
+| Aset yang boleh dibaca Tanya RupiKu (FR-034, §11) | `UserPreferencesRepository` (DataStore), kunci `chat_asset_ids` |
 | Riwayat chat | Room, tabel `CHAT_MESSAGES` di ERD, lewat repository chat, supaya ikut diekspor (FR-021) |
 | Backup (FR-024, setelah V1) | Belum dinyalakan. Nanti database dicadangkan ke Firebase per akun Google pengguna, bukan ke Google Drive; backup otomatis Android dimatikan (diputuskan 22 Des 2026) |
 
@@ -123,3 +124,15 @@ Alur tambah transaksi, pemasukan, aset, bajet, dan langganan memakai komponen ya
 | `StepBottomSheet`: pop-up modal dari bawah seragam (maks 80% layar, transisi solid Ease-In 360ms masuk / Ease-Out 320ms keluar tanpa fade, header tombol X merah cancel & footer aksi sticky) | **Seluruh** pop-up aplikasi: pilih kategori bajet, filter riwayat, bayar tagihan, pilih tanggal (`RupiKuDatePicker`), mode suara/kamera transaksi, konfirmasi Keluar (`LogoutConfirmSheet`), Hapus semua data, Hapus bajet, info legal, serta langkah 2 dan 3 di atas |
 | `PrimaryButton(morphOnClick = true, morphStatus)` (`SaveMorphStatus`): tombol Full Pill dengan animasi morph lingkaran loading → ceklis hijau (`#1B6B40`, terkunci saat tutup) atau lingkaran merah (`#B3261E`) + ikon `×` + getar horizontal lalu morph kembali ke tombol awal bila gagal | Semua tombol aksi simpan akhir (`Simpan pengeluaran/pemasukan`, `Pindahkan`, `Simpan perubahan`, `Simpan bajet`, `Simpan aset`, `Simpan` kantong, `Simpan langganan`, `Bayar`). **Implikasi Fase 4:** hubungkan `SaveMorphStatus` (`IDLE`/`LOADING`/`SUCCESS`/`ERROR`) ke ViewModel agar menunggu operasi tulis Room selesai, mencegah double-submit, dan menampilkan `×` merah + pesan error bila gagal |
 | `DataLoadContainer` & `SkeletonErrorMorph` (`DataLoadStatus`): 3 baris Skeleton Shimmer yang bertransisi **morph kontinu** menjadi kartu status gagal (baris atas/bawah menyatu ke tengah, lingkaran abu meluncur jadi ikon `!` merah bergetar + tombol `Coba lagi`) dan morph balik saat retry | Semua layar daftar data saat dihubungkan ke `StateFlow` Room/Repository & operasi async di Fase 4 (`Beranda`, `Aktivitas`, `Budget`, `Langganan`, `Detail Aset`, `Detail Bajet`) |
+
+## 11. Tanya RupiKu
+
+Diputuskan 22 Des 2026; menggantikan aturan chat yang hanya menjawab rencana pembelian.
+
+- **Chat AI bebas dengan topik terbatas.** Gemini menjawab pertanyaan apa pun seputar keuangan pengguna dan aplikasi RupiKu. Topik lain ditolak dengan ramah.
+- **Online saja.** Tanpa internet, tombol kirim mati dan muncul pemberitahuan. Tidak ada jawaban cadangan offline; jika Gemini gagal, muncul pop-up singkat **Pesan gagal terkirim** dengan tombol **Coba lagi**, pertanyaan kembali ke kolom ketik, dan kuota tidak berkurang (25 Des 2026).
+- **Izin per aset.** Pengguna memilih aset yang boleh dibaca lewat pop-up yang muncul saat pertama membuka Tanya RupiKu, dan bisa mengubahnya lewat ikon perisai di header atau baris **Izin aset Tanya RupiKu** di Lainnya. Pop-up menampilkan jumlah saldo yang dibagikan, toggle **Izinkan semua aset**, dan toggle per aset dengan ikon jenisnya; aset tertutup bertanda "tidak dibaca" (25 Des 2026). Awalnya tidak ada yang terpilih, dan aset baru tertutup sampai dipilih.
+- **Aset tanpa izin** tidak ikut dikirim maupun dihitung: saldo, kantong, transaksi, dan tagihannya. Bajet yang bersumber dari aset itu, atau yang pemakaiannya memuat belanja dari aset itu, tidak ditampilkan angkanya. Setelah izin diubah, percakapan lama tidak ikut dikirim lagi.
+- **Menanyakan aset tanpa izin** dijawab di dalam chat dengan tombol **Atur izin aset**, bukan pop-up (25 Des 2026).
+- **Nama disamarkan.** Nama aset, kantong, dan kategori kustom dikirim sebagai kode (`ASET1`), lalu diganti kembali menjadi nama asli di HP.
+- **Rencana pembelian** ("pengen beli sepatu 800rb") tetap memakai simulasi RupiKu. Jika harganya belum disebut, chatbot menanyakannya tanpa mengurangi kuota.

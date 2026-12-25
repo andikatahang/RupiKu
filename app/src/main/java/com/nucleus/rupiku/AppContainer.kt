@@ -11,6 +11,7 @@ import com.nucleus.rupiku.ai.SmartTransactionParser
 import com.nucleus.rupiku.ai.TransactionDraftParser
 import com.nucleus.rupiku.data.balance.BalanceLedger
 import com.nucleus.rupiku.data.db.RupiKuDatabase
+import com.nucleus.rupiku.data.network.observeOnline
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
 import com.nucleus.rupiku.data.receipt.FileReceiptStore
 import com.nucleus.rupiku.data.receipt.ReceiptStore
@@ -34,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,6 +68,8 @@ class AppContainer(context: Context) {
     val subscriptions: SubscriptionRepository by lazy { RoomSubscriptionRepository(database, transactions) }
     val categories: CategoryRepository by lazy { CategoryRepository(database.customCategoryDao(), userPreferences) }
     val auth: AuthRepository by lazy { FirebaseAuthRepository(appContext) }
+
+    val online: Flow<Boolean> by lazy { observeOnline(appContext) }
 
     val receipts: ReceiptStore by lazy { FileReceiptStore(appContext) }
     val userData: UserDataRepository by lazy {

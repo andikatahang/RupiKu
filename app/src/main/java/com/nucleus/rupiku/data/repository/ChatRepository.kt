@@ -13,12 +13,15 @@ const val CHAT_QUOTA_LIMIT = 20
 
 data class SimulationRow(val label: String, val value: String)
 
-/** Isi pesan asisten; [text] tanpa [advice] berarti pertanyaan balik soal harga. */
+/** Isi pesan asisten: [advice] dan [simulation] untuk rencana pembelian, [text] untuk jawaban lain. */
 data class ChatAnswer(
     val text: String = "",
     val simulation: List<SimulationRow> = emptyList(),
     val advice: FinanceAdvice? = null,
+    /** Hanya ada di pesan lama; sejak PRD v2.16 semua jawaban dibuat online. */
     val isOffline: Boolean = false,
+    /** Pertanyaannya memakai aset tanpa izin; chat menampilkan tombol untuk mengaturnya. */
+    val needsAccess: Boolean = false,
 ) {
     fun toJson(): String = JSONObject()
         .put("text", text)
@@ -34,6 +37,7 @@ data class ChatAnswer(
             },
         )
         .put("isOffline", isOffline)
+        .put("needsAccess", needsAccess)
         .toString()
 
     companion object {
@@ -54,6 +58,8 @@ data class ChatAnswer(
                     )
                 },
                 isOffline = root.getBoolean("isOffline"),
+                // Pesan lama belum punya kunci ini.
+                needsAccess = root.optBoolean("needsAccess"),
             )
         }
 
@@ -61,10 +67,11 @@ data class ChatAnswer(
     }
 }
 
-enum class ChatResult { ANSWERED, NEEDS_PRICE, QUOTA_EXHAUSTED }
+enum class ChatResult { ANSWERED, NEEDS_PRICE, NEEDS_ACCESS, QUOTA_EXHAUSTED }
 
 interface ChatRepository {
     fun observeMessages(): Flow<List<ChatMessageEntity>>
 
+    /** Melempar exception jika AI tidak bisa dihubungi; pertanyaan tidak disimpan dan kuota tidak berkurang. */
     suspend fun ask(question: String, today: LocalDate): ChatResult
 }

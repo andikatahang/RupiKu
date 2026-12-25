@@ -22,6 +22,7 @@ import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.domain.budget.LimitType
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -181,5 +182,12 @@ class MappersTest {
             ),
             states(streak),
         )
+    }
+
+    @Test fun `pesan minta izin aset terbaca dan pesan lama tetap bisa dibuka`() {
+        fun map(json: String) = ChatMessageEntity(1, ChatMessageEntity.ROLE_ASSISTANT, json, 0).toUi(zone)
+
+        assertTrue(map(ChatAnswer(text = "Izinkan dulu", needsAccess = true).toJson()).needsAccess)
+        assertFalse(map("""{"text":"Halo","simulation":[],"isOffline":false}""").needsAccess)
     }
 }

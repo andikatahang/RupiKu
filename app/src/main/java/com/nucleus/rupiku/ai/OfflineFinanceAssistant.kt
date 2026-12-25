@@ -9,6 +9,10 @@ class OfflineFinanceAssistant : FinanceAssistant {
         return FinanceAdvice(decision, reasons(simulation), alternatives(decision, simulation))
     }
 
+    /** Pertanyaan bebas hanya bisa dijawab online. */
+    override suspend fun answer(question: String, summary: FinanceSummary, history: List<ChatTurn>): String =
+        "Tanya RupiKu butuh internet untuk menjawab."
+
     private fun reasons(simulation: PurchaseSimulation): List<String> = with(simulation) {
         listOfNotNull(
             if (balanceAfter < 0) {

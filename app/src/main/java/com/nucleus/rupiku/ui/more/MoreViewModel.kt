@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
+import com.nucleus.rupiku.data.repository.AssetRepository
 import com.nucleus.rupiku.data.repository.AuthRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
 import com.nucleus.rupiku.data.repository.UserDataRepository
@@ -29,6 +30,7 @@ class MoreViewModel(
     private val transactions: TransactionRepository,
     private val userData: UserDataRepository,
     private val today: StateFlow<LocalDate>,
+    private val assets: AssetRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MoreUiState(user = auth.currentUser.toUi()))
     val uiState: StateFlow<MoreUiState> = _uiState.asStateFlow()
@@ -37,7 +39,9 @@ class MoreViewModel(
     private var action: Job? = null
 
     init {
-        val data = combine(prefs.preferences, transactions.observeRecordedDates(), today) { saved, recorded, day ->
+        val data = combine(
+            prefs.preferences, transactions.observeRecordedDates(), today, assets.observeAssets(),
+        ) { saved, recorded, day, assetRows ->
             val apply: (MoreUiState) -> MoreUiState = {
                 it.copy(
                     streak = streakUi(recorded, saved.earnedBadges, day),
@@ -45,6 +49,8 @@ class MoreViewModel(
                     budgetOverAlert = saved.budgetOverAlert,
                     dailyReminder = saved.dailyReminder,
                     themeMode = themeModeOf(saved.themeMode),
+                    assets = assetRows.map { row -> row.toUi() },
+                    allowedAssets = saved.chatAssetIds,
                 )
             }
             apply
@@ -53,12 +59,14 @@ class MoreViewModel(
     }
 
     fun onEvent(event: MoreEvent) {
+        val accessDraft = _uiState.value.accessDraft
         _uiState.update { it.reduce(event) }
         when (event) {
             is MoreEvent.BudgetNearToggled -> save { prefs.setBudgetNearAlert(event.on) }
             is MoreEvent.BudgetOverToggled -> save { prefs.setBudgetOverAlert(event.on) }
             is MoreEvent.ReminderToggled -> save { prefs.setDailyReminder(event.on) }
             is MoreEvent.ThemeModeSelected -> save { prefs.setThemeMode(event.mode.name) }
+            MoreEvent.AccessSaved -> if (accessDraft != null) save { prefs.setChatAssets(accessDraft) }
             MoreEvent.DeleteConfirmed -> deleteAll()
             MoreEvent.LogoutConfirmed -> exclusive { signOut("Belum berhasil keluar. Coba lagi.") }
             else -> Unit

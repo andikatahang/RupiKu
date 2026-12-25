@@ -10,6 +10,8 @@ import com.nucleus.rupiku.data.repository.AuthRepository
 import com.nucleus.rupiku.data.repository.AuthUser
 import com.nucleus.rupiku.data.repository.UserDataRepository
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.ui.assistant.accessLabel
+import com.nucleus.rupiku.ui.testing.FakeAssetRepository
 import com.nucleus.rupiku.ui.testing.FakeAuthRepository
 import com.nucleus.rupiku.ui.testing.FakeTransactionRepository
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
@@ -35,6 +37,7 @@ class MoreViewModelTest {
     private val today = MutableStateFlow(LocalDate.of(2026, 12, 22))
     private val auth = FakeAuthRepository().apply { user.value = AuthUser("Budi", "budi@example.com") }
     private val transactions = FakeTransactionRepository()
+    private val assets = FakeAssetRepository()
 
     private val store = object : DataStore<Preferences> {
         override val data = MutableStateFlow(emptyPreferences())
@@ -61,7 +64,7 @@ class MoreViewModelTest {
         }
     }
 
-    private fun viewModel(repo: AuthRepository = auth) = MoreViewModel(repo, prefs, transactions, userData, today)
+    private fun viewModel(repo: AuthRepository = auth) = MoreViewModel(repo, prefs, transactions, userData, today, assets)
 
     private fun MoreViewModel.state() = uiState.value
 
@@ -90,6 +93,40 @@ class MoreViewModelTest {
         assertFalse(reread.budgetOverAlert)
         assertFalse(reread.dailyReminder)
         assertEquals(AppThemeMode.DARK, reread.themeMode)
+    }
+
+    @Test
+    fun `izin aset Tanya RupiKu bisa diubah dari Lainnya`() {
+        val bca = runBlocking { assets.addAsset("BCA", "BCA", "BANK", 100) }
+        val gopay = runBlocking { assets.addAsset("GoPay", "GoPay", "EWALLET", 50) }
+        val vm = viewModel()
+        assertEquals("Belum diatur", accessLabel(vm.state().assets, vm.state().allowedAssets))
+
+        vm.onEvent(MoreEvent.AccessClicked)
+        vm.onEvent(MoreEvent.AccessChanged(setOf(bca, gopay)))
+        vm.onEvent(MoreEvent.AccessClosed)
+        assertNull(vm.state().accessDraft)
+        assertNull(runBlocking { prefs.preferences.first() }.chatAssetIds)
+
+        vm.onEvent(MoreEvent.AccessClicked)
+        vm.onEvent(MoreEvent.AccessChanged(setOf(bca)))
+        vm.onEvent(MoreEvent.AccessSaved)
+
+        assertNull(vm.state().accessDraft)
+        assertEquals(setOf(bca), runBlocking { prefs.preferences.first() }.chatAssetIds)
+        assertEquals("1 dari 2 aset diizinkan", accessLabel(vm.state().assets, vm.state().allowedAssets))
+    }
+
+    @Test
+    fun `gagal menyimpan izin aset menampilkan pesan dan izin lama tetap`() {
+        val vm = viewModel()
+        store.failure = IOException()
+
+        vm.onEvent(MoreEvent.AccessClicked)
+        vm.onEvent(MoreEvent.AccessSaved)
+
+        assertNull(vm.state().allowedAssets)
+        assertEquals("Pengaturan belum tersimpan. Coba lagi.", vm.state().message)
     }
 
     @Test

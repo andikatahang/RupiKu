@@ -90,6 +90,7 @@ fun ChatMessageEntity.toUi(zone: ZoneId): ChatMessageUi {
         alternatives = answer.advice?.alternatives?.joinToString(" ")?.ifBlank { null },
         timeLabel = timeLabel,
         isOffline = answer.isOffline,
+        needsAccess = answer.needsAccess,
     )
 }
 

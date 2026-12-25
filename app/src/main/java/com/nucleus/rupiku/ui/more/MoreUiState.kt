@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.more
 
+import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.UserUi
 import com.nucleus.rupiku.ui.theme.AppThemeMode
@@ -11,6 +12,11 @@ data class MoreUiState(
     val budgetOverAlert: Boolean = true,
     val dailyReminder: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val assets: List<AssetUi> = emptyList(),
+    /** Null berarti pengguna belum pernah memilih aset yang boleh dibaca Tanya RupiKu. */
+    val allowedAssets: Set<Long>? = null,
+    /** Pilihan sementara selama pop-up izin terbuka. */
+    val accessDraft: Set<Long>? = null,
     val confirmDelete: Boolean = false,
     val confirmLogout: Boolean = false,
     val message: String? = null,
@@ -23,6 +29,10 @@ fun themeModeOf(name: String?): AppThemeMode =
 sealed interface MoreEvent {
     data object StreakClicked : MoreEvent
     data object AssistantClicked : MoreEvent
+    data object AccessClicked : MoreEvent
+    data class AccessChanged(val assetIds: Set<Long>) : MoreEvent
+    data object AccessSaved : MoreEvent
+    data object AccessClosed : MoreEvent
     data object SubscriptionClicked : MoreEvent
     data object CategoryClicked : MoreEvent
     data class BudgetNearToggled(val on: Boolean) : MoreEvent
@@ -45,6 +55,9 @@ fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
     MoreEvent.DeleteDismissed, MoreEvent.DeleteConfirmed, MoreEvent.ExportFirstClicked -> copy(confirmDelete = false)
     MoreEvent.LogoutClicked -> copy(confirmLogout = true)
     MoreEvent.LogoutDismissed, MoreEvent.LogoutConfirmed -> copy(confirmLogout = false)
+    MoreEvent.AccessClicked -> copy(accessDraft = allowedAssets.orEmpty())
+    is MoreEvent.AccessChanged -> copy(accessDraft = event.assetIds)
+    MoreEvent.AccessClosed, MoreEvent.AccessSaved -> copy(accessDraft = null)
     MoreEvent.MessageShown -> copy(message = null)
     // Pengaturan baru berubah setelah tersimpan, lewat aliran preferensi.
     is MoreEvent.BudgetNearToggled, is MoreEvent.BudgetOverToggled, is MoreEvent.ReminderToggled,

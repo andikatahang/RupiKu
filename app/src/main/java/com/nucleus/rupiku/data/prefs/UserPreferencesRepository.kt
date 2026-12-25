@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,10 @@ data class UserPreferences(
     val categoryOrder: List<String> = emptyList(),
     /** Nama `AppThemeMode`; String karena enum itu milik ui/. Null berarti belum dipilih. */
     val themeMode: String? = null,
+    /** Aset yang boleh dibaca Tanya RupiKu; null berarti pengguna belum pernah memilih. */
+    val chatAssetIds: Set<Long>? = null,
+    /** Pesan sebelum waktu ini tidak ikut dikirim, karena bisa memuat angka dari izin yang sudah dicabut. */
+    val chatAssetsChangedAt: Long = 0,
 )
 
 class UserPreferencesRepository(
@@ -50,6 +55,8 @@ class UserPreferencesRepository(
             dailyReminder = prefs[Keys.DAILY_REMINDER] ?: true,
             categoryOrder = prefs[Keys.CATEGORY_ORDER]?.split(",") ?: emptyList(),
             themeMode = prefs[Keys.THEME_MODE],
+            chatAssetIds = prefs[Keys.CHAT_ASSET_IDS]?.mapNotNull(String::toLongOrNull)?.toSet(),
+            chatAssetsChangedAt = prefs[Keys.CHAT_ASSETS_CHANGED_AT] ?: 0,
         )
     }
 
@@ -88,6 +95,13 @@ class UserPreferencesRepository(
     suspend fun setThemeMode(name: String) {
         dataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = name
+        }
+    }
+
+    suspend fun setChatAssets(ids: Set<Long>, changedAt: Long = System.currentTimeMillis()) {
+        dataStore.edit { prefs ->
+            prefs[Keys.CHAT_ASSET_IDS] = ids.map(Long::toString).toSet()
+            prefs[Keys.CHAT_ASSETS_CHANGED_AT] = changedAt
         }
     }
 
@@ -172,5 +186,7 @@ class UserPreferencesRepository(
         val DAILY_REMINDER = booleanPreferencesKey("daily_reminder")
         val CATEGORY_ORDER = stringPreferencesKey("category_order")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val CHAT_ASSET_IDS = stringSetPreferencesKey("chat_asset_ids")
+        val CHAT_ASSETS_CHANGED_AT = longPreferencesKey("chat_assets_changed_at")
     }
 }

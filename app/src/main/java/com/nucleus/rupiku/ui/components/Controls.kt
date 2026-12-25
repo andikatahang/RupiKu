@@ -176,6 +176,7 @@ fun ToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier
@@ -185,6 +186,7 @@ fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
     ) {
+        leading?.invoke()
         Column(Modifier.weight(1f)) {
             Text(title, style = RupiKuText.Body15, color = RupiKuColors.Ink)
             if (subtitle != null) Text(subtitle, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)

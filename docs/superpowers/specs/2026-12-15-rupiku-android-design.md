@@ -196,12 +196,14 @@ Sama dengan tabel route lembar kerja (tetap tepat **13 route**): `login` (start)
 
 Composer `Tanya RupiKu` memakai input teks `RupiKuFieldDefaults` dengan tombol kirim di dalamnya (tanpa ikon kamera/mikrofon; input suara & scan struk berada di halaman `Catat transaksi`).
 
-1. Cek kuota hari ini (< 20). Jika habis, pesan ditolak.
-2. `PurchaseParser` mengambil harga ("800rb", "1,2jt", "Rp800.000") dan kategori lewat kata kunci (sepatu → Belanja). Tanpa harga, chatbot menanyakan harga dan tidak memakai kuota.
-3. `PurchaseSimulator` menghitung: total saldo, sisa semua bajet aktif pada kategori terkait dan jatah hariannya sebelum/sesudah, tagihan belum dibayar bulan ini, serta saldo setelah membeli dan setelah tagihan.
-4. `GeminiFinanceAssistant` mengirim pertanyaan + angka simulasi saja (tanpa nama aset, catatan, email) dengan `responseSchema` `{decision, reasons[], alternatives[]}`. Nama model menjadi satu konstanta: model Flash terbaru di paket gratis saat implementasi.
-5. Jika tidak ada internet atau Gemini gagal, `OfflineFinanceAssistant` menyusun jawaban dari aturan simulasi, dan UI menampilkan bahwa AI sedang tidak tersedia.
-6. Pesan dan jawaban disimpan di `chat_messages`; kuota bertambah satu.
+1. Tanpa internet (`observeOnline`), tombol kirim mati. Kuota hari ini (< 20) habis berarti pesan ditolak.
+2. Aset yang boleh dibaca dipilih di `AssetAccessSheet` (dibuka dari Tanya RupiKu atau Lainnya) dan disimpan di `UserPreferencesRepository`. Aset lain tidak ikut dihitung maupun dikirim (DECISIONS §11).
+3. `PurchaseParser.isPurchase` membedakan rencana membeli dari pertanyaan lain.
+   - **Rencana membeli:** `PurchaseParser` mengambil harga ("800rb", "1,2jt", "Rp800.000") dan kategori lewat kata kunci (sepatu → Belanja). Tanpa harga, chatbot menanyakan harga dan tidak memakai kuota. `PurchaseSimulator` menghitung saldo, bajet kategori terkait, jatah harian, dan tagihan bulan ini, lalu `GeminiFinanceAssistant.advise` menjawab dengan `responseSchema` `{decision, reasons[], alternatives[]}`.
+   - **Pertanyaan lain:** `buildFinanceSummary` menyusun ringkasan angka (saldo, total per kategori bulan ini dan bulan lalu, bajet, tagihan), lalu `GeminiFinanceAssistant.answer` menjawab dengan `{answer}` beserta tiga tanya jawab terakhir. Topik di luar keuangan pengguna dan RupiKu ditolak.
+4. `NameMask` mengganti nama aset, kantong, dan kategori kustom dengan kode sebelum dikirim dan mengembalikannya di HP. Catatan dan email tidak dikirim. Nama model menjadi satu konstanta (`GEMINI_MODEL`): `gemini-3.5-flash-lite`, dipilih 23 Des 2026 karena model Flash yang lebih baru sering melewati batas 20 detik di paket gratis.
+5. Jika Gemini gagal atau lewat 20 detik, pop-up "Pesan gagal terkirim" muncul, pertanyaan kembali ke kolom ketik, dan tidak ada yang disimpan. `OfflineFinanceAssistant` tidak lagi dipakai aplikasi.
+6. Jika berhasil, pesan dan jawaban disimpan di `chat_messages`; kuota bertambah satu.
 
 ### 7.4 Input Pintar Transaksi: Suara & Scan Struk (FR-009, FR-038, FR-039)
 
@@ -241,7 +243,7 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 - Kantong melebihi saldo aset: tombol Simpan nonaktif dengan pesan (PRD 6.1).
 - Batas bajet ≤ 0 atau value di luar 0–1: tombol Simpan nonaktif dan kolom ditandai.
 - Login gagal: pesan dan tombol Coba lagi.
-- Gemini gagal: jawaban offline (FR-035), tidak ada error mentah yang ditampilkan.
+- Gemini gagal: pertanyaan kembali ke kolom ketik dengan pop-up Coba lagi (FR-035), tidak ada error mentah yang ditampilkan.
 - Semua operasi repository di `Dispatchers.IO`; error ditangkap di ViewModel dan diubah menjadi pesan di UiState (snackbar).
 
 ## 11. Fase (per lapisan, dimulai dari UI)
