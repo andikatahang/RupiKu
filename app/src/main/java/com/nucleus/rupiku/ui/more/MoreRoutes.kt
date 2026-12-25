@@ -1,7 +1,7 @@
 package com.nucleus.rupiku.ui.more
 
 import android.Manifest
-import android.annotation.SuppressLint
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -27,7 +27,6 @@ fun moreViewModel(): MoreViewModel = appViewModel {
 }
 
 // Konstanta izinnya di-inline; di bawah Android 13 launcher langsung kembali tanpa dialog.
-@SuppressLint("InlinedApi")
 fun NavGraphBuilder.moreDestination(navController: NavController) {
     composable(Routes.MORE) {
         val viewModel = moreViewModel()
@@ -63,6 +62,9 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
                     is MoreEvent.BudgetNearToggled, is MoreEvent.BudgetOverToggled, is MoreEvent.ReminderToggled ->
                         if (state.notificationsAllowed) {
                             viewModel.onEvent(event)
+                        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                            // Di bawah Android 13 tidak ada dialog izin dan launcher tidak pernah menjawab.
+                            viewModel.onEvent(MoreEvent.NotificationsDenied)
                         } else {
                             // Toggle tampil mati selama izin ditolak, jadi ketukannya selalu berarti menyalakan.
                             pendingToggle = event
