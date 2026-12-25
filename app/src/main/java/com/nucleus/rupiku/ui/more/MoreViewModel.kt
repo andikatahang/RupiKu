@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import java.time.LocalDate
 
 class MoreViewModel(
@@ -39,15 +38,11 @@ class MoreViewModel(
     /** Hapus, ekspor, dan keluar bergantian: ketukan saat salah satunya berjalan diabaikan. */
     private var action: Job? = null
 
-    /** Selama dan setelah hapus, tanggal lama dari Room tidak boleh menulis badge lagi. */
-    private var isDataDeleted = false
-
     init {
         val data = combine(
             prefs.preferences, transactions.observeRecordedDates(), today, assets.observeAssets(),
         ) { saved, recorded, day, assetRows ->
             val streak = streakUi(recorded, saved.earnedBadges, day)
-            saveBadges(streak.earned - saved.earnedBadges)
             val apply: (MoreUiState) -> MoreUiState = {
                 it.copy(
                     streak = streak,
@@ -91,11 +86,8 @@ class MoreViewModel(
     private fun deleteAll() = exclusive {
         // Hapus yang sudah mulai tidak boleh berhenti setengah jalan saat layarnya ditutup.
         withContext(NonCancellable) {
-            isDataDeleted = true
             if (attempt("Data belum terhapus. Coba lagi.") { userData.deleteAll() }) {
                 signOut("Data sudah terhapus, tetapi belum bisa keluar. Coba keluar lagi.")
-            } else {
-                isDataDeleted = false
             }
         }
     }
@@ -108,17 +100,6 @@ class MoreViewModel(
     private fun exclusive(block: suspend () -> Unit) {
         if (action?.isActive == true) return
         action = viewModelScope.launch { block() }
-    }
-
-    private fun saveBadges(badges: Set<Int>) {
-        if (badges.isEmpty() || isDataDeleted) return
-        viewModelScope.launch {
-            try {
-                badges.forEach { prefs.addEarnedBadge(it) }
-            } catch (e: IOException) {
-                logFailure(e) // Dicoba lagi saat layar dibuka berikutnya.
-            }
-        }
     }
 
     private fun save(write: suspend () -> Unit) {

@@ -144,5 +144,5 @@ Diputuskan 25 Des 2026 bersama rencana Fase 5.
 - **Izin notifikasi** (Android 13+) diminta sekali saat Beranda pertama kali dibuka. Selama HP menolak notifikasi, ketiga toggle di Lainnya tampil mati tanpa mengubah pilihan yang tersimpan. Menyalakan toggle meminta izin lagi; jika tetap ditolak, muncul pesan "Nyalakan notifikasi RupiKu di Pengaturan HP dulu."
 - **Peringatan bajet** diperiksa setiap kali pengeluaran tersimpan, termasuk saat membayar tagihan. Tiap level (80% dan di atas 100%) dikirim sekali per bajet per periode.
 - **Pengingat streak pukul 19.00**, bukan 20.00 seperti di papan desain. Jadwalnya disetel ulang setiap kali aplikasi dibuka dan setelah pengingat dijalankan, supaya tetap tepat setelah jam atau zona waktu berubah.
-- **Badge streak** 3, 7, dan 30 hari tampil satu baris di Detail streak dan tetap dimiliki walau streak putus. Tidak ada notifikasi badge.
+- **Badge streak** 3, 7, dan 30 hari tampil satu baris di Detail streak dan tetap dimiliki walau streak putus atau transaksinya dihapus. Badge tersimpan begitu transaksi dicatat. Tidak ada notifikasi badge.
 - **Mengetuk notifikasi** membuka aplikasi seperti biasa, tidak ke layar tertentu.

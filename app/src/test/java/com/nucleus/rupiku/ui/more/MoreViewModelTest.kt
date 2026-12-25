@@ -54,7 +54,6 @@ class MoreViewModelTest {
         val calls = mutableListOf<String>()
         var failure: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
-        var onDelete: suspend () -> Unit = {}
 
         override suspend fun exportTo(uri: Uri) = error("diuji di instrumented test")
 
@@ -62,7 +61,6 @@ class MoreViewModelTest {
             calls += "deleteAll, signOut=${auth.signOutCount}"
             gate?.await()
             failure?.let { throw it }
-            onDelete()
         }
     }
 
@@ -172,39 +170,6 @@ class MoreViewModelTest {
 
         assertEquals(1, vm.state().streak.days)
         assertTrue(vm.state().streak.recordedToday)
-    }
-
-    @Test
-    fun `badge baru disimpan agar tidak hilang saat transaksi dihapus`() {
-        transactions.transactions.value = (0L..3L).map { offset ->
-            val recordedAt = today.value.minusDays(offset).atTime(12, 0).atZone(ZoneId.systemDefault())
-            TransactionEntity(
-                id = offset + 1,
-                type = TransactionType.EXPENSE,
-                amount = 1_000,
-                date = today.value,
-                recordedAt = recordedAt.toInstant().toEpochMilli(),
-                note = "",
-                category = "makanan",
-                assetId = 1,
-            )
-        }
-
-        viewModel()
-
-        assertEquals(setOf(3), runBlocking { prefs.preferences.first() }.earnedBadges)
-    }
-
-    @Test
-    fun `badge tidak ditulis ulang saat semua data dihapus`() {
-        // Transaksi masih ada: meniru Room yang belum memancarkan daftar kosong.
-        transactions.transactions.value = (0L..3L).map { recordedOn(it + 1, today.value.minusDays(it)) }
-        userData.onDelete = { prefs.clearAll() }
-        val vm = viewModel()
-
-        vm.onEvent(MoreEvent.DeleteConfirmed)
-
-        assertEquals(emptySet<Int>(), runBlocking { prefs.preferences.first() }.earnedBadges)
     }
 
     @Test

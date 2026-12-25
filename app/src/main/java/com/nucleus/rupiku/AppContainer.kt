@@ -13,6 +13,7 @@ import com.nucleus.rupiku.data.balance.BalanceLedger
 import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.network.observeOnline
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
+import com.nucleus.rupiku.data.prefs.saveStreakBadges
 import com.nucleus.rupiku.data.receipt.FileReceiptStore
 import com.nucleus.rupiku.data.receipt.ReceiptStore
 import com.nucleus.rupiku.data.repository.AssetRepository
@@ -40,11 +41,13 @@ import com.nucleus.rupiku.ui.common.logFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private val Context.rupikuDataStore: DataStore<Preferences> by preferencesDataStore(name = "rupiku_prefs")
@@ -105,9 +108,26 @@ class AppContainer(context: Context) {
     private val _today = MutableStateFlow(LocalDate.now())
     val today: StateFlow<LocalDate> = _today.asStateFlow()
 
+    private var badgeJob: Job? = null
+
+    /** Berjalan selama proses hidup; jika gagal, dimulai lagi saat aplikasi dibuka berikutnya. */
+    private fun keepBadges() {
+        if (badgeJob?.isActive == true) return
+        badgeJob = appScope.launch {
+            try {
+                saveStreakBadges(transactions.observeRecordedDates(), userPreferences, clock)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logFailure(e)
+            }
+        }
+    }
+
     // shortcut: tanggal baru berganti saat aplikasi dibuka lagi, bukan tepat tengah malam.
     suspend fun onAppResumed() {
         scheduler.scheduleReminder()
+        keepBadges()
         val now = LocalDate.now()
         _today.value = now
         try {

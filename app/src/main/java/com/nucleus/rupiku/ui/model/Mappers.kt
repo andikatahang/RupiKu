@@ -113,7 +113,7 @@ fun streakUi(recorded: List<LocalDate>, earned: Set<Int>, today: LocalDate): Str
     }
     return StreakUi(
         days = if (status.inGraceDay) status.recoverableDays else status.activeDays,
-        earned = earned + StreakUi.MILESTONES.filter { it <= status.bestDays },
+        earned = earned + StreakCalculator.MILESTONES.filter { it <= status.bestDays },
         bestDays = status.bestDays,
         inGraceDay = status.inGraceDay,
         recordedToday = today in recordedDays,

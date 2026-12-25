@@ -31,6 +31,8 @@ data class StreakStatus(
  *   melanjutkan streak (tidak reset ke 0). Terlewat ≥ 2 hari penuh (`gap >= 3`) mereset streak ke awal.
  */
 object StreakCalculator {
+    /** Panjang streak yang memberi badge (FR-037). */
+    val MILESTONES = listOf(3, 7, 30)
 
     fun calculate(recordedDates: Collection<LocalDate>, today: LocalDate): StreakStatus {
         val uniqueDates = recordedDates

@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nucleus.rupiku.domain.StreakCalculator
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.TopBar
@@ -549,7 +550,7 @@ private fun BadgeRow(earned: Set<Int>, tier: StreakFlameTier, isDark: Boolean, m
             .padding(horizontal = RupiKuTokens.Space.Lg, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        StreakUi.MILESTONES.forEach { days ->
+        StreakCalculator.MILESTONES.forEach { days ->
             val isEarned = days in earned
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
