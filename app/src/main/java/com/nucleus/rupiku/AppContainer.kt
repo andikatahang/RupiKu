@@ -31,6 +31,7 @@ import com.nucleus.rupiku.data.repository.SubscriptionRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
 import com.nucleus.rupiku.data.repository.UserDataRepository
 import com.nucleus.rupiku.notification.BudgetAlertCheck
+import com.nucleus.rupiku.notification.DailyReminderCheck
 import com.nucleus.rupiku.notification.Notifier
 import com.nucleus.rupiku.notification.SystemNotifier
 import com.nucleus.rupiku.notification.WorkScheduler
@@ -76,6 +77,9 @@ class AppContainer(context: Context) {
     val budgetAlertCheck: BudgetAlertCheck by lazy {
         BudgetAlertCheck(database, budgets, userPreferences, notifier = notifier)
     }
+    val dailyReminderCheck: DailyReminderCheck by lazy {
+        DailyReminderCheck(transactions.observeRecordedDates(), userPreferences, notifier = notifier)
+    }
     val budgets: BudgetRepository by lazy { RoomBudgetRepository(database, assets) }
     val subscriptions: SubscriptionRepository by lazy { RoomSubscriptionRepository(database, transactions) }
     val categories: CategoryRepository by lazy { CategoryRepository(database.customCategoryDao(), userPreferences) }
@@ -85,7 +89,7 @@ class AppContainer(context: Context) {
 
     val receipts: ReceiptStore by lazy { FileReceiptStore(appContext) }
     val userData: UserDataRepository by lazy {
-        LocalUserDataRepository(appContext, database, userPreferences, receipts)
+        LocalUserDataRepository(appContext, database, userPreferences, receipts, scheduler::cancelAll)
     }
 
     val chat: ChatRepository by lazy {
@@ -101,6 +105,7 @@ class AppContainer(context: Context) {
 
     // shortcut: tanggal baru berganti saat aplikasi dibuka lagi, bukan tepat tengah malam.
     suspend fun onAppResumed() {
+        scheduler.scheduleReminder()
         val now = LocalDate.now()
         _today.value = now
         try {

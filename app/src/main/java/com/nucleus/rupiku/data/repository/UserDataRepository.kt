@@ -27,6 +27,7 @@ class LocalUserDataRepository(
     private val db: RupiKuDatabase,
     private val prefs: UserPreferencesRepository,
     private val receipts: ReceiptStore,
+    private val cancelWork: () -> Unit,
 ) : UserDataRepository {
     override suspend fun exportTo(uri: Uri) {
         try {
@@ -76,6 +77,7 @@ class LocalUserDataRepository(
 
     // Aman diulang: jika satu langkah gagal, memanggil lagi menuntaskan sisanya.
     override suspend fun deleteAll() = withContext(Dispatchers.IO) {
+        cancelWork()
         db.clearAllTables()
         receipts.deleteAll()
         prefs.clearAll()

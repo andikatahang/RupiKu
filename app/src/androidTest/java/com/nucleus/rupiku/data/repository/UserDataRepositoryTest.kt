@@ -43,6 +43,7 @@ class UserDataRepositoryTest {
     private lateinit var prefs: UserPreferencesRepository
     private lateinit var receipts: FileReceiptStore
     private lateinit var repository: UserDataRepository
+    private var cancelled = 0
     private val receiptDir get() = File(context.filesDir, "receipts")
 
     @Before
@@ -52,7 +53,7 @@ class UserDataRepositoryTest {
             PreferenceDataStoreFactory.create(scope = scope) { File(root, "test.preferences_pb") },
         )
         receipts = FileReceiptStore(context)
-        repository = LocalUserDataRepository(context, db, prefs, receipts)
+        repository = LocalUserDataRepository(context, db, prefs, receipts) { cancelled++ }
     }
 
     @After
@@ -149,6 +150,7 @@ class UserDataRepositoryTest {
         assertEquals(UserPreferences(), prefs.preferences.first())
         assertTrue(receiptDir.listFiles().isNullOrEmpty())
         assertTrue(outside.exists())
+        assertEquals(1, cancelled)
     }
 
     @Test
