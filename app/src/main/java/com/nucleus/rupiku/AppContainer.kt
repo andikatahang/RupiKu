@@ -30,6 +30,7 @@ import com.nucleus.rupiku.data.repository.RoomTransactionRepository
 import com.nucleus.rupiku.data.repository.SubscriptionRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
 import com.nucleus.rupiku.data.repository.UserDataRepository
+import com.nucleus.rupiku.domain.DeviceClock
 import com.nucleus.rupiku.notification.BudgetAlertCheck
 import com.nucleus.rupiku.notification.DailyReminderCheck
 import com.nucleus.rupiku.notification.Notifier
@@ -66,23 +67,24 @@ class AppContainer(context: Context) {
     }
 
     private val ledger by lazy { BalanceLedger(database) }
+    private val clock = DeviceClock()
 
     val assets: AssetRepository by lazy { RoomAssetRepository(database, ledger) }
     val scheduler: WorkScheduler by lazy { WorkScheduler(appContext) }
     private val notifier: Notifier by lazy { SystemNotifier(appContext) }
 
     val transactions: TransactionRepository by lazy {
-        RoomTransactionRepository(database, ledger, onExpenseSaved = scheduler::checkBudget)
+        RoomTransactionRepository(database, ledger, clock, onExpenseSaved = scheduler::checkBudget)
     }
     val budgetAlertCheck: BudgetAlertCheck by lazy {
-        BudgetAlertCheck(database, budgets, userPreferences, notifier = notifier)
+        BudgetAlertCheck(database, budgets, userPreferences, clock, notifier = notifier)
     }
     val dailyReminderCheck: DailyReminderCheck by lazy {
-        DailyReminderCheck(transactions.observeRecordedDates(), userPreferences, notifier = notifier)
+        DailyReminderCheck(transactions.observeRecordedDates(), userPreferences, clock, notifier = notifier)
     }
     val budgets: BudgetRepository by lazy { RoomBudgetRepository(database, assets) }
     val subscriptions: SubscriptionRepository by lazy { RoomSubscriptionRepository(database, transactions) }
-    val categories: CategoryRepository by lazy { CategoryRepository(database.customCategoryDao(), userPreferences) }
+    val categories: CategoryRepository by lazy { CategoryRepository(database.customCategoryDao(), userPreferences, clock) }
     val auth: AuthRepository by lazy { FirebaseAuthRepository(appContext) }
 
     val online: Flow<Boolean> by lazy { observeOnline(appContext) }
@@ -93,7 +95,7 @@ class AppContainer(context: Context) {
     }
 
     val chat: ChatRepository by lazy {
-        RoomChatRepository(database, assets, budgets, subscriptions, userPreferences, GeminiFinanceAssistant())
+        RoomChatRepository(database, assets, budgets, subscriptions, userPreferences, GeminiFinanceAssistant(), clock)
     }
 
     val transactionParser: TransactionDraftParser by lazy {
