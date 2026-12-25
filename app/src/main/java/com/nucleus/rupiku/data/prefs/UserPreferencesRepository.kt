@@ -33,6 +33,8 @@ data class UserPreferences(
     val chatAssetIds: Set<Long>? = null,
     /** Pesan sebelum waktu ini tidak ikut dikirim, karena bisa memuat angka dari izin yang sudah dicabut. */
     val chatAssetsChangedAt: Long = 0,
+    /** Izin notifikasi sudah pernah diminta di Beranda. */
+    val notificationAsked: Boolean = false,
 )
 
 class UserPreferencesRepository(
@@ -57,6 +59,7 @@ class UserPreferencesRepository(
             themeMode = prefs[Keys.THEME_MODE],
             chatAssetIds = prefs[Keys.CHAT_ASSET_IDS]?.mapNotNull(String::toLongOrNull)?.toSet(),
             chatAssetsChangedAt = prefs[Keys.CHAT_ASSETS_CHANGED_AT] ?: 0,
+            notificationAsked = prefs[Keys.NOTIFICATION_ASKED] ?: false,
         )
     }
 
@@ -89,6 +92,12 @@ class UserPreferencesRepository(
             } else {
                 prefs[Keys.CATEGORY_ORDER] = keys.joinToString(",")
             }
+        }
+    }
+
+    suspend fun setNotificationAsked() {
+        dataStore.edit { prefs ->
+            prefs[Keys.NOTIFICATION_ASKED] = true
         }
     }
 
@@ -188,5 +197,6 @@ class UserPreferencesRepository(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val CHAT_ASSET_IDS = stringSetPreferencesKey("chat_asset_ids")
         val CHAT_ASSETS_CHANGED_AT = longPreferencesKey("chat_assets_changed_at")
+        val NOTIFICATION_ASKED = booleanPreferencesKey("notification_asked")
     }
 }

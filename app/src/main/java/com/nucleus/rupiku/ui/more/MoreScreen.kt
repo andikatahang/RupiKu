@@ -145,19 +145,19 @@ fun MoreScreen(
             MoreCardGroup(Modifier.fadeUpReveal(1)) {
                 ToggleRow(
                     title = "Bajet hampir habis (80%)",
-                    checked = state.budgetNearAlert,
+                    checked = state.notificationsAllowed && state.budgetNearAlert,
                     onCheckedChange = { onEvent(MoreEvent.BudgetNearToggled(it)) },
                 )
                 RowDivider()
                 ToggleRow(
                     title = "Bajet terlampaui",
-                    checked = state.budgetOverAlert,
+                    checked = state.notificationsAllowed && state.budgetOverAlert,
                     onCheckedChange = { onEvent(MoreEvent.BudgetOverToggled(it)) },
                 )
                 RowDivider()
                 ToggleRow(
                     title = "Pengingat jaga streak, 19.00",
-                    checked = state.dailyReminder,
+                    checked = state.notificationsAllowed && state.dailyReminder,
                     onCheckedChange = { onEvent(MoreEvent.ReminderToggled(it)) },
                 )
             }

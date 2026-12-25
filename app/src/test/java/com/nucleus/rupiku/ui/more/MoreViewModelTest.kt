@@ -96,6 +96,18 @@ class MoreViewModelTest {
     }
 
     @Test
+    fun `izin HP ditolak menampilkan petunjuk tanpa mengubah pilihan`() {
+        val vm = viewModel()
+
+        vm.onEvent(MoreEvent.NotificationsChecked(false))
+        vm.onEvent(MoreEvent.NotificationsDenied)
+
+        assertFalse(vm.state().notificationsAllowed)
+        assertEquals("Nyalakan notifikasi RupiKu di Pengaturan HP dulu.", vm.state().message)
+        assertTrue(runBlocking { prefs.preferences.first() }.dailyReminder)
+    }
+
+    @Test
     fun `izin aset Tanya RupiKu bisa diubah dari Lainnya`() {
         val bca = runBlocking { assets.addAsset("BCA", "BCA", "BANK", 100) }
         val gopay = runBlocking { assets.addAsset("GoPay", "GoPay", "EWALLET", 50) }

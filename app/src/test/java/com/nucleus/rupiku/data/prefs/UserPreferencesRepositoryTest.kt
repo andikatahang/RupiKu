@@ -166,6 +166,14 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
+    fun `permintaan izin notifikasi tercatat`() = runTest {
+        val repo = createRepository(TestScope(UnconfinedTestDispatcher(testScheduler)))
+        assertFalse(repo.preferences.first().notificationAsked)
+        repo.setNotificationAsked()
+        assertTrue(repo.preferences.first().notificationAsked)
+    }
+
+    @Test
     fun `mode tema tersimpan dan hilang setelah clearAll`() = runTest {
         val repository = createRepository(TestScope(UnconfinedTestDispatcher(testScheduler)))
         repository.setThemeMode("DARK")

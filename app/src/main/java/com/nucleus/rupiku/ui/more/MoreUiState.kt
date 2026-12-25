@@ -11,6 +11,8 @@ data class MoreUiState(
     val budgetNearAlert: Boolean = true,
     val budgetOverAlert: Boolean = true,
     val dailyReminder: Boolean = true,
+    /** Izin dari HP; false membuat semua toggle notifikasi tampil mati. */
+    val notificationsAllowed: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val assets: List<AssetUi> = emptyList(),
     /** Null berarti pengguna belum pernah memilih aset yang boleh dibaca Tanya RupiKu. */
@@ -47,6 +49,8 @@ sealed interface MoreEvent {
     data object LogoutClicked : MoreEvent
     data object LogoutConfirmed : MoreEvent
     data object LogoutDismissed : MoreEvent
+    data class NotificationsChecked(val allowed: Boolean) : MoreEvent
+    data object NotificationsDenied : MoreEvent
     data object MessageShown : MoreEvent
 }
 
@@ -59,6 +63,8 @@ fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
     is MoreEvent.AccessChanged -> copy(accessDraft = event.assetIds)
     MoreEvent.AccessClosed, MoreEvent.AccessSaved -> copy(accessDraft = null)
     MoreEvent.MessageShown -> copy(message = null)
+    is MoreEvent.NotificationsChecked -> copy(notificationsAllowed = event.allowed)
+    MoreEvent.NotificationsDenied -> copy(message = "Nyalakan notifikasi RupiKu di Pengaturan HP dulu.")
     // Pengaturan baru berubah setelah tersimpan, lewat aliran preferensi.
     is MoreEvent.BudgetNearToggled, is MoreEvent.BudgetOverToggled, is MoreEvent.ReminderToggled,
     is MoreEvent.ThemeModeSelected, MoreEvent.StreakClicked, MoreEvent.AssistantClicked,
