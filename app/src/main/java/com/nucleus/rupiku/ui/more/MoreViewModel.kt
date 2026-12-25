@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.LocalDate
 
 class MoreViewModel(
@@ -42,9 +43,11 @@ class MoreViewModel(
         val data = combine(
             prefs.preferences, transactions.observeRecordedDates(), today, assets.observeAssets(),
         ) { saved, recorded, day, assetRows ->
+            val streak = streakUi(recorded, saved.earnedBadges, day)
+            saveBadges(streak.earned - saved.earnedBadges)
             val apply: (MoreUiState) -> MoreUiState = {
                 it.copy(
-                    streak = streakUi(recorded, saved.earnedBadges, day),
+                    streak = streak,
                     budgetNearAlert = saved.budgetNearAlert,
                     budgetOverAlert = saved.budgetOverAlert,
                     dailyReminder = saved.dailyReminder,
@@ -99,6 +102,17 @@ class MoreViewModel(
     private fun exclusive(block: suspend () -> Unit) {
         if (action?.isActive == true) return
         action = viewModelScope.launch { block() }
+    }
+
+    private fun saveBadges(badges: Set<Int>) {
+        if (badges.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                badges.forEach { prefs.addEarnedBadge(it) }
+            } catch (e: IOException) {
+                logFailure(e) // Dicoba lagi saat layar dibuka berikutnya.
+            }
+        }
     }
 
     private fun save(write: suspend () -> Unit) {

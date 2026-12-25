@@ -173,6 +173,27 @@ class MoreViewModelTest {
     }
 
     @Test
+    fun `badge baru disimpan agar tidak hilang saat transaksi dihapus`() {
+        transactions.transactions.value = (0L..3L).map { offset ->
+            val recordedAt = today.value.minusDays(offset).atTime(12, 0).atZone(ZoneId.systemDefault())
+            TransactionEntity(
+                id = offset + 1,
+                type = TransactionType.EXPENSE,
+                amount = 1_000,
+                date = today.value,
+                recordedAt = recordedAt.toInstant().toEpochMilli(),
+                note = "",
+                category = "makanan",
+                assetId = 1,
+            )
+        }
+
+        viewModel()
+
+        assertEquals(setOf(3), runBlocking { prefs.preferences.first() }.earnedBadges)
+    }
+
+    @Test
     fun `hapus data memanggil deleteAll lalu signOut`() {
         val vm = viewModel()
         vm.onEvent(MoreEvent.DeleteAllClicked)

@@ -170,6 +170,15 @@ class MappersTest {
     }
 
     @Test
+    fun `badge didapat dari rekor dan yang tersimpan tidak hilang`() {
+        val day = LocalDate.of(2026, 12, 22)
+        val fourDays = (0L..3L).map { day.minusDays(it) } // hari pertama belum menyala, jadi rekornya 3
+
+        assertEquals(setOf(3), streakUi(fourDays, emptySet(), day).earned)
+        assertEquals(setOf(7), streakUi(emptyList(), setOf(7), day).earned)
+    }
+
+    @Test
     fun `masa toleransi memakai angka yang bisa dipulihkan`() {
         val streak = streakUi(listOf(day.minusDays(3), day.minusDays(2)), emptySet(), day)
         assertTrue(streak.inGraceDay)

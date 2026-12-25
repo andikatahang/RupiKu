@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -113,7 +116,9 @@ fun StreakDetailScreen(
                 modifier = Modifier.fadeUpReveal(3),
             )
 
-            StreakRulesCard(modifier = Modifier.fadeUpReveal(4))
+            BadgeRow(streak.earned, tier, isDark, Modifier.fadeUpReveal(4))
+
+            StreakRulesCard(modifier = Modifier.fadeUpReveal(5))
 
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }
@@ -529,6 +534,51 @@ private fun BestRecordRow(
             style = RupiKuText.Title16.copy(fontWeight = FontWeight.ExtraBold),
             color = RupiKuColors.Ink,
         )
+    }
+}
+
+@Composable
+private fun BadgeRow(earned: Set<Int>, tier: StreakFlameTier, isDark: Boolean, modifier: Modifier = Modifier) {
+    val accent = if (isDark) tier.accentDark else tier.accentLight
+    val earnedBg = if (isDark) tier.pillBgDark else tier.pillBgLight
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
+            .border(1.dp, RupiKuColors.Line, RoundedCornerShape(RupiKuTokens.Radius.Lg))
+            .padding(horizontal = RupiKuTokens.Space.Lg, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        StreakUi.MILESTONES.forEach { days ->
+            val isEarned = days in earned
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    stateDescription = if (isEarned) "Badge sudah didapat" else "Badge belum didapat"
+                },
+            ) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(if (isEarned) earnedBg else RupiKuColors.Note),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (isEarned) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = if (isEarned) accent else RupiKuColors.Secondary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Text(
+                    "$days hari",
+                    style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isEarned) RupiKuColors.Ink else RupiKuColors.Secondary,
+                )
+            }
+        }
     }
 }
 
