@@ -54,6 +54,7 @@ class MoreViewModelTest {
         val calls = mutableListOf<String>()
         var failure: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
+        var onDelete: suspend () -> Unit = {}
 
         override suspend fun exportTo(uri: Uri) = error("diuji di instrumented test")
 
@@ -61,6 +62,7 @@ class MoreViewModelTest {
             calls += "deleteAll, signOut=${auth.signOutCount}"
             gate?.await()
             failure?.let { throw it }
+            onDelete()
         }
     }
 
@@ -191,6 +193,18 @@ class MoreViewModelTest {
         viewModel()
 
         assertEquals(setOf(3), runBlocking { prefs.preferences.first() }.earnedBadges)
+    }
+
+    @Test
+    fun `badge tidak ditulis ulang saat semua data dihapus`() {
+        // Transaksi masih ada: meniru Room yang belum memancarkan daftar kosong.
+        transactions.transactions.value = (0L..3L).map { recordedOn(it + 1, today.value.minusDays(it)) }
+        userData.onDelete = { prefs.clearAll() }
+        val vm = viewModel()
+
+        vm.onEvent(MoreEvent.DeleteConfirmed)
+
+        assertEquals(emptySet<Int>(), runBlocking { prefs.preferences.first() }.earnedBadges)
     }
 
     @Test

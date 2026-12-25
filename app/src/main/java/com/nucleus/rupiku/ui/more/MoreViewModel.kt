@@ -39,6 +39,9 @@ class MoreViewModel(
     /** Hapus, ekspor, dan keluar bergantian: ketukan saat salah satunya berjalan diabaikan. */
     private var action: Job? = null
 
+    /** Selama dan setelah hapus, tanggal lama dari Room tidak boleh menulis badge lagi. */
+    private var isDataDeleted = false
+
     init {
         val data = combine(
             prefs.preferences, transactions.observeRecordedDates(), today, assets.observeAssets(),
@@ -88,8 +91,11 @@ class MoreViewModel(
     private fun deleteAll() = exclusive {
         // Hapus yang sudah mulai tidak boleh berhenti setengah jalan saat layarnya ditutup.
         withContext(NonCancellable) {
+            isDataDeleted = true
             if (attempt("Data belum terhapus. Coba lagi.") { userData.deleteAll() }) {
                 signOut("Data sudah terhapus, tetapi belum bisa keluar. Coba keluar lagi.")
+            } else {
+                isDataDeleted = false
             }
         }
     }
@@ -105,7 +111,7 @@ class MoreViewModel(
     }
 
     private fun saveBadges(badges: Set<Int>) {
-        if (badges.isEmpty()) return
+        if (badges.isEmpty() || isDataDeleted) return
         viewModelScope.launch {
             try {
                 badges.forEach { prefs.addEarnedBadge(it) }
