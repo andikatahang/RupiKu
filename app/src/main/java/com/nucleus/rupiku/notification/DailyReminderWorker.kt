@@ -38,7 +38,8 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result {
         val container = (applicationContext as RupiKuApplication).container
         val result = runCheck { container.dailyReminderCheck.run() }
-        container.scheduler.scheduleReminder()
+        // Jadwal ulang menimpa backoff, sehingga percobaan ulang tertunda sampai besok.
+        if (result != Result.retry()) container.scheduler.scheduleReminder()
         return result
     }
 }
