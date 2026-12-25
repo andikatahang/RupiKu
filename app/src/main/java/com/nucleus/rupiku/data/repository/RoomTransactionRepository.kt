@@ -17,6 +17,8 @@ class RoomTransactionRepository(
     private val db: RupiKuDatabase,
     private val ledger: BalanceLedger,
     private val clock: Clock = Clock.systemDefaultZone(),
+    /** Dipanggil dengan kategorinya setelah pengeluaran ditambah atau diubah (FR-032). */
+    private val onExpenseSaved: (String) -> Unit = {},
 ) : TransactionRepository {
     private val dao = db.transactionDao()
 
@@ -34,10 +36,12 @@ class RoomTransactionRepository(
 
     override suspend fun add(transaction: TransactionEntity): Long {
         validate(transaction)
-        return db.withTransaction {
+        val id = db.withTransaction {
             ledger.applyDeltas(transaction.balanceDeltas())
             dao.insert(transaction.copy(id = 0, recordedAt = clock.millis()))
         }
+        reportExpense(transaction)
+        return id
     }
 
     override suspend fun update(transaction: TransactionEntity) {
@@ -47,6 +51,11 @@ class RoomTransactionRepository(
             ledger.applyDeltas(old.balanceDeltas().undo() + transaction.balanceDeltas())
             dao.update(transaction.copy(recordedAt = old.recordedAt, inputSource = old.inputSource))
         }
+        reportExpense(transaction)
+    }
+
+    private fun reportExpense(t: TransactionEntity) {
+        if (t.type == TransactionType.EXPENSE) t.category?.let(onExpenseSaved)
     }
 
     override suspend fun delete(id: Long) = db.withTransaction {

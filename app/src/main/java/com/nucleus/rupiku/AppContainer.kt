@@ -30,6 +30,10 @@ import com.nucleus.rupiku.data.repository.RoomTransactionRepository
 import com.nucleus.rupiku.data.repository.SubscriptionRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
 import com.nucleus.rupiku.data.repository.UserDataRepository
+import com.nucleus.rupiku.notification.BudgetAlertCheck
+import com.nucleus.rupiku.notification.Notifier
+import com.nucleus.rupiku.notification.SystemNotifier
+import com.nucleus.rupiku.notification.WorkScheduler
 import com.nucleus.rupiku.ui.common.logFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -63,7 +67,15 @@ class AppContainer(context: Context) {
     private val ledger by lazy { BalanceLedger(database) }
 
     val assets: AssetRepository by lazy { RoomAssetRepository(database, ledger) }
-    val transactions: TransactionRepository by lazy { RoomTransactionRepository(database, ledger) }
+    val scheduler: WorkScheduler by lazy { WorkScheduler(appContext) }
+    private val notifier: Notifier by lazy { SystemNotifier(appContext) }
+
+    val transactions: TransactionRepository by lazy {
+        RoomTransactionRepository(database, ledger, onExpenseSaved = scheduler::checkBudget)
+    }
+    val budgetAlertCheck: BudgetAlertCheck by lazy {
+        BudgetAlertCheck(database, budgets, userPreferences, notifier = notifier)
+    }
     val budgets: BudgetRepository by lazy { RoomBudgetRepository(database, assets) }
     val subscriptions: SubscriptionRepository by lazy { RoomSubscriptionRepository(database, transactions) }
     val categories: CategoryRepository by lazy { CategoryRepository(database.customCategoryDao(), userPreferences) }

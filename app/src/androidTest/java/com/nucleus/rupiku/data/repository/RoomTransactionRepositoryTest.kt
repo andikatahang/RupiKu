@@ -214,6 +214,19 @@ class RoomTransactionRepositoryTest {
         assertTrue(new != old)
     }
 
+    @Test
+    fun onlySavedExpensesReportTheirCategory() = runTest {
+        val reported = mutableListOf<String>()
+        val repo = RoomTransactionRepository(db, BalanceLedger(db), onExpenseSaved = { reported += it })
+
+        val id = repo.add(expense(1_000L))
+        repo.update(expense(1_000L).copy(id = id, category = "belanja"))
+        repo.add(income(1_000L))
+        repo.delete(id)
+
+        assertEquals(listOf("makan", "belanja"), reported)
+    }
+
     private fun repositoryAt(time: LocalDateTime) =
         RoomTransactionRepository(db, BalanceLedger(db), Clock.fixed(time.atZone(ZONE).toInstant(), ZONE))
 
