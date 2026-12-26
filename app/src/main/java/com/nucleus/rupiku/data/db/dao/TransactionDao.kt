@@ -57,6 +57,12 @@ interface TransactionDao {
         endDate: LocalDate,
     ): Flow<Long>
 
+    @Query("SELECT * FROM transactions WHERE asset_id = :assetId OR to_asset_id = :assetId")
+    suspend fun getByAsset(assetId: Long): List<TransactionEntity>
+
+    @Delete
+    suspend fun delete(entities: List<TransactionEntity>)
+
     @Query("SELECT COUNT(*) FROM transactions WHERE asset_id = :assetId OR to_asset_id = :assetId")
     suspend fun countByAsset(assetId: Long): Int
 

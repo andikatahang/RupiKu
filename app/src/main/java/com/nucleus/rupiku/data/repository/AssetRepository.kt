@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.Flow
 /** [id] null untuk kantong baru. */
 data class PocketInput(val id: Long?, val name: String, val balance: Long)
 
+data class AssetUsage(val transactions: Int, val bills: Int)
+
 interface AssetRepository {
     fun observeAssets(): Flow<List<AssetWithPockets>>
 
@@ -14,6 +16,15 @@ interface AssetRepository {
 
     /** Menyimpan seluruh isi Atur kantong; kantong yang tidak ada di [pockets] dihapus. */
     suspend fun savePockets(assetId: Long, pockets: List<PocketInput>)
+
+    /** Yang ikut hilang jika aset dihapus. */
+    suspend fun usageOf(assetId: Long): AssetUsage
+
+    /**
+     * Permanen: kantong, transaksi (termasuk pindah dana dari dan ke aset ini), dan tagihannya ikut terhapus.
+     * Saldo aset lain tidak berubah; bajet yang memakai aset ini tetap ada tanpa sumber dana.
+     */
+    suspend fun deleteAsset(assetId: Long)
 
     /** Saldo kantong, atau bagian Tak dialokasikan jika pocketId null. */
     suspend fun balanceOf(source: FundSource): Long

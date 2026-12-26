@@ -48,6 +48,9 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets WHERE id = :id")
     suspend fun getById(id: Long): BudgetEntity?
 
+    @Query("SELECT * FROM budgets WHERE source_asset_id = :assetId")
+    suspend fun getBySourceAsset(assetId: Long): List<BudgetEntity>
+
     @Insert
     suspend fun insert(entity: BudgetEntity): Long
 

@@ -15,6 +15,7 @@ import com.nucleus.rupiku.data.db.entity.SubscriptionEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
 import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import com.nucleus.rupiku.data.repository.AssetRepository
+import com.nucleus.rupiku.data.repository.AssetUsage
 import com.nucleus.rupiku.data.repository.AuthRepository
 import com.nucleus.rupiku.data.repository.AuthUser
 import com.nucleus.rupiku.data.repository.BudgetInput
@@ -27,13 +28,13 @@ import com.nucleus.rupiku.data.repository.SubscriptionRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
 
 /*
  * Repository palsu untuk test ViewModel. Isi [MutableStateFlow]-nya untuk menyiapkan data, baca daftar
@@ -67,6 +68,16 @@ class FakeAssetRepository : AssetRepository {
                 item.copy(pockets = pockets.map { PocketEntity(it.id ?: newId++, assetId, it.name, it.balance) })
             }
         }
+    }
+
+    val deleted = mutableListOf<Long>()
+
+    override suspend fun usageOf(assetId: Long) = AssetUsage(transactions = 2, bills = 1)
+
+    override suspend fun deleteAsset(assetId: Long) {
+        failure?.let { throw it }
+        deleted += assetId
+        assets.update { list -> list.filterNot { it.asset.id == assetId } }
     }
 
     override suspend fun balanceOf(source: FundSource): Long {

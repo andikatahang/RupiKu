@@ -38,6 +38,8 @@ import com.nucleus.rupiku.notification.Notifier
 import com.nucleus.rupiku.notification.SystemNotifier
 import com.nucleus.rupiku.notification.WorkScheduler
 import com.nucleus.rupiku.ui.common.logFailure
+import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +50,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 private val Context.rupikuDataStore: DataStore<Preferences> by preferencesDataStore(name = "rupiku_prefs")
 
@@ -72,7 +73,7 @@ class AppContainer(context: Context) {
     private val ledger by lazy { BalanceLedger(database) }
     private val clock = DeviceClock()
 
-    val assets: AssetRepository by lazy { RoomAssetRepository(database, ledger) }
+    val assets: AssetRepository by lazy { RoomAssetRepository(database, ledger, ::cleanUpAfterAsset) }
     val scheduler: WorkScheduler by lazy { WorkScheduler(appContext) }
     private val notifier: Notifier by lazy { SystemNotifier(appContext) }
 
@@ -95,6 +96,24 @@ class AppContainer(context: Context) {
     val receipts: ReceiptStore by lazy { FileReceiptStore(appContext) }
     val userData: UserDataRepository by lazy {
         LocalUserDataRepository(appContext, database, userPreferences, receipts, scheduler::cancelAll)
+    }
+
+    /** Asetnya sudah terhapus: kegagalan di sini hanya menyisakan file atau id yang tidak terpakai. */
+    private fun cleanUpAfterAsset(assetId: Long, photos: List<String>) {
+        appScope.launch {
+            try {
+                userPreferences.removeChatAsset(assetId)
+            } catch (e: IOException) {
+                logFailure(e)
+            }
+            photos.forEach {
+                try {
+                    receipts.delete(it)
+                } catch (e: IOException) {
+                    logFailure(e)
+                }
+            }
+        }
     }
 
     val chat: ChatRepository by lazy {

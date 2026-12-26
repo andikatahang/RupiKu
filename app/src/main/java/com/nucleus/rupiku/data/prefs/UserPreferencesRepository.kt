@@ -116,6 +116,14 @@ class UserPreferencesRepository(
         }
     }
 
+    suspend fun removeChatAsset(id: Long, changedAt: Long = System.currentTimeMillis()) {
+        dataStore.edit { prefs ->
+            val ids = prefs[Keys.CHAT_ASSET_IDS] ?: return@edit
+            prefs[Keys.CHAT_ASSET_IDS] = ids - id.toString()
+            prefs[Keys.CHAT_ASSETS_CHANGED_AT] = changedAt
+        }
+    }
+
     suspend fun setChatAssets(ids: Set<Long>, changedAt: Long = System.currentTimeMillis()) {
         dataStore.edit { prefs ->
             prefs[Keys.CHAT_ASSET_IDS] = ids.map(Long::toString).toSet()

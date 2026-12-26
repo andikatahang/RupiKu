@@ -10,6 +10,7 @@ import com.nucleus.rupiku.data.db.entity.BudgetWithUsage
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
+import com.nucleus.rupiku.data.repository.AssetUsage
 import com.nucleus.rupiku.data.repository.CategoryRepository
 import com.nucleus.rupiku.data.repository.PocketInput
 import com.nucleus.rupiku.data.repository.TransactionRepository
@@ -23,6 +24,8 @@ import com.nucleus.rupiku.ui.testing.FakeBudgetRepository
 import com.nucleus.rupiku.ui.testing.FakeCustomCategoryDao
 import com.nucleus.rupiku.ui.testing.FakeTransactionRepository
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
+import java.math.BigDecimal
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -31,8 +34,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class AssetViewModelTest {
     @get:Rule
@@ -91,6 +92,24 @@ class AssetViewModelTest {
 
     @Test fun `unknown asset id is missing`() {
         assertTrue(viewModel(id = 99).uiState.value.isMissing)
+    }
+
+    @Test fun `deleting warns first, reports a failure, then closes the screen`() {
+        val vm = viewModel()
+        vm.onEvent(AssetDetailEvent.DeleteClicked)
+        assertEquals(AssetUsage(2, 1), vm.uiState.value.deleteUsage)
+        vm.onEvent(AssetDetailEvent.DeleteDismissed)
+        assertNull(vm.uiState.value.deleteUsage)
+        assertTrue(assets.deleted.isEmpty())
+
+        assets.failure = IllegalStateException("rahasia")
+        vm.onEvent(AssetDetailEvent.DeleteConfirmed)
+        assertEquals("Aset gagal dihapus. Coba lagi.", vm.uiState.value.message)
+
+        assets.failure = null
+        vm.onEvent(AssetDetailEvent.DeleteConfirmed)
+        assertEquals(listOf(1L), assets.deleted)
+        assertTrue(vm.uiState.value.isMissing)
     }
 
     @Test fun `edit asset is not available yet`() {

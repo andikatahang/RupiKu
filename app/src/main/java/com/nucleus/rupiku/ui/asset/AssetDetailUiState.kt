@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.asset
 
+import com.nucleus.rupiku.data.repository.AssetUsage
 import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.AssetSource
@@ -21,6 +22,8 @@ data class AssetDetailUiState(
     val saveStatus: SaveMorphStatus = SaveMorphStatus.IDLE,
     val message: String? = null,
     val isMissing: Boolean = false,
+    /** Terisi saat peringatan hapus terbuka. */
+    val deleteUsage: AssetUsage? = null,
 ) {
     val editorRemainder: Long get() = allocationRemainder(asset.balance, editor.orEmpty())
     val canSaveEditor: Boolean get() = editor != null && editorRemainder >= 0 && editor.all { it.name.isNotBlank() }
@@ -48,6 +51,9 @@ sealed interface AssetDetailEvent {
     data object CloseEditor : AssetDetailEvent
     data class TransactionClicked(val id: Long) : AssetDetailEvent
     data object RetryClicked : AssetDetailEvent
+    data object DeleteClicked : AssetDetailEvent
+    data object DeleteConfirmed : AssetDetailEvent
+    data object DeleteDismissed : AssetDetailEvent
     data object SaveSettled : AssetDetailEvent
     data object MessageShown : AssetDetailEvent
 }
@@ -73,6 +79,7 @@ fun AssetDetailUiState.reduce(event: AssetDetailEvent): AssetDetailUiState = whe
     )
     AssetDetailEvent.EditAssetClicked -> copy(message = "Ubah aset belum tersedia.")
     AssetDetailEvent.MessageShown -> copy(message = null)
+    AssetDetailEvent.DeleteDismissed -> copy(deleteUsage = null)
     AssetDetailEvent.Back, AssetDetailEvent.TransferClicked, AssetDetailEvent.SavePocketsClicked,
-    AssetDetailEvent.RetryClicked, is AssetDetailEvent.TransactionClicked -> this
+    AssetDetailEvent.RetryClicked, AssetDetailEvent.DeleteClicked, AssetDetailEvent.DeleteConfirmed, is AssetDetailEvent.TransactionClicked -> this
 }

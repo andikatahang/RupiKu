@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
@@ -28,11 +29,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.data.repository.AssetUsage
 import com.nucleus.rupiku.domain.toRupiah
+import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
+import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.MessageSnackbar
+import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
@@ -41,6 +46,7 @@ import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.TransactionRow
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.home.dashedBorder
+import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.PocketUi
 import com.nucleus.rupiku.ui.model.UNALLOCATED
 import com.nucleus.rupiku.ui.sample.SampleData
@@ -127,6 +133,7 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
                         )
                     }
                 }
+                DangerButton("Hapus aset", { onEvent(AssetDetailEvent.DeleteClicked) }, icon = Icons.Rounded.Delete)
                 Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
             }
         }
@@ -135,6 +142,7 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         MessageSnackbar(state.message.takeIf { state.editor == null }, { onEvent(AssetDetailEvent.MessageShown) })
     }
+    state.deleteUsage?.let { DeleteAssetSheet(asset, it, onEvent) }
     val editor = state.editor
     if (editor != null) {
         StepBottomSheet(
@@ -162,6 +170,33 @@ fun AssetDetailScreen(state: AssetDetailUiState, onEvent: (AssetDetailEvent) -> 
                 onRemove = { onEvent(AssetDetailEvent.RemovePocket(it)) },
             )
         }
+    }
+}
+
+@Composable
+private fun DeleteAssetSheet(asset: AssetUi, usage: AssetUsage, onEvent: (AssetDetailEvent) -> Unit) {
+    StepBottomSheet(
+        title = "Hapus ${asset.name}?",
+        onClose = { onEvent(AssetDetailEvent.DeleteDismissed) },
+        secondary = {
+            val dismissSheet = LocalSheetDismiss.current
+            DangerButton("Hapus permanen", { dismissSheet { onEvent(AssetDetailEvent.DeleteConfirmed) } }, filled = true)
+            OutlineButton("Batal", { dismissSheet { onEvent(AssetDetailEvent.DeleteDismissed) } })
+        },
+    ) {
+        NoticeBox("Tindakan ini tidak bisa dibatalkan.", color = RupiKuColors.Error)
+        Text(
+            "Yang ikut terhapus: saldo ${asset.balance.toRupiah()}, ${asset.pockets.size} kantong, ${usage.transactions} transaksi " +
+                "beserta foto struknya, dan ${usage.bills} tagihan langganan.",
+            style = RupiKuText.Body15,
+            color = RupiKuColors.Ink,
+        )
+        Text(
+            "Pindah dana dari atau ke aset ini juga hilang dari riwayat, tetapi saldo aset lain tidak berubah. " +
+                "Bajet yang memakai aset ini tetap ada tanpa sumber dana.",
+            style = RupiKuText.Caption13,
+            color = RupiKuColors.Secondary,
+        )
     }
 }
 
