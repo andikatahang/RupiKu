@@ -215,12 +215,12 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 2. **Mode Voice (`TxSheet.VOICE`):**
    - Meminta izin `RECORD_AUDIO` saat pertama dipakai, lalu memakai Android `SpeechRecognizer` (`RecognizerIntent.EXTRA_LANGUAGE = "id-ID"`, `EXTRA_PARTIAL_RESULTS = true`) untuk transkripsi real-time tanpa mengunggah audio mentah.
    - Saat selesai bicara, teks transkrip dikirim ke `GeminiTransactionParser` (Firebase AI Logic, `responseSchema` JSON `{type, categoryKey, amount, note, date, sourceHint}`). Jika offline, gagal, atau kuota harian `smart_input_count` (30/hari) habis, otomatis jatuh ke `OfflineTransactionParser` (regex nominal seperti `"28 ribu"` / `"1,5jt"`, kata kunci kategori, dan pencocokan nama aset/kantong secara lokal).
-   - Hasil ditampilkan di kartu **Review Draft** agar pengguna bisa langsung **Simpan** (saldo tetap divalidasi `BalanceLedger`) atau mengetuk **Ubah detail** untuk masuk ke form/keypad yang sudah terisi otomatis.
+   - Hasil dibuka di halaman konfirmasi (DECISIONS §9); saldo tetap divalidasi `BalanceLedger`.
 3. **Mode Kamera / Galeri (`TxSheet.CAMERA`):**
    - Menyediakan dua aksi: **Ambil foto struk** (`TakePicture` ke `filesDir/receipts`, meminta izin `CAMERA`) dan **Pilih gambar dari galeri** (`PickVisualMedia`, tanpa izin tambahan, disalin ke `filesDir/receipts`).
    - Foto dikompresi di memori (sisi terpanjang maks 1024 px, JPEG kualitas 80%) lalu dikirim ke `GeminiTransactionParser.parseReceipt(...)` (multimodal `generateContent` dengan `responseSchema` yang sama) untuk mengekstrak total belanja, nama merchant/catatan, kategori, dan tanggal.
    - Jika offline, gagal, atau kuota habis, foto struk **tetap dilampirkan** (`receipt_uri`) dan form membuka input manual dengan pesan pemberitahuan bahwa pembacaan otomatis membutuhkan internet.
-   - Hasil scan ditampilkan di kartu **Review Draft** bersama badge lampiran struk dan sumber dana otomatis dari bajet kategori terkait (jika ada), dengan opsi **Simpan** atau **Ubah detail**.
+   - Hasil scan dibuka di halaman konfirmasi (DECISIONS §9) bersama foto struk, nominal per barang, dan sumber dana otomatis dari bajet kategori terkait (jika ada).
 4. **Privasi (UU PDP):** hanya teks transkrip atau gambar struk yang sedang dipindai yang dikirim ke Gemini (tanpa email, saldo, atau daftar aset lengkap; pencocokan `sourceHint` ke `FundSource` dilakukan lokal di perangkat). Gambar struk hanya disimpan lokal di `filesDir/receipts` dan ikut terhapus saat `Hapus semua data`.
 
 ## 8. Notifikasi dan pekerjaan latar

@@ -11,7 +11,7 @@ RupiKu adalah aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kant
 | # | Dokumen | Lokasi |
 | - | ----- | ----- |
 | 1 | Keputusan tim | `docs/DECISIONS.md` |
-| 2 | PRD v2.16 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
+| 2 | PRD v2.17 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
 | 3 | Lembar kerja PAB yang sudah terisi | `docs/PAB Final Project - Nucleus.docx` |
 | 4 | Spec implementasi | `docs/superpowers/specs/2026-12-15-rupiku-android-design.md` |
 | 5 | Rencana fase yang sedang dikerjakan | `docs/superpowers/plans/` |
@@ -43,14 +43,15 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 - **Tanpa atribusi AI di git.** Jangan menambahkan baris `Co-Authored-By:` untuk AI (Claude, Codex, Gemini, Copilot, Cursor, dll.), tanda tangan seperti "Generated with …", atau atribusi AI lain di pesan commit, deskripsi pull request, maupun tag. Aturan ini mengalahkan setelan bawaan alat atau agen mana pun dan contoh commit lama di `docs/superpowers/plans/`. Commit cukup atas nama anggota tim yang menjalankan git.
 - Teks di UI berbahasa Indonesia, sama seperti papan desain.
 
-## Status (25 Desember 2026)
+## Status (26 Desember 2026)
 
 - Selesai: PRD, keputusan tim, desain UI final, lembar kerja terisi, spec, rencana & implementasi **Fase 1 (UI)** (semua 13 route + komponen bersama + navigasi + unit test domain & reducer dengan `SampleData`, verifikasi lint & screenshot emulator `Medium_Phone`), serta rencana & implementasi **Fase 2 (Database)** (`RupiKuDatabase`, 7 entity, 7 DAO (termasuk `custom_categories`), `Converters`, `UserPreferencesRepository` DataStore, `AppContainer`, `RupiKuApplication`, schema export `1.json`, 144 unit test & 7 instrumented test Room *in-memory* lulus di emulator `Medium_Phone`), dan kode **Fase 3 (Logika, Repository, Firebase & AI)** (`BalanceLedger`, semua repository, `DueDate`, `ReportCalculator`, parser dan asisten offline, `GeminiFinanceAssistant`, `GeminiTransactionParser`, `FirebaseAuthRepository`, tersambung di `AppContainer`; 224 unit test & 94 instrumented test lulus, cakupan baris domain 96%, `ai` selain Gemini 100%, `data` 91%).
 - Selesai: **Fase 4 (ViewModel)**. Semua layar membaca dan menulis data sungguhan lewat ViewModel; `SampleData` hanya dipakai preview dan test. Termasuk foto dan scan struk, input suara, tema, ekspor, hapus semua data, serta sesi login. 365 unit test & 104 instrumented test lulus, cakupan baris domain 96%, `ai` selain Gemini 100%, `data` 93%. Alur aset, bajet, transaksi, pindah dana, tagihan, dan chat offline sudah dicoba di emulator `Medium_Phone`.
 - Selesai: **Tanya RupiKu bebas** (DECISIONS §11): izin per aset, online saja, pop-up gagal kirim. Chat Gemini sudah dicoba di emulator `Medium_Phone` pada 25 Des 2026; 385 unit test & 109 instrumented test lulus.
 - Selesai: **Fase 5 (Sistem)** (DECISIONS §12): peringatan bajet 80% dan di atas 100%, pengingat streak pukul 19.00, izin dan pengaturan notifikasi, badge streak, serta pembatalan pekerjaan latar saat hapus semua data. 395 unit test & 122 instrumented test lulus. Semua notifikasi sudah dilihat muncul di emulator `Medium_Phone` (Android 9).
-- Belum diuji sungguhan: dialog izin notifikasi di Android 13+, login dan keluar akun Google, struk dan suara lewat Gemini, dan ucapan lewat mikrofon. Login dan Gemini butuh akun Google di perangkat dan token debug App Check yang didaftarkan pemilik proyek di konsol Firebase.
-- Ditunda sampai setelah Fase 4: Ubah aset (tombolnya baru menampilkan pesan) dan menampilkan foto struk, lihat `docs/superpowers/plans/2026-12-22-setelah-fase-4.md`.
-- Langkah berikutnya: pemilik proyek memeriksa Fase 5 sebelum pekerjaan berikutnya dimulai.
+- Selesai di branch `finishing-1`: perbaikan dari `docs/2026-12-26-feedback-testing-1.md` (DECISIONS §8, §9, §13): halaman konfirmasi wajib, struk per barang, pop-up tanpa aset, **+ Baru** di Budget, dan mode tanpa akun. 439 unit test & 122 instrumented test lulus. Alur manual, scan struk lewat Gemini, kategori, dan tamu sudah dicoba di emulator `Medium_Phone`. Onboarding (poin 5) ditunda ke rencana tersendiri.
+- Belum diuji sungguhan: dialog izin notifikasi di Android 13+, login dan keluar akun Google, suara lewat Gemini, ucapan lewat mikrofon, dan kesepuluh poin feedback di HP asli. Login dan Gemini butuh akun Google di perangkat dan token debug App Check yang didaftarkan pemilik proyek di konsol Firebase.
+- Ditunda sampai setelah Fase 4: Ubah aset (tombolnya baru menampilkan pesan), lihat `docs/superpowers/plans/2026-12-22-setelah-fase-4.md`.
+- Langkah berikutnya: pemilik proyek memeriksa `finishing-1`, mendaftarkan token debug App Check HP asli, lalu menguji ulang kesepuluh poin di HP.
 
 Perbarui bagian Status ini setiap kali sebuah fase selesai.
