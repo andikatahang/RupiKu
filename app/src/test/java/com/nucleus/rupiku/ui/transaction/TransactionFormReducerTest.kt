@@ -5,6 +5,7 @@ import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.budget.BudgetChoice
 import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.model.available
@@ -17,7 +18,7 @@ import org.junit.Test
 class TransactionFormReducerTest {
     private val base = TransactionFormUiState(
         date = SampleData.today, assets = SampleData.assets,
-        budgetSources = mapOf(Category.MAKANAN to SampleData.bcaUtama),
+        budgets = listOf(BudgetChoice(1, "Makan", Category.MAKANAN, SampleData.bcaUtama, SampleData.today.minusDays(30), SampleData.today, 100_000)),
     )
 
     private fun TransactionFormUiState.type(vararg digits: Int) =
@@ -31,6 +32,44 @@ class TransactionFormReducerTest {
 
     @Test fun `category without budget source leaves source empty`() {
         assertNull(base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).source)
+    }
+
+    private val gocar = BudgetChoice(2, "Gocar", Category.TRANSPORTASI, null, SampleData.today, SampleData.today, 50_000)
+    private val gojek = gocar.copy(id = 3, name = "Gojek", source = SampleData.gopayUtama)
+
+    private fun reviewTransport() = base.copy(budgets = base.budgets + gocar + gojek)
+        .reduce(TransactionFormEvent.CategorySelected(Category.TRANSPORTASI)).type(9, 0, 0)
+        .copy(source = SampleData.bcaUtama)
+        .reduce(TransactionFormEvent.ReviewClicked)
+
+    @Test fun `two budgets in a category must be chosen on the review page`() {
+        val s = reviewTransport()
+        assertTrue(s.isReviewing)
+        assertNull(s.selectedBudget)
+        assertFalse(s.canSave)
+        assertEquals(listOf("bajet"), s.missingFields)
+
+        val picked = s.reduce(TransactionFormEvent.BudgetClicked).reduce(TransactionFormEvent.BudgetSelected(gojek.id))
+        assertEquals(gojek, picked.selectedBudget)
+        assertNull(picked.sheet)
+        assertTrue(picked.canSave)
+
+        val without = s.reduce(TransactionFormEvent.BudgetSelected(null))
+        assertNull(without.selectedBudget)
+        assertTrue(without.canSave)
+    }
+
+    @Test fun `picked budget only replaces a source the user did not choose`() {
+        val s = reviewTransport()
+        assertEquals(SampleData.bcaUtama, s.reduce(TransactionFormEvent.BudgetSelected(gojek.id)).source)
+        assertEquals(SampleData.gopayUtama, s.copy(isAutoSource = true).reduce(TransactionFormEvent.BudgetSelected(gojek.id)).source)
+    }
+
+    @Test fun `category, date, and type changes recompute the budget`() {
+        val s = reviewTransport().reduce(TransactionFormEvent.BudgetSelected(gojek.id))
+        assertEquals("Makan", s.reduce(TransactionFormEvent.CategorySelected(Category.MAKANAN)).selectedBudget?.name)
+        assertNull(s.reduce(TransactionFormEvent.DatePicked(SampleData.today.minusDays(1))).selectedBudget)
+        assertTrue(s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)).budgetOptions.isEmpty())
     }
 
     @Test fun `amount done needs a positive amount`() {

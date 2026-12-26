@@ -7,6 +7,7 @@ import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.budget.BudgetChoice
 import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.PocketUi
@@ -26,7 +27,7 @@ class SmartDraftTest {
             AssetUi(2, "GoPay", AssetSource.EWALLET, 100_000, listOf(PocketUi(21, "Jajan", 10_000), PocketUi(22, "Makan", 90_000))),
             AssetUi(3, "DANA", AssetSource.EWALLET, 80_000, emptyList()),
         ),
-        budgetSources = mapOf(Category.MAKANAN to bcaUtama),
+        budgets = listOf(BudgetChoice(1, "Makan", Category.MAKANAN, bcaUtama, today.minusDays(30), today, 100_000)),
     )
 
     private fun draft(
@@ -111,14 +112,14 @@ class SmartDraftTest {
     @Test
     fun `kategori dikenali walau belum ada bajetnya`() {
         val nongkrong = Category.custom(9, "Nongkrong", Category.HIBURAN, TransactionType.EXPENSE)
-        val noBudget = form.copy(budgetSources = emptyMap(), customCategories = listOf(nongkrong))
+        val noBudget = form.copy(budgets = emptyList(), customCategories = listOf(nongkrong))
         val unknown = draft(category = null, hint = "DANA").copy(note = "")
 
         // Draf tanpa kategori dilengkapi dari ucapan, dan nama kategori kustom mengalahkan tebakan bawaan.
         assertEquals(Category.MINUMAN, noBudget.withDraft(unknown, today, "beli kopi 25rb").category)
         val custom = noBudget.withDraft(draft(hint = "DANA"), today, "nongkrong 25rb pakai DANA")
         assertEquals(nongkrong, custom.category)
-        assertNull(custom.budgetNames[nongkrong])
+        assertNull(custom.selectedBudget)
         assertTrue(custom.canSave)
     }
 
@@ -136,6 +137,24 @@ class SmartDraftTest {
         assertEquals(dana, filled.source)
         assertEquals(bcaUtama, filled.target)
         assertNull(chosen.copy(target = bcaUtama).withDraft(draft(type = TransactionType.TRANSFER, category = null), today).target)
+    }
+
+    @Test
+    fun `nama bajet yang disebut memilih bajet, kategori, dan sumbernya`() {
+        val gocar = BudgetChoice(2, "Gocar", Category.TRANSPORTASI, null, today.minusDays(9), today, 50_000)
+        val gojek = gocar.copy(id = 3, name = "Gojek", source = FundSource(3, null))
+        val two = form.copy(budgets = listOf(gocar, gojek))
+        val trip = draft(category = Category.LAINNYA).copy(note = "", itemName = "Ke kampus")
+
+        val said = two.withDraft(trip, today, "naik gojek 25 ribu ke kampus")
+        assertEquals(gojek, said.selectedBudget)
+        assertEquals(Category.TRANSPORTASI, said.category)
+        assertEquals(FundSource(3, null), said.source)
+
+        val unclear = two.withDraft(trip.copy(category = Category.TRANSPORTASI), today, "ongkos 25 ribu")
+        assertTrue(unclear.needsBudget)
+        // Pengulangan suara tidak membawa bajet dari ucapan sebelumnya.
+        assertTrue(said.withDraft(trip.copy(category = Category.TRANSPORTASI), today, "ongkos 25 ribu").needsBudget)
     }
 
     @Test

@@ -72,7 +72,7 @@ class TransactionViewModelTest {
         )
     }
     private val budgets = FakeBudgetRepository().apply {
-        budgets.value = listOf(budget(1, bcaUtama), budget(2, gopay))
+        budgets.value = listOf(budget(1, bcaUtama))
     }
     private val dao = FakeCustomCategoryDao()
 
@@ -496,10 +496,53 @@ class TransactionViewModelTest {
         draft = { fullDraft.copy(note = "Untuk rapat", itemName = "Kopi") }
         val vm = viewModel()
         vm.capture()
-        assertEquals("Makan 1, Makan 2", vm.state.budgetNames[Category.MAKANAN])
+        assertEquals("Makan 1", vm.state.selectedBudget?.name)
         vm.onEvent(TransactionFormEvent.ItemNameChanged("Kopi susu"))
         vm.onEvent(TransactionFormEvent.SaveClicked)
         assertEquals("Kopi susu · Untuk rapat", transactions.added.single().note)
+        assertEquals(1L, transactions.added.single().budgetId)
+    }
+
+    @Test
+    fun `dua bajet sekategori wajib dipilih dan hanya satu yang tersimpan`() = runTest {
+        budgets.budgets.value = listOf(budget(1, bcaUtama), budget(2, gopay))
+        val vm = viewModel()
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertTrue(transactions.added.isEmpty())
+
+        vm.onEvent(TransactionFormEvent.BudgetSelected(2))
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertEquals(2L, transactions.added.single().budgetId)
+    }
+
+    @Test
+    fun `ubah transaksi mempertahankan bajet yang periodenya sudah berganti`() = runTest {
+        val old = TransactionEntity(
+            id = 7, type = TransactionType.EXPENSE, amount = 5_000, date = today.minusMonths(1), recordedAt = 0,
+            note = "", category = "makanan", assetId = 1, pocketId = 11, budgetId = 1,
+        )
+        transactions.transactions.value = listOf(old)
+        val vm = viewModel(id = 7)
+        vm.onEvent(TransactionFormEvent.NoteChanged("Bakso"))
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertEquals(1L, transactions.updated.single().budgetId)
+    }
+
+    @Test
+    fun `transaksi lama tanpa bajet tetap bisa diubah tanpa memilih`() = runTest {
+        budgets.budgets.value = listOf(budget(1, bcaUtama), budget(2, gopay))
+        transactions.transactions.value = listOf(
+            TransactionEntity(
+                id = 7, type = TransactionType.EXPENSE, amount = 5_000, date = today, recordedAt = 0,
+                note = "", category = "makanan", assetId = 1, pocketId = 11,
+            ),
+        )
+        val vm = viewModel(id = 7)
+        assertTrue(vm.state.canSave)
+        vm.onEvent(TransactionFormEvent.BudgetSelected(2))
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertEquals(2L, transactions.updated.single().budgetId)
     }
 
     private val second = "receipts/struk_2.jpg"

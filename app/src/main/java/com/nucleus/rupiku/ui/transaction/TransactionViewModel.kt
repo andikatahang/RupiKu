@@ -19,6 +19,7 @@ import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.budget.BudgetChoice
 import com.nucleus.rupiku.ui.common.collectInto
 import com.nucleus.rupiku.ui.common.launchSave
 import com.nucleus.rupiku.ui.common.logFailure
@@ -94,8 +95,7 @@ class TransactionViewModel(
         collectInto(combine(budgets.observeBudgets(), categories.custom, ::Pair), ::loadFailed) { (list, custom) ->
             _uiState.update {
                 it.copy(
-                    budgetSources = budgetSources(list, custom),
-                    budgetNames = budgetNames(list, custom),
+                    budgets = choices(list, custom),
                     customCategories = custom,
                 )
             }
@@ -356,6 +356,7 @@ class TransactionViewModel(
                         note = tx.note,
                         date = tx.date,
                         source = tx.source,
+                        budgetId = entity.budgetId ?: NO_BUDGET,
                         target = tx.target,
                         receiptUri = entity.receiptUri,
                         inputSource = entity.inputSource,
@@ -381,22 +382,18 @@ class TransactionViewModel(
 
     private fun showMessage(message: String) = _uiState.update { it.copy(message = message) }
 
-    /** Sama dengan `BudgetRepository.sourceForCategory`: bajet aktif pertama yang punya sumber dana. */
-    private fun budgetSources(list: List<BudgetWithUsage>, custom: List<Category>): Map<Category, FundSource> =
-        buildMap {
-            list.map { it.budget }.filterNot { it.finished }.forEach { budget ->
-                val category = Category.fromKey(budget.category, custom) ?: return@forEach
-                val assetId = budget.sourceAssetId ?: return@forEach
-                putIfAbsent(category, FundSource(assetId, budget.sourcePocketId))
-            }
-        }
-
-    /** Satu kategori boleh punya beberapa bajet aktif; semuanya ikut terpakai. */
-    private fun budgetNames(list: List<BudgetWithUsage>, custom: List<Category>): Map<Category, String> =
-        list.map { it.budget }.filterNot { it.finished }
-            .mapNotNull { budget -> Category.fromKey(budget.category, custom)?.let { it to budget.name } }
-            .groupBy({ it.first }, { it.second })
-            .mapValues { (_, names) -> names.joinToString() }
+    /** Bajet yang sudah selesai ikut dimuat supaya transaksi lama di periodenya tetap bisa disambungkan. */
+    private fun choices(list: List<BudgetWithUsage>, custom: List<Category>): List<BudgetChoice> = list.mapNotNull { (budget, used) ->
+        BudgetChoice(
+            id = budget.id,
+            name = budget.name,
+            category = Category.fromKey(budget.category, custom) ?: return@mapNotNull null,
+            source = budget.sourceAssetId?.let { FundSource(it, budget.sourcePocketId) },
+            start = budget.startDate,
+            end = budget.endDate,
+            remaining = budget.limitAmount - used,
+        )
+    }
 
     /** Hanya dipanggil setelah [TransactionFormUiState.canSave]; `recordedAt` diisi repository. */
     private fun TransactionFormUiState.toEntity(): TransactionEntity {
@@ -418,6 +415,11 @@ class TransactionViewModel(
             toPocketId = to?.pocketId,
             receiptUri = receiptUri,
             inputSource = inputSource,
+            budgetId = savedBudgetId(),
         )
     }
+
+    /** Bajet berulang sudah pindah periode: transaksi lama tetap memakai bajetnya selama kategorinya sama. */
+    private fun TransactionFormUiState.savedBudgetId(): Long? = selectedBudget?.id
+        ?: budgets.firstOrNull { type == TransactionType.EXPENSE && budgetOptions.isEmpty() && it.id == budgetId }?.id
 }

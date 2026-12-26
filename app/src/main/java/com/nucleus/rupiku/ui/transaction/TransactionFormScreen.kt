@@ -668,14 +668,14 @@ private fun EditTransactionPageBody(
                                     onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
                                 )
                                 EditDetailDivider()
-                                if (state.isReviewing) {
-                                    EditDetailRow(
-                                        label = "Bajet",
-                                        value = state.category?.let { state.budgetNames[it] } ?: "-",
-                                        onClick = null,
-                                    )
-                                    EditDetailDivider()
-                                }
+                                EditDetailRow(
+                                    label = "Bajet",
+                                    value = state.selectedBudget?.name ?: if (state.needsBudget) "Pilih bajet" else "-",
+                                    supporting = state.selectedBudget?.remainingLabel,
+                                    placeholder = state.needsBudget,
+                                    onClick = { onEvent(TransactionFormEvent.BudgetClicked) }.takeIf { state.budgetOptions.isNotEmpty() },
+                                )
+                                EditDetailDivider()
                                 EditDetailRow(
                                     label = "Sumber dana",
                                     value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
@@ -923,7 +923,6 @@ private fun TransactionFormExpensePreview() = RupiKuTheme {
         TransactionFormUiState(
             date = SampleData.today,
             assets = SampleData.assets,
-            budgetSources = mapOf(Category.MAKANAN to SampleData.bcaUtama),
         ),
         today = SampleData.today,
         onEvent = {},

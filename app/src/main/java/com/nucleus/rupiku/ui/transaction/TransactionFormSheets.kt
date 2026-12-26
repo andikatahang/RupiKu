@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.budget.BudgetChoice
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountKeypadSheet
 import com.nucleus.rupiku.ui.components.CategoryIcon
@@ -61,6 +63,7 @@ import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.NewCategorySheet
+import com.nucleus.rupiku.ui.components.OptionRow
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
@@ -184,6 +187,14 @@ internal fun TransactionFormSheets(
             )
         }
 
+        TxSheet.BUDGET -> StepBottomSheet(
+            title = "Pilih bajet",
+            onClose = { onEvent(TransactionFormEvent.CloseSheet) },
+        ) {
+            val dismissSheet = LocalSheetDismiss.current
+            BudgetPicker(state) { id -> dismissSheet { onEvent(TransactionFormEvent.BudgetSelected(id)) } }
+        }
+
         TxSheet.NEW_CATEGORY -> NewCategorySheet(
             name = state.newCategoryName,
             icon = state.newCategoryIcon,
@@ -240,6 +251,34 @@ internal fun TransactionFormSheets(
                 color = RupiKuColors.Secondary,
             )
         }
+    }
+}
+
+internal val BudgetChoice.remainingLabel: String
+    get() = if (remaining >= 0) "Sisa ${remaining.toRupiah()}" else "Lebih ${(-remaining).toRupiah()}"
+
+@Composable
+private fun BudgetPicker(state: TransactionFormUiState, onSelect: (Long?) -> Unit) {
+    val shape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+    Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, RupiKuColors.Line, shape).selectableGroup()) {
+        state.budgetOptions.forEach { budget ->
+            OptionRow(
+                name = budget.name,
+                note = null,
+                trailing = budget.remainingLabel,
+                selected = budget == state.selectedBudget,
+                enabled = true,
+                onClick = { onSelect(budget.id) },
+            )
+        }
+        OptionRow(
+            name = "Tanpa bajet",
+            note = null,
+            trailing = null,
+            selected = state.budgetId == NO_BUDGET,
+            enabled = true,
+            onClick = { onSelect(null) },
+        )
     }
 }
 
@@ -598,7 +637,7 @@ private fun StepSourceSelectionSheet(
             minAmount = if (isIncome) 0 else state.amountValue,
             noteFor = { source ->
                 if (!isIncome) {
-                    category?.takeIf { source == state.budgetSources[it] }?.let { "Bajet ${it.label}" }
+                    state.selectedBudget?.takeIf { it.source == source }?.let { "Bajet ${it.name}" }
                 } else {
                     null
                 }

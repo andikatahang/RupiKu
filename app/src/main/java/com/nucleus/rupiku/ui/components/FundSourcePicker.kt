@@ -47,7 +47,7 @@ fun FundSourcePicker(
     Column(modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
         if (noneLabel != null) {
             Column(Modifier.fillMaxWidth().fadeUpReveal(0).clip(CardShape).border(1.dp, RupiKuColors.Line, CardShape)) {
-                OptionRow(noneLabel, note = null, balance = null, selected = selected == null, enabled = true, onClick = onSelectNone)
+                OptionRow(noneLabel, note = null, trailing = null, selected = selected == null, enabled = true, onClick = onSelectNone)
             }
         }
         val offset = if (noneLabel != null) 1 else 0
@@ -72,7 +72,7 @@ fun FundSourcePicker(
                     OptionRow(
                         name = option.name,
                         note = noteFor(option.source),
-                        balance = option.balance,
+                        trailing = option.balance.toRupiah(),
                         selected = option.source == selected,
                         enabled = option.balance + extraAvailable(option.source) >= minAmount,
                         onClick = { onSelect(option.source) },
@@ -86,7 +86,7 @@ fun FundSourcePicker(
 private val CardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
 
 @Composable
-private fun OptionRow(name: String, note: String?, balance: Long?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun OptionRow(name: String, note: String?, trailing: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
         Row(
@@ -114,7 +114,7 @@ private fun OptionRow(name: String, note: String?, balance: Long?, selected: Boo
                     )
                 }
             }
-            if (balance != null) Text(balance.toRupiah(), style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
+            if (trailing != null) Text(trailing, style = RupiKuText.Body15.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Ink)
             RupiKuRadio(selected = selected, enabled = enabled)
         }
     }
