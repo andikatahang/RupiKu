@@ -37,6 +37,14 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets WHERE finished = 0 AND category = :category ORDER BY id ASC")
     suspend fun getActiveByCategory(category: String): List<BudgetEntity>
 
+    @Query(
+        "SELECT b.*, COALESCE(SUM(t.amount), 0) AS used FROM budgets b " +
+            "LEFT JOIN transactions t ON t.type = 'EXPENSE' AND t.category = b.category " +
+            "AND t.date BETWEEN b.start_date AND b.end_date " +
+            "WHERE b.finished = 0 AND b.category = :category GROUP BY b.id ORDER BY b.id ASC",
+    )
+    suspend fun getActiveUsage(category: String): List<BudgetWithUsage>
+
     @Query("SELECT * FROM budgets WHERE id = :id")
     suspend fun getById(id: Long): BudgetEntity?
 

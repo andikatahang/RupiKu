@@ -70,7 +70,7 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **Pencatatan transaksi.** Pengeluaran dan pemasukan dengan nominal, kategori, kantong, tanggal, catatan, foto struk dari kamera atau galeri, serta **input pintar via suara (mikrofon) dan scan struk otomatis (kamera/galeri)** untuk mengisi draf transaksi, lengkap dengan riwayat semua transaksi. | Integrasi API bank atau dompet digital untuk membaca saldo otomatis |
 | **Bajet per kategori.** Sumber dana (kantong) opsional, batas dalam Rupiah atau value dari saldo sumber dana, periode mingguan, bulanan, atau tahunan, toggle ulangi, mode harian, dan indikator half ring budget berjalan. | Sinkronisasi mutasi otomatis dari SMS/notifikasi bank |
 | **Langganan, laporan, dan notifikasi.** Tagihan langganan bulanan atau tahunan dengan jatuh tempo, kartu tagihan di Beranda menjelang jatuh tempo, laporan mingguan dan bulanan per kategori, notifikasi bajet, dan pengingat mencatat. | Rekomendasi bajet otomatis dari AI |
-| **Asisten AI dan badge.** Chatbot untuk konsultasi pembelian beserta simulasi dampaknya pada keuangan, serta badge streak mencatat (opsional). | Widget di layar utama HP |
+| **Asisten AI dan badge.** Chatbot online yang menjawab pertanyaan seputar keuangan pengguna dan aplikasi RupiKu, termasuk konsultasi pembelian beserta simulasi dampaknya, serta badge streak mencatat (opsional). | Widget di layar utama HP |
 
 ### **4.2  Assumptions & Constraints**
 
@@ -110,14 +110,14 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-014** | Pengguna | Menghitung batas bajet dari value dikali saldo kantong sumber dana, lalu menampilkan hasilnya dalam Rupiah sebelum disimpan. Pilihan value hanya aktif jika sumber dana dipilih | Pengguna mengisi batas dalam bentuk value | High | **M** |
 | **FR-015** | Pengguna | Menyimpan langganan beserta nama, total tagihan, periode tagihan (bulanan atau tahunan), jatuh tempo, kategori, dan sumber dana pembayarannya. Diisi bertahap: pilih kategori, pop-up nama, total (keypad kalkulator), periode, dan jatuh tempo, lalu pop-up sumber dana | Pengguna menekan Simpan langganan | Med | **M** |
 | **FR-016** | Pengguna | Mencatat pengeluaran dengan kategori langganan itu dari sumber dana pembayarannya, lalu memajukan jatuh tempo berikutnya satu bulan atau satu tahun sesuai periodenya | Pengguna menekan Bayar pada sebuah tagihan | Med | **M** |
-| **FR-017** | Pengguna | Menjawab pertanyaan pembelian dengan format keputusan, alasan dengan angka, dan alternatif, berdasarkan simulasi yang dihitung aplikasi dari saldo kantong, sisa bajet kategori, jatah harian, dan langganan yang belum dibayar | Pengguna menanyakan rencana pembelian ke chatbot | High | **M** |
+| **FR-017** | Pengguna | Menjawab pertanyaan bebas seputar keuangan pengguna dan aplikasi RupiKu, serta menolak topik lain dengan ramah. Khusus rencana pembelian, menjawab dengan format keputusan, alasan dengan angka, dan alternatif, berdasarkan simulasi yang dihitung aplikasi dari saldo kantong, sisa bajet kategori, jatah harian, dan langganan yang belum dibayar | Pengguna mengirim pertanyaan ke chatbot | High | **M** |
 | **FR-018** | Pengguna | Menolak pesan baru dan memberi tahu bahwa kuota chat hari itu sudah habis | Jumlah chat pengguna hari itu sudah mencapai 20 | Med | **M** |
 | **FR-019** | Pengguna | Menampilkan laporan mingguan atau bulanan dalam dua circle chart interaktif (`Pengeluaran` per kategori dan `Pemasukan` per aset tujuan): total, persentase, kategori/sumber terbesar, perbandingan periode sebelumnya, serta daftar detail transaksi saat salah satu irisan/ikon di chart diketuk | Pengguna mengetuk ikon Laporan di panel putih Aktivitas dan memilih Pengeluaran/Pemasukan serta mingguan atau bulanan | High | **M** |
 | **FR-020** | Pengguna | Menyimpan pilihan notifikasi yang ingin diterima pengguna | Pengguna mengubah pengaturan notifikasi di menu Lainnya | Low | **M** |
 | **FR-021** | Pengguna | Mengekspor atau menghapus semua data milik pengguna, termasuk riwayat chat | Pengguna memilih Ekspor data atau Hapus semua data | Med | **M** |
 | **FR-022** | Pengguna | Keluar dari akun Google setelah mengonfirmasi pop-up bottom sheet keluar dan kembali ke layar login, dengan data di HP tetap tersimpan | Pengguna memilih Keluar di menu Lainnya lalu menekan Ya, keluar pada pop-up konfirmasi | Low | **M** |
 | **FR-023** | Pengguna | Menampilkan apresiasi streak mencatat saat ini (ikon api, jumlah hari, dan pesan apresiasi, tanpa progress bar) di bawah profil akun pada header halaman Lainnya; hanya tampil saat streak menyala (mulai dari angka `1` pada hari ke-2 mencatat berturut-turut) | Pengguna membuka layar Lainnya ketika streak sedang menyala | Low | **C** |
-| **FR-024** | Pengguna | Mencadangkan dan menyinkronkan data ke akun Google | Ditunda sampai V1 selesai | Low | **W** |
+| **FR-024** | Pengguna | Mencadangkan dan menyinkronkan database ke Firebase per akun Google pengguna (bukan Google Drive) | Ditunda sampai V1 selesai | Low | **W** |
 | **FR-038** | Pengguna | Mencatat transaksi melalui suara (mikrofon) dengan ucapan Bahasa Indonesia yang otomatis diterjemahkan menjadi draf transaksi (jenis, kategori, nominal, catatan, sumber dana) untuk ditinjau lalu disimpan atau diubah | Pengguna mengetuk ikon Mikrofon di header kanan halaman Catat transaksi | Med | **S** |
 
 ### **5.2  FR Table: Sistem (proses otomatis dan Asisten AI)**
@@ -133,8 +133,8 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | **FR-031** | Sistem | Menampilkan maksimal 3 tagihan belum dibayar yang paling mendekati tanggal penagihan (termasuk lewat jatuh tempo) beserta aksi Bayar dan tombol Lihat detail (+N lainnya) ke halaman Langganan di panel putih terpadu Beranda (selalu terbuka, menampilkan "Tidak ada tagihan dalam waktu dekat" jika kosong), tanpa proses latar belakang | Beranda dibuka | Med | **M** |
 | **FR-032** | Sistem | Mengirim notifikasi bajet hampir habis dan bajet terlampaui | Pemakaian bajet mencapai 80% dan melewati 100% | High | **M** |
 | **FR-033** | Sistem | Mengirim pengingat jaga streak menjelang pergantian tanggal (pukul 19.00) agar streak yang sedang menyala tidak padam | Pukul 19.00 jika streak sedang menyala (atau di hari toleransi) dan hari itu belum ada transaksi tercatat (`recorded_at`) | Med | **M** |
-| **FR-034** | Sistem | Mengirim hanya ringkasan angka ke layanan AI, tanpa nama aset, catatan pribadi, atau email pengguna | Setiap kali chatbot memanggil Gemini | High | **M** |
-| **FR-035** | Sistem | Memberi jawaban berbasis aturan dari hasil simulasi dan memberi tahu bahwa AI sedang tidak tersedia | Tidak ada internet atau panggilan Gemini gagal | Med | **S** |
+| **FR-034** | Sistem | Mengirim hanya ringkasan angka dari aset yang diizinkan pengguna ke layanan AI, tanpa nama aset, catatan pribadi, atau email pengguna. Pengguna memilih aset itu saat pertama membuka chatbot dan bisa mengubahnya kapan saja | Setiap kali chatbot memanggil Gemini | High | **M** |
+| **FR-035** | Sistem | Menonaktifkan pengiriman pesan dan memberi tahu bahwa Tanya RupiKu butuh internet; jika panggilan Gemini gagal, mengembalikan pertanyaan ke kolom ketik tanpa mengurangi kuota | Tidak ada internet atau panggilan Gemini gagal | Med | **S** |
 | **FR-036** | Sistem | Menghitung streak mencatat dari timestamp pencatatan sistem (`recorded_at`, bukan tanggal kejadian `date`): mulai menyala dengan angka `1` pada hari ke-2 berturut-turut, memberi toleransi 1 hari jika terlewat 1 hari penuh (mencatat pada hari toleransi otomatis melanjutkan streak), dan mereset ke 0 jika terlewat 2 hari penuh atau lebih | Setiap kali transaksi disimpan dan setiap pergantian hari | Low | **C** |
 | **FR-037** | Sistem | Memberikan badge konsistensi mencatat | Streak mencapai 3, 7, dan 30 hari | Low | **C** |
 | **FR-039** | Sistem | Mengekstrak draf transaksi terstruktur (jenis, kategori, nominal, catatan, tanggal, petunjuk kantong) dari transkrip suara atau foto struk lewat Gemini (Firebase AI Logic) dengan fallback parser offline (untuk suara) dan isi manual dengan struk terlampir (untuk foto) saat tidak ada internet atau kuota harian habis | Pengguna selesai berbicara di Mode Voice atau memilih/memotret gambar di Mode Kamera/Galeri | Med | **S** |
@@ -264,9 +264,9 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 
 | \# | Step description |
 | :---: | ----- |
-| **1** | Pengguna membuka Asisten dan mengetik "Aku pengen beli sepatu 800rb, oke ga?". |
+| **1** | Pengguna membuka Asisten, memilih aset yang boleh dibaca (hanya saat pertama), dan mengetik "Aku pengen beli sepatu 800rb, oke ga?". |
 | **2** | Sistem memeriksa kuota chat hari itu dan ketersediaan internet. |
-| **3** | Sistem menghitung simulasi pembelian dari saldo kantong, sisa bajet kategori terkait, jatah harian, dan langganan yang belum dibayar. |
+| **3** | Sistem menghitung simulasi pembelian dari saldo, sisa bajet kategori terkait, jatah harian, dan langganan yang belum dibayar pada aset yang diizinkan. |
 | **4** | Sistem mengirim pertanyaan beserta ringkasan angka, tanpa nama aset atau catatan pribadi, ke Gemini. |
 | **5** | Sistem menampilkan jawaban berisi keputusan, alasan dengan angka, dan alternatif. |
 | **6** | Sistem menambah hitungan chat hari itu dan menampilkan sisa kuota. |
@@ -276,12 +276,15 @@ Mahasiswa yang menyimpan uang di beberapa rekening, dompet digital, dan tunai ti
 | Decision Point | YES / Success path | NO / Error path |
 | ----- | ----- | ----- |
 | **Kuota chat hari ini masih ada?** | Pertanyaan diproses | Sistem menolak pesan dan memberi tahu bahwa kuota habis sampai besok |
-| **Internet tersedia dan Gemini merespons?** | Jawaban dari Gemini ditampilkan | Sistem memberi jawaban berbasis aturan dari hasil simulasi dan memberi tahu bahwa AI sedang tidak tersedia |
+| **Internet tersedia dan Gemini merespons?** | Jawaban dari Gemini ditampilkan | Sistem memberi tahu bahwa chatbot butuh internet atau belum bisa menjawab; pertanyaan tetap ada di kolom ketik dan kuota tidak berkurang |
 
 ### **Edge Cases**
 
 | Edge Case | What the system must do |
 | ----- | ----- |
+| **Pertanyaan bukan rencana pembelian** | Chatbot menjawab langsung dari ringkasan keuangan atau pengetahuan tentang RupiKu, tanpa simulasi. |
+| **Pertanyaan di luar keuangan pengguna dan RupiKu** | Chatbot menolak dengan ramah dan menawarkan bantuan soal keuangan atau RupiKu. |
+| **Aset yang ditanyakan tidak diizinkan** | Chatbot memberi tahu bahwa aset itu belum boleh dibaca dan cara mengizinkannya. |
 | **Harga barang tidak disebutkan** | Chatbot menanyakan perkiraan harga sebelum menghitung simulasi. |
 | **Kategori barang belum punya bajet** | Simulasi hanya memakai saldo kantong dan langganan yang belum dibayar. |
 | **Pengguna tetap ingin membeli** | Sistem tidak melarang; pengguna bisa langsung mencatat pembelian, lalu saldo dan bajet dihitung ulang seperti biasa. |
@@ -429,4 +432,6 @@ Tenggat pengumpulan: 30 Desember 2026.
 | v2.12 | 19 Des 2026 | Team | Tambah kategori tetap **Transfer** (17 kategori pengeluaran, terurut dari paling sering digunakan dengan Lainnya terakhir) serta 6 kategori tetap **Pemasukan** (Gaji, Transfer, Investasi, Bunga, Cashback, Pemasukan Lainnya) dengan alur catat pemasukan bertahap yang sama seperti pengeluaran (FR-007, FR-012, DECISIONS §8–§9) |
 | v2.13 | 21 Des 2026 | Team | Kategori kustom: pengguna menambah kategori dari kartu **+ Baru** di Catat transaksi (nama ≤ 20 karakter + gambar dari ikon kategori bawaan), tampil sebelum Lainnya di semua pilihan kategori (FR-012); ikon 3D di grid kategori diperbesar dari 28 ke 36 |
 | v2.14 | 21 Des 2026 | Team | Halaman Kategori menjadi grid gabungan pengeluaran & pemasukan yang bisa diatur urutannya dengan tahan-geser; urutan dipakai di semua Pilih kategori (FR-012) |
+| v2.15 | 22 Des 2026 | Team | Backup (FR-024, setelah V1) memakai Firebase per akun Google, bukan Google Drive; backup otomatis Android dimatikan |
+| v2.16 | 22 Des 2026 | Team | Tanya RupiKu menjawab pertanyaan bebas seputar keuangan pengguna dan RupiKu, hanya aktif saat online, dan hanya membaca aset yang diizinkan pengguna (FR-017, FR-034, FR-035) |
 

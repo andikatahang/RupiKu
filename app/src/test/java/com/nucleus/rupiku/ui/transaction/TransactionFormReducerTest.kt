@@ -5,7 +5,9 @@ import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.sample.SampleData
+import com.nucleus.rupiku.ui.model.available
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,14 +58,23 @@ class TransactionFormReducerTest {
         assertEquals(TxSheet.AMOUNT, src.reduce(TransactionFormEvent.CloseSheet).sheet)
     }
 
-    @Test fun `transfer first switches to transfer keeping amount and target`() {
-        val s = base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).type(9)
+    @Test fun `transfer first fills the shortfall and keeps the expense`() {
+        val expense = base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).type(9, 0, 0, 0, 0, 0, 0)
             .reduce(TransactionFormEvent.SourceSelected(FundSource(2, 21)))
-            .reduce(TransactionFormEvent.TransferFirstClicked)
+        val s = expense.reduce(TransactionFormEvent.TransferFirstClicked)
         assertEquals(TransactionType.TRANSFER, s.type)
         assertEquals(FundSource(2, 21), s.target)
-        assertEquals(9L, s.amountValue)
+        assertEquals(9_000_000L - base.assets.available(FundSource(2, 21)), s.amountValue)
+        assertNull(s.source)
         assertNull(s.sheet)
+        assertEquals(expense, s.expenseDraft)
+    }
+
+    @Test fun `transfer first without a pocket takes the full amount`() {
+        val s = base.reduce(TransactionFormEvent.CategorySelected(Category.HIBURAN)).type(9)
+            .reduce(TransactionFormEvent.TransferFirstClicked)
+        assertNull(s.target)
+        assertEquals(9L, s.amountValue)
     }
 
     @Test fun `transfer needs different source and target`() {
@@ -159,22 +170,20 @@ class TransactionFormReducerTest {
         assertEquals(SampleData.bcaUtama, s.target)
     }
 
-    @Test fun `voice and camera actions open their respective sheets and apply drafts`() {
+    @Test fun `voice and camera actions open their respective sheets`() {
         val voice = base.reduce(TransactionFormEvent.VoiceClicked)
         assertEquals(TxSheet.VOICE, voice.sheet)
         assertEquals(VoiceCaptureStage.LISTENING, voice.voiceStage)
-        val editedVoice = voice.reduce(TransactionFormEvent.ApplyVoiceDraftAndEdit)
-        assertEquals(TxSheet.AMOUNT, editedVoice.sheet)
-        assertEquals(Category.MINUMAN, editedVoice.category)
-        assertEquals(28_000L, editedVoice.amountValue)
 
         val cam = base.reduce(TransactionFormEvent.CameraClicked)
         assertEquals(TxSheet.CAMERA, cam.sheet)
         assertEquals(CameraCaptureStage.CAPTURE, cam.cameraStage)
-        val editedCam = cam.reduce(TransactionFormEvent.ApplyCameraDraftAndEdit)
-        assertEquals(TxSheet.AMOUNT, editedCam.sheet)
-        assertEquals(32_000L, editedCam.amountValue)
-        assertEquals("struk_17des.jpg", editedCam.receiptUri)
+
+        val captured = base.reduce(TransactionFormEvent.ReceiptCaptured("receipts/struk_1.jpg"))
+        assertEquals(TxSheet.CAMERA, captured.sheet)
+        assertEquals(CameraCaptureStage.SCANNING, captured.cameraStage)
+        val transfer = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.TRANSFER))
+        assertNull(transfer.reduce(TransactionFormEvent.AmountClicked).sheet)
     }
 
     @Test fun `income requires category and preserves shared Transfer category across expense and income`() {
@@ -241,5 +250,18 @@ class TransactionFormReducerTest {
         assertEquals(Category.SEWA, s.categoryChoices.first())
         assertEquals(Category.LAINNYA, s.categoryChoices.last())
         assertEquals(Category.GAJI, s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)).categoryChoices.first())
+    }
+
+    @Test fun `created category already delivered by the flow is not listed twice`() {
+        val created = Category.custom(7, "Nongkrong", Category.HIBURAN, TransactionType.EXPENSE)
+        val s = base.copy(customCategories = listOf(created))
+            .reduce(TransactionFormEvent.CustomCategoryCreated(created))
+        assertEquals(listOf(created), s.customCategories)
+    }
+
+    @Test fun `balance drop from a successful save does not flag the source as insufficient`() {
+        val s = base.copy(source = gopay, amount = KeypadExpression.of(200_000))
+        assertFalse(s.isSourceSufficient)
+        assertTrue(s.copy(saveStatus = SaveMorphStatus.SUCCESS).isSourceSufficient)
     }
 }

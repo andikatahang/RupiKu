@@ -17,7 +17,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.nucleus.rupiku.R
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -33,6 +38,12 @@ class FirebaseAuthRepository(
 
     override val currentUser: AuthUser?
         get() = auth.currentUser?.toAuthUser()
+
+    override val session: Flow<AuthUser?> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.toAuthUser()) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }
 
     override suspend fun signIn(activity: Activity): SignInResult = try {
         val option = GetGoogleIdOption.Builder()
@@ -56,15 +67,15 @@ class FirebaseAuthRepository(
         signInResultFor(e)
     }
 
-    override suspend fun signOut() {
+    // Layar pemanggil tertutup begitu sesi berakhir; pembersihan kredensial tidak boleh ikut batal.
+    override suspend fun signOut() = withContext(NonCancellable) {
         auth.signOut()
         try {
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Gagal membersihkan kredensial: ${e.javaClass.simpleName}")
         }
+        Unit
     }
 
     private fun FirebaseUser.toAuthUser(): AuthUser = authUserFor(displayName, email)

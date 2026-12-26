@@ -11,10 +11,10 @@ class AssistantReducerTest {
 
     @Test fun `send is enabled only with text and quota`() {
         assertFalse(state.canSend)
-        assertFalse(state.reduce(AssistantEvent.InputChanged("   ")).canSend)
-        assertTrue(state.reduce(AssistantEvent.InputChanged("Beli jaket 300rb?")).canSend)
-        assertFalse(state.copy(quotaUsed = 20).reduce(AssistantEvent.InputChanged("x")).canSend)
-        assertFalse(state.copy(isSending = true).reduce(AssistantEvent.InputChanged("x")).canSend)
+        assertFalse(state.copy(input = "   ").canSend)
+        assertTrue(state.copy(input = "Beli jaket 300rb?").canSend)
+        assertFalse(state.copy(quotaUsed = 20, input = "x").canSend)
+        assertFalse(state.copy(pendingQuestion = "y", input = "x").canSend)
     }
 
     @Test fun `quota label`() {
@@ -23,11 +23,8 @@ class AssistantReducerTest {
         assertTrue(state.copy(quotaUsed = 20).quotaExhausted)
     }
 
-    @Test fun `send clears input when allowed`() {
-        val typed = state.reduce(AssistantEvent.InputChanged("Beli jaket 300rb?"))
-        assertEquals("", typed.reduce(AssistantEvent.SendClicked).input)
-
-        val exhausted = state.copy(quotaUsed = 20).reduce(AssistantEvent.InputChanged("x"))
-        assertEquals("x", exhausted.reduce(AssistantEvent.SendClicked).input)
+    @Test fun `offline mematikan tombol kirim`() {
+        assertTrue(state.copy(input = "Hi?").canSend)
+        assertFalse(state.copy(input = "Hi?", isOnline = false).canSend)
     }
 }

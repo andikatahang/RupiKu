@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
+import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
@@ -51,56 +52,58 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
         header = { BudgetHeader(state, onEvent) },
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = RupiKuTokens.Space.Screen,
-                end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Xxl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            if (state.warningCount > 0) {
-                item(key = "warning") {
-                    NoticeBox("${state.warningCount} bajet hampir habis")
+        DataLoadContainer(state.loadStatus, onRetry = { onEvent(BudgetEvent.RetryClicked) }) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = RupiKuTokens.Space.Screen,
+                    end = RupiKuTokens.Space.Screen,
+                    top = RupiKuTokens.Space.Xxl,
+                ),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+            ) {
+                if (state.warningCount > 0) {
+                    item(key = "warning") {
+                        NoticeBox("${state.warningCount} bajet hampir habis")
+                    }
                 }
-            }
-            if (state.budgets.isEmpty()) {
-                item(key = "empty") {
-                    Text(
-                        "Belum ada bajet aktif.",
-                        style = RupiKuText.Body15,
-                        color = RupiKuColors.Secondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Xxl),
-                    )
-                }
-            } else {
-                itemsIndexed(state.budgets, key = { _, it -> it.id }) { index, budget ->
-                    BudgetCard(
-                        budget = budget,
-                        assets = state.assets,
-                        onClick = { onEvent(BudgetEvent.BudgetClicked(budget.id)) },
-                        modifier = Modifier.fadeUpReveal(index),
-                    )
-                }
-            }
-            item(key = "finished") {
-                ListRow(
-                    title = "Bajet selesai (${state.finished.size})",
-                    trailing = {
-                        Icon(
-                            Icons.Rounded.ChevronRight,
-                            contentDescription = null,
-                            tint = RupiKuColors.Secondary,
+                if (state.budgets.isEmpty()) {
+                    item(key = "empty") {
+                        Text(
+                            "Belum ada bajet aktif.",
+                            style = RupiKuText.Body15,
+                            color = RupiKuColors.Secondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = RupiKuTokens.Space.Xxl),
                         )
-                    },
-                    onClick = { onEvent(BudgetEvent.FinishedClicked) },
-                    modifier = Modifier.fadeUpReveal(state.budgets.size),
-                )
-            }
-            item(key = "bottom_clearance") {
-                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+                    }
+                } else {
+                    itemsIndexed(state.budgets, key = { _, it -> it.id }) { index, budget ->
+                        BudgetCard(
+                            budget = budget,
+                            assets = state.assets,
+                            onClick = { onEvent(BudgetEvent.BudgetClicked(budget.id)) },
+                            modifier = Modifier.fadeUpReveal(index),
+                        )
+                    }
+                }
+                item(key = "finished") {
+                    ListRow(
+                        title = "Bajet selesai (${state.finished.size})",
+                        trailing = {
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = RupiKuColors.Secondary,
+                            )
+                        },
+                        onClick = { onEvent(BudgetEvent.FinishedClicked) },
+                        modifier = Modifier.fadeUpReveal(state.budgets.size),
+                    )
+                }
+                item(key = "bottom_clearance") {
+                    Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+                }
             }
         }
     }
@@ -114,6 +117,7 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
             FieldLabel("Pilih kategori")
             CategoryTileGrid(
                 onSelect = { category -> dismissSheet { onEvent(BudgetEvent.CategoryPicked(category)) } },
+                categories = state.categoryChoices,
             )
         }
     }

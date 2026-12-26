@@ -1,36 +1,35 @@
 package com.nucleus.rupiku.ui.asset
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.nucleus.rupiku.nav.Routes
-import com.nucleus.rupiku.nav.rememberSampleState
+import com.nucleus.rupiku.nav.closeScreen
+import com.nucleus.rupiku.nav.openTransferForm
+import com.nucleus.rupiku.ui.common.appViewModel
 import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
-import com.nucleus.rupiku.ui.sample.SampleAssetStore
-import com.nucleus.rupiku.ui.sample.SampleBudgetStore
-import com.nucleus.rupiku.ui.sample.SampleData
 
 fun NavGraphBuilder.addAssetDestination(navController: NavController) {
-    composable(Routes.ADD_ASSET) {
-        val (state, dispatch) = rememberSampleState({ AddAssetUiState() }, AddAssetUiState::reduce)
+    composable(Routes.ADD_ASSET) { entry ->
+        val viewModel = appViewModel { AddAssetViewModel(it.assets) }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         ProvideAnimatedVisibilityScope(this) {
             AddAssetScreen(state, onEvent = { event ->
-                when {
-                    event == AddAssetEvent.Back -> navController.popBackStack()
-                    event == AddAssetEvent.SaveAssetClicked && state.canSaveAsset -> {
-                        val source = state.source ?: return@AddAssetScreen
-                        val saved = SampleAssetStore.addAsset(
-                            name = state.name,
-                            source = source,
-                            balance = state.balanceValue,
-                        )
-                        navController.navigate(Routes.asset(saved.id)) {
+                if (event == AddAssetEvent.Back) {
+                    navController.closeScreen(entry)
+                } else {
+                    val savedId = state.savedAssetId.takeIf { event == AddAssetEvent.SaveSettled }
+                    viewModel.onEvent(event)
+                    if (savedId != null && navController.currentBackStackEntry?.id == entry.id) {
+                        navController.navigate(Routes.asset(savedId)) {
                             popUpTo(Routes.ADD_ASSET) { inclusive = true }
                         }
                     }
-                    else -> dispatch(event)
                 }
             })
         }
@@ -40,35 +39,20 @@ fun NavGraphBuilder.addAssetDestination(navController: NavController) {
 fun NavGraphBuilder.assetDetailDestination(navController: NavController) {
     composable(Routes.ASSET, arguments = listOf(navArgument("assetId") { type = NavType.LongType })) { entry ->
         val assetId = entry.arguments?.getLong("assetId") ?: Routes.NO_ID
-        val asset = SampleAssetStore.find(assetId) ?: SampleAssetStore.assets.first()
-        val (state, dispatch) = rememberSampleState(
-            {
-                AssetDetailUiState(
-                    asset = asset,
-                    allAssets = SampleAssetStore.assets.toList(),
-                    recent = SampleData.transactions.filter { it.source.assetId == asset.id || it.target?.assetId == asset.id },
-                    pocketNotes = SampleBudgetStore.active.mapNotNull { b ->
-                        val src = b.source
-                        val pocketId = src?.pocketId
-                        if (src != null && pocketId != null && src.assetId == asset.id) pocketId to "Sumber dana bajet ${b.name}" else null
-                    }.toMap(),
-                )
-            },
-            AssetDetailUiState::reduce,
-        )
+        val viewModel = appViewModel {
+            AssetViewModel(assetId, it.assets, it.transactions, it.budgets, it.categories, it.today)
+        }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        LaunchedEffect(state.isMissing) {
+            if (state.isMissing) navController.closeScreen(entry)
+        }
         ProvideAnimatedVisibilityScope(this) {
             AssetDetailScreen(state, onEvent = { event ->
                 when (event) {
-                    AssetDetailEvent.Back -> navController.popBackStack()
-                    AssetDetailEvent.TransferClicked -> navController.navigate(Routes.transactionForm())
+                    AssetDetailEvent.Back -> navController.closeScreen(entry)
+                    AssetDetailEvent.TransferClicked -> navController.openTransferForm()
                     is AssetDetailEvent.TransactionClicked -> navController.navigate(Routes.transactionForm(event.id))
-                    AssetDetailEvent.SavePocketsClicked -> {
-                        if (state.canSaveEditor && state.editor != null) {
-                            SampleAssetStore.updatePockets(state.asset.id, state.editor)
-                        }
-                        dispatch(event)
-                    }
-                    else -> dispatch(event)
+                    else -> viewModel.onEvent(event)
                 }
             })
         }

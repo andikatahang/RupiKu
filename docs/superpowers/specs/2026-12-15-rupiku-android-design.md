@@ -51,7 +51,7 @@ com.nucleus.rupiku/
 │   └── CurrencyFormat.kt
 ├── ai/FinanceAssistant.kt, GeminiFinanceAssistant.kt, OfflineFinanceAssistant.kt, PurchaseParser.kt, PurchaseSimulator.kt
 │      TransactionDraftParser.kt, GeminiTransactionParser.kt, OfflineTransactionParser.kt
-├── work/BudgetAlertWorker.kt, DailyReminderWorker.kt, Notifications.kt
+├── notification/BudgetAlertWorker.kt, DailyReminderWorker.kt, WorkScheduler.kt, Notifier.kt
 └── ui/
     ├── theme/      RupiKuTheme, RupiKuTokens, Type, Color
     ├── components/ CategoryTileGrid, AmountKeypadSheet, FundSourcePicker, StepBottomSheet, RupiKuBackground, …
@@ -60,7 +60,7 @@ com.nucleus.rupiku/
         (masing-masing Screen + UiState, lalu ViewModel di Fase 4)
 ```
 
-Nama class di lembar kerja dipakai persis. ViewModel tambahan untuk layar yang belum tercantum di lembar kerja: `AssetViewModel`, `ActivityViewModel`, `MoreViewModel`, `CategoryViewModel`. Setiap ViewModel menyimpan `private val _uiState: MutableStateFlow` dan mengekspos `val uiState: StateFlow`.
+Nama class di lembar kerja dipakai persis. ViewModel tambahan untuk layar yang belum tercantum di lembar kerja: `AssetViewModel`, `AddAssetViewModel`, `BudgetFormViewModel`, `BudgetDetailViewModel`, `ActivityViewModel`, `MoreViewModel`, `CategoryViewModel`. Setiap ViewModel menyimpan `private val _uiState: MutableStateFlow` dan mengekspos `val uiState: StateFlow`.
 
 **Kontrak layar.** Setiap layar dibuat stateless: `XxxScreen(state: XxxUiState, onEvent: (XxxEvent) -> Unit)`, dengan `XxxEvent` berupa sealed interface. Di Fase 1 state berasal dari `SampleData`; di Fase 4 state berasal dari ViewModel tanpa mengubah layar. Inilah yang membuat UI bisa dikerjakan paling awal.
 
@@ -196,12 +196,14 @@ Sama dengan tabel route lembar kerja (tetap tepat **13 route**): `login` (start)
 
 Composer `Tanya RupiKu` memakai input teks `RupiKuFieldDefaults` dengan tombol kirim di dalamnya (tanpa ikon kamera/mikrofon; input suara & scan struk berada di halaman `Catat transaksi`).
 
-1. Cek kuota hari ini (< 20). Jika habis, pesan ditolak.
-2. `PurchaseParser` mengambil harga ("800rb", "1,2jt", "Rp800.000") dan kategori lewat kata kunci (sepatu → Belanja). Tanpa harga, chatbot menanyakan harga dan tidak memakai kuota.
-3. `PurchaseSimulator` menghitung: total saldo, sisa semua bajet aktif pada kategori terkait dan jatah hariannya sebelum/sesudah, tagihan belum dibayar bulan ini, serta saldo setelah membeli dan setelah tagihan.
-4. `GeminiFinanceAssistant` mengirim pertanyaan + angka simulasi saja (tanpa nama aset, catatan, email) dengan `responseSchema` `{decision, reasons[], alternatives[]}`. Nama model menjadi satu konstanta: model Flash terbaru di paket gratis saat implementasi.
-5. Jika tidak ada internet atau Gemini gagal, `OfflineFinanceAssistant` menyusun jawaban dari aturan simulasi, dan UI menampilkan bahwa AI sedang tidak tersedia.
-6. Pesan dan jawaban disimpan di `chat_messages`; kuota bertambah satu.
+1. Tanpa internet (`observeOnline`), tombol kirim mati. Kuota hari ini (< 20) habis berarti pesan ditolak.
+2. Aset yang boleh dibaca dipilih di `AssetAccessSheet` (dibuka dari Tanya RupiKu atau Lainnya) dan disimpan di `UserPreferencesRepository`. Aset lain tidak ikut dihitung maupun dikirim (DECISIONS §11).
+3. `PurchaseParser.isPurchase` membedakan rencana membeli dari pertanyaan lain.
+   - **Rencana membeli:** `PurchaseParser` mengambil harga ("800rb", "1,2jt", "Rp800.000") dan kategori lewat kata kunci (sepatu → Belanja). Tanpa harga, chatbot menanyakan harga dan tidak memakai kuota. `PurchaseSimulator` menghitung saldo, bajet kategori terkait, jatah harian, dan tagihan bulan ini, lalu `GeminiFinanceAssistant.advise` menjawab dengan `responseSchema` `{decision, reasons[], alternatives[]}`.
+   - **Pertanyaan lain:** `buildFinanceSummary` menyusun ringkasan angka (saldo, total per kategori bulan ini dan bulan lalu, bajet, tagihan), lalu `GeminiFinanceAssistant.answer` menjawab dengan `{answer}` beserta tiga tanya jawab terakhir. Topik di luar keuangan pengguna dan RupiKu ditolak.
+4. `NameMask` mengganti nama aset, kantong, dan kategori kustom dengan kode sebelum dikirim dan mengembalikannya di HP. Catatan dan email tidak dikirim. Nama model menjadi satu konstanta (`GEMINI_MODEL`): `gemini-3.5-flash-lite`, dipilih 23 Des 2026 karena model Flash yang lebih baru sering melewati batas 20 detik di paket gratis.
+5. Jika Gemini gagal atau lewat 20 detik, pop-up "Pesan gagal terkirim" muncul, pertanyaan kembali ke kolom ketik, dan tidak ada yang disimpan. `OfflineFinanceAssistant` tidak lagi dipakai aplikasi.
+6. Jika berhasil, pesan dan jawaban disimpan di `chat_messages`; kuota bertambah satu.
 
 ### 7.4 Input Pintar Transaksi: Suara & Scan Struk (FR-009, FR-038, FR-039)
 
@@ -223,7 +225,7 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 
 ## 8. Notifikasi dan pekerjaan latar
 
-- Izin `POST_NOTIFICATIONS` diminta saat pengguna menyalakan notifikasi pertama kali (Android 13+).
+- Izin `POST_NOTIFICATIONS` diminta sekali saat Beranda pertama kali dibuka, dan lagi saat pengguna menyalakan toggle notifikasi yang masih ditolak HP (Android 13+). Lihat DECISIONS §12.
 - `BudgetAlertWorker`: `OneTimeWorkRequest` setelah pengeluaran tersimpan, berisi kunci kategori. Worker menghitung pemakaian untuk **setiap bajet aktif** pada kategori tersebut, membandingkannya dengan level terakhir yang sudah dikirim di DataStore (berkunci `budget.id + start_date`), lalu mengirim notifikasi 80% atau 100% menyebut `budget.name` hanya sekali per periode (FR-032).
 - `DailyReminderWorker`: `PeriodicWorkRequest` 24 jam dengan jeda awal sampai pukul **19.00** (menjelang pergantian tanggal); mengirim pengingat jaga streak jika `StreakCalculator` menandakan `needsReminderToday == true` (streak sedang menyala atau di hari toleransi 1 hari, dan hari itu belum ada transaksi dengan `recorded_at` hari ini) (FR-033, FR-036).
 - Kedua worker hanya mengirim jika toggle-nya di Lainnya aktif (FR-020).
@@ -233,6 +235,7 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 - Foto struk & suara: `TakePicture` ke file di `filesDir/receipts` lewat FileProvider, atau `PickVisualMedia` yang hasilnya disalin ke folder yang sama. Izin `CAMERA` diminta saat tombol kamera diketuk; izin `RECORD_AUDIO` diminta saat ikon mikrofon diketuk di header halaman Catat transaksi. Batal memotret/merekam tidak menutup halaman form transaksi.
 - Ekspor (FR-021): semua tabel dan preferensi ditulis ke satu file JSON yang lokasinya dipilih pengguna. Foto struk tidak ikut, hanya path-nya.
 - Hapus semua data (FR-021): setelah konfirmasi, semua tabel, DataStore, dan folder struk dihapus, pekerjaan WorkManager dibatalkan, lalu pengguna keluar ke layar login.
+- Backup otomatis Android dimatikan (`allowBackup="false"`); pencadangan (FR-024) nanti lewat Firebase per akun Google, setelah V1.
 
 ## 10. Penanganan error
 
@@ -240,7 +243,7 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 - Kantong melebihi saldo aset: tombol Simpan nonaktif dengan pesan (PRD 6.1).
 - Batas bajet ≤ 0 atau value di luar 0–1: tombol Simpan nonaktif dan kolom ditandai.
 - Login gagal: pesan dan tombol Coba lagi.
-- Gemini gagal: jawaban offline (FR-035), tidak ada error mentah yang ditampilkan.
+- Gemini gagal: pertanyaan kembali ke kolom ketik dengan pop-up Coba lagi (FR-035), tidak ada error mentah yang ditampilkan.
 - Semua operasi repository di `Dispatchers.IO`; error ditangkap di ViewModel dan diubah menjadi pesan di UiState (snackbar).
 
 ## 11. Fase (per lapisan, dimulai dari UI)

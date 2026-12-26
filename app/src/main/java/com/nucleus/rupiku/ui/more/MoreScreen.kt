@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,11 +54,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nucleus.rupiku.ui.assistant.AssetAccessSheet
+import com.nucleus.rupiku.ui.assistant.accessLabel
 import com.nucleus.rupiku.ui.components.DangerButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
@@ -109,6 +113,14 @@ fun MoreScreen(
                 )
                 RowDivider()
                 ListRow(
+                    title = "Izin aset Tanya RupiKu",
+                    subtitle = accessLabel(state.assets, state.allowedAssets),
+                    leading = { IconCircle(Icons.Rounded.PrivacyTip) },
+                    trailing = { Chevron() },
+                    onClick = { onEvent(MoreEvent.AccessClicked) },
+                )
+                RowDivider()
+                ListRow(
                     title = "Langganan",
                     leading = { IconCircle(Icons.Rounded.Autorenew) },
                     trailing = { Chevron() },
@@ -133,19 +145,19 @@ fun MoreScreen(
             MoreCardGroup(Modifier.fadeUpReveal(1)) {
                 ToggleRow(
                     title = "Bajet hampir habis (80%)",
-                    checked = state.budgetNearAlert,
+                    checked = state.notificationsAllowed && state.budgetNearAlert,
                     onCheckedChange = { onEvent(MoreEvent.BudgetNearToggled(it)) },
                 )
                 RowDivider()
                 ToggleRow(
                     title = "Bajet terlampaui",
-                    checked = state.budgetOverAlert,
+                    checked = state.notificationsAllowed && state.budgetOverAlert,
                     onCheckedChange = { onEvent(MoreEvent.BudgetOverToggled(it)) },
                 )
                 RowDivider()
                 ToggleRow(
                     title = "Pengingat jaga streak, 19.00",
-                    checked = state.dailyReminder,
+                    checked = state.notificationsAllowed && state.dailyReminder,
                     onCheckedChange = { onEvent(MoreEvent.ReminderToggled(it)) },
                 )
             }
@@ -193,6 +205,24 @@ fun MoreScreen(
 
             Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
         }
+    }
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        MessageSnackbar(
+            state.message,
+            { onEvent(MoreEvent.MessageShown) },
+            Modifier.padding(bottom = RupiKuTokens.Size.BottomBarClearance),
+        )
+    }
+
+    state.accessDraft?.let { draft ->
+        AssetAccessSheet(
+            assets = state.assets,
+            selected = draft,
+            onChange = { onEvent(MoreEvent.AccessChanged(it)) },
+            onSave = { onEvent(MoreEvent.AccessSaved) },
+            onClose = { onEvent(MoreEvent.AccessClosed) },
+        )
     }
 
     if (state.confirmDelete) {

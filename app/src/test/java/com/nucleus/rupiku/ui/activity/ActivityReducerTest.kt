@@ -14,7 +14,6 @@ class ActivityReducerTest {
     private val state = ActivityUiState(
         tab = ActivityTab.HISTORY, today = SampleData.today, assets = SampleData.assets,
         transactions = SampleData.transactions,
-        monthlyReport = SampleData.reportMonthly, weeklyReport = SampleData.reportWeekly, streak = SampleData.streak,
     )
 
     private fun ActivityUiState.ids() = history.flatMap { g -> g.items.map { it.id } }
@@ -52,7 +51,6 @@ class ActivityReducerTest {
         val otherYear = state.reduce(ActivityEvent.PeriodSelected(YearMonth.of(2025, 12)))
         assertEquals(YearMonth.of(2025, 12), otherYear.selectedPeriod)
         assertEquals(emptyList<Long>(), otherYear.ids())
-        assertEquals(listOf(2026, 2025, 2024, 2023), state.availableYears)
     }
 
     @Test fun `report chart kind and slice selection toggle cleanly`() {

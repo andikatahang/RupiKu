@@ -120,10 +120,6 @@ data class StreakUi(
 ) {
     /** Streak tampil sebagai apresiasi di Lainnya hanya ketika sudah menyala (hari ke-2 berturut-turut ke atas). */
     val isLit: Boolean get() = days >= 1 || inGraceDay
-
-    companion object {
-        val MILESTONES = listOf(3, 7, 30)
-    }
 }
 
 enum class ChatRole { USER, ASSISTANT }
@@ -139,6 +135,8 @@ data class ChatMessageUi(
     val reasons: String? = null,
     val alternatives: String? = null,
     val timeLabel: String = "",
+    val isOffline: Boolean = false,
+    val needsAccess: Boolean = false,
 )
 
 data class CategoryUsageUi(val category: Category, val count: Int, val amount: Long)

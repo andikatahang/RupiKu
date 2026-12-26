@@ -35,10 +35,12 @@ import com.nucleus.rupiku.domain.toGrouped
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
+import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
@@ -87,62 +89,72 @@ fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Uni
             }
         },
     ) {
-        if (category == null) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = RupiKuTokens.Space.Screen,
-                        end = RupiKuTokens.Space.Screen,
-                        top = RupiKuTokens.Space.Xxl,
-                        bottom = RupiKuTokens.Space.Xxl,
-                    )
-                    .navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-            ) {
-                FieldLabel("Pilih kategori")
-                CategoryTileGrid(
-                    onSelect = { onEvent(BudgetFormEvent.CategorySelected(it)) },
-                )
-            }
-        } else {
-            Column(Modifier.fillMaxSize()) {
+        DataLoadContainer(state.loadStatus, onRetry = { onEvent(BudgetFormEvent.RetryClicked) }) {
+            if (category == null) {
                 Column(
                     Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                        .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(
                             start = RupiKuTokens.Space.Screen,
                             end = RupiKuTokens.Space.Screen,
                             top = RupiKuTokens.Space.Xxl,
-                            bottom = RupiKuTokens.Space.Md,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                            bottom = RupiKuTokens.Space.Xxl,
+                        )
+                        .navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
                 ) {
-                    BudgetInputFields(state = state, category = category, onEvent = onEvent)
-                }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(
-                            start = RupiKuTokens.Space.Screen,
-                            end = RupiKuTokens.Space.Screen,
-                            top = RupiKuTokens.Space.Sm,
-                            bottom = RupiKuTokens.Space.Md,
-                        ),
-                ) {
-                    PrimaryButton(
-                        text = if (state.editingId == null) "Simpan bajet" else "Simpan perubahan",
-                        onClick = { onEvent(BudgetFormEvent.SaveClicked) },
-                        enabled = state.canSave,
-                        morphOnClick = true,
+                    FieldLabel("Pilih kategori")
+                    CategoryTileGrid(
+                        onSelect = { onEvent(BudgetFormEvent.CategorySelected(it)) },
+                        categories = state.categoryChoices,
                     )
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                start = RupiKuTokens.Space.Screen,
+                                end = RupiKuTokens.Space.Screen,
+                                top = RupiKuTokens.Space.Xxl,
+                                bottom = RupiKuTokens.Space.Md,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                    ) {
+                        BudgetInputFields(state = state, category = category, onEvent = onEvent)
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(
+                                start = RupiKuTokens.Space.Screen,
+                                end = RupiKuTokens.Space.Screen,
+                                top = RupiKuTokens.Space.Sm,
+                                bottom = RupiKuTokens.Space.Md,
+                            ),
+                    ) {
+                        PrimaryButton(
+                            text = if (state.editingId == null) "Simpan bajet" else "Simpan perubahan",
+                            onClick = { onEvent(BudgetFormEvent.SaveClicked) },
+                            enabled = state.canSave,
+                            morphOnClick = true,
+                            morphStatus = state.saveStatus,
+                            onMorphErrorSettled = { onEvent(BudgetFormEvent.SaveSettled) },
+                            onMorphSuccessSettled = { onEvent(BudgetFormEvent.SaveSettled) },
+                        )
+                    }
                 }
             }
         }
+    }
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        MessageSnackbar(state.message, { onEvent(BudgetFormEvent.MessageShown) })
     }
 
     if (state.sheet == BudgetSheet.SOURCE) {

@@ -1,8 +1,10 @@
 package com.nucleus.rupiku.ui.asset
 
+import com.nucleus.rupiku.ui.components.DataLoadStatus
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
+import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.PocketDraft
-import com.nucleus.rupiku.ui.model.PocketUi
 import com.nucleus.rupiku.ui.model.TransactionUi
 import com.nucleus.rupiku.ui.model.allocationRemainder
 
@@ -15,9 +17,22 @@ data class AssetDetailUiState(
     val editor: List<PocketDraft>? = null,
     /** Semua aset, untuk nama tujuan pada baris Pindah dana di "Terakhir di aset ini". */
     val allAssets: List<AssetUi> = listOf(asset),
+    val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
+    val saveStatus: SaveMorphStatus = SaveMorphStatus.IDLE,
+    val message: String? = null,
+    val isMissing: Boolean = false,
 ) {
     val editorRemainder: Long get() = allocationRemainder(asset.balance, editor.orEmpty())
     val canSaveEditor: Boolean get() = editor != null && editorRemainder >= 0 && editor.all { it.name.isNotBlank() }
+
+    companion object {
+        /** Isi sementara sampai aset terbaca. */
+        val LOADING = AssetDetailUiState(
+            asset = AssetUi(0, "", AssetSource.BANK, 0, emptyList()),
+            recent = emptyList(),
+            loadStatus = DataLoadStatus.LOADING,
+        )
+    }
 }
 
 sealed interface AssetDetailEvent {
@@ -32,35 +47,32 @@ sealed interface AssetDetailEvent {
     data object SavePocketsClicked : AssetDetailEvent
     data object CloseEditor : AssetDetailEvent
     data class TransactionClicked(val id: Long) : AssetDetailEvent
+    data object RetryClicked : AssetDetailEvent
+    data object SaveSettled : AssetDetailEvent
+    data object MessageShown : AssetDetailEvent
 }
 
 fun AssetDetailUiState.reduce(event: AssetDetailEvent): AssetDetailUiState = when (event) {
-    AssetDetailEvent.EditPocketsClicked -> copy(
+    // Sebelum aset terbaca, editor akan berisi aset kosong dan bisa menghapus semua kantong.
+    AssetDetailEvent.EditPocketsClicked -> if (loadStatus != DataLoadStatus.CONTENT) this else copy(
         editor = if (asset.pockets.isEmpty()) {
             listOf(PocketDraft(name = "Utama"))
         } else {
             asset.pockets.map { PocketDraft(it.id, it.name, it.balance) }
         },
+        message = null,
     )
     is AssetDetailEvent.PocketNameChanged -> copy(editor = editor?.mapIndexed { i, p -> if (i == event.index) p.copy(name = event.name) else p })
     is AssetDetailEvent.PocketAmountChanged -> copy(editor = editor?.mapIndexed { i, p -> if (i == event.index) p.copy(amount = event.amount) else p })
     AssetDetailEvent.AddPocketClicked -> copy(editor = editor?.plus(PocketDraft()))
     is AssetDetailEvent.RemovePocket -> copy(editor = editor?.filterIndexed { i, _ -> i != event.index })
-    AssetDetailEvent.CloseEditor -> copy(editor = null)
-    AssetDetailEvent.SavePocketsClicked -> if (canSaveEditor && editor != null) {
-        var nextId = (asset.pockets.maxOfOrNull { it.id } ?: (asset.id * 10L)) + 1L
-        val updatedPockets = editor.map { draft ->
-            PocketUi(id = draft.id ?: nextId++, name = draft.name.trim(), balance = draft.amount)
-        }
-        val updatedAsset = asset.copy(pockets = updatedPockets)
-        copy(
-            asset = updatedAsset,
-            allAssets = allAssets.map { if (it.id == updatedAsset.id) updatedAsset else it },
-            editor = null,
-        )
-    } else {
-        this
-    }
-    AssetDetailEvent.Back, AssetDetailEvent.EditAssetClicked, AssetDetailEvent.TransferClicked,
-    is AssetDetailEvent.TransactionClicked -> this
+    AssetDetailEvent.CloseEditor -> copy(editor = null, saveStatus = SaveMorphStatus.IDLE, message = null)
+    AssetDetailEvent.SaveSettled -> copy(
+        editor = if (saveStatus == SaveMorphStatus.SUCCESS) null else editor,
+        saveStatus = SaveMorphStatus.IDLE,
+    )
+    AssetDetailEvent.EditAssetClicked -> copy(message = "Ubah aset belum tersedia.")
+    AssetDetailEvent.MessageShown -> copy(message = null)
+    AssetDetailEvent.Back, AssetDetailEvent.TransferClicked, AssetDetailEvent.SavePocketsClicked,
+    AssetDetailEvent.RetryClicked, is AssetDetailEvent.TransactionClicked -> this
 }

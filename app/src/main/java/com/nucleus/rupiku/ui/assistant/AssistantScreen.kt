@@ -1,5 +1,10 @@
 package com.nucleus.rupiku.ui.assistant
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -28,6 +34,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,8 +50,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -53,11 +64,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.ui.components.DataLoadContainer
+import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
+import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.TopBar
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyPress
@@ -70,6 +85,8 @@ import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+import kotlin.math.PI
+import kotlin.math.sin
 
 private val UserBubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 4.dp, bottomStart = 18.dp)
 private val AssistantBubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 4.dp)
@@ -82,10 +99,26 @@ fun AssistantScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    LaunchedEffect(state.messages.size) {
-        if (state.messages.isNotEmpty()) {
-            listState.animateScrollToItem(state.messages.lastIndex)
+    val itemCount = state.messages.size + if (state.isSending) 2 else 0
+    // loadStatus ikut jadi kunci: daftar baru terpasang setelah kerangka muat hilang.
+    LaunchedEffect(itemCount, state.loadStatus) {
+        if (itemCount > 0) {
+            listState.animateScrollToItem(itemCount - 1)
         }
+    }
+
+    state.accessDraft?.let { draft ->
+        AssetAccessSheet(
+            assets = state.assets,
+            selected = draft,
+            onChange = { onEvent(AssistantEvent.AccessChanged(it)) },
+            onSave = { onEvent(AssistantEvent.AccessSaved) },
+            onClose = { onEvent(AssistantEvent.AccessClosed) },
+        )
+    }
+
+    if (state.sendFailed) {
+        SendFailedSheet(onEvent)
     }
 
     HeaderSheetLayout(
@@ -96,6 +129,11 @@ fun AssistantScreen(
                 title = "Tanya RupiKu",
                 onBack = { onEvent(AssistantEvent.Back) },
                 actions = {
+                    HeaderIconButton(
+                        icon = Icons.Rounded.PrivacyTip,
+                        contentDescription = "Izin baca aset",
+                        onClick = { onEvent(AssistantEvent.AccessClicked) },
+                    )
                     PillButton(
                         text = state.quotaLabel,
                         onClick = null,
@@ -106,38 +144,72 @@ fun AssistantScreen(
             )
         },
     ) {
-        if (state.isOffline) {
+        if (!state.isOnline) {
             NoticeBox(
-                "Sedang offline. Jawaban dibuat tanpa AI.",
+                "Kamu sedang offline. Tanya RupiKu butuh internet.",
                 modifier = Modifier.padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
             )
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
+        Box(
+            Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-            contentPadding = PaddingValues(
-                start = RupiKuTokens.Space.Screen,
-                end = RupiKuTokens.Space.Screen,
-                top = if (state.isOffline) RupiKuTokens.Space.Sm else RupiKuTokens.Space.Xxl,
-                bottom = RupiKuTokens.Space.Md,
-            ),
         ) {
-            itemsIndexed(state.messages, key = { _, it -> it.id }) { index, message ->
-                Box(Modifier.fillMaxWidth().fadeUpReveal(index)) {
-                    when (message.role) {
-                        ChatRole.USER -> UserMessageBubble(message)
-                        ChatRole.ASSISTANT -> AssistantMessageBubble(
-                            message = message,
-                            isOffline = state.isOffline,
-                            onEvent = onEvent,
-                        )
+            DataLoadContainer(
+                status = state.loadStatus,
+                onRetry = { onEvent(AssistantEvent.RetryClicked) },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                    contentPadding = PaddingValues(
+                        start = RupiKuTokens.Space.Screen,
+                        end = RupiKuTokens.Space.Screen,
+                        top = if (state.isOnline) RupiKuTokens.Space.Xxl else RupiKuTokens.Space.Sm,
+                        bottom = RupiKuTokens.Space.Md,
+                    ),
+                ) {
+                    if (itemCount == 0) {
+                        item(key = "hint") {
+                            Text(
+                                "Tanya apa saja soal keuanganmu atau RupiKu, misalnya: Bulan ini paling boros di mana? " +
+                                    "Atau: Aku pengen beli sepatu 800rb, oke ga?",
+                                style = RupiKuText.Body15,
+                                color = RupiKuColors.Secondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    itemsIndexed(state.messages, key = { _, it -> it.id }) { index, message ->
+                        Box(Modifier.fillMaxWidth().fadeUpReveal(index)) {
+                            when (message.role) {
+                                ChatRole.USER -> UserMessageBubble(message)
+                                ChatRole.ASSISTANT -> AssistantMessageBubble(message, onEvent)
+                            }
+                        }
+                    }
+                    state.pendingQuestion?.let { question ->
+                        item(key = "pending") {
+                            UserMessageBubble(ChatMessageUi(id = -2L, role = ChatRole.USER, text = question))
+                        }
+                        item(key = "sending") {
+                            TypingBubble()
+                        }
                     }
                 }
             }
+            // Di atas kolom ketik; inset navigasi sudah ditangani bilah di bawahnya.
+            MessageSnackbar(
+                message = state.message,
+                onShown = { onEvent(AssistantEvent.MessageShown) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .consumeWindowInsets(WindowInsets.navigationBars),
+            )
         }
 
         Column(
@@ -209,18 +281,70 @@ private fun UserMessageBubble(message: ChatMessageUi) {
 }
 
 @Composable
+private fun Modifier.assistantBubble(): Modifier = this
+    .shadow(
+        elevation = 4.dp,
+        shape = AssistantBubbleShape,
+        ambientColor = RupiKuColors.BlueDark.copy(alpha = 0.06f),
+        spotColor = RupiKuColors.BlueDark.copy(alpha = 0.08f),
+    )
+    .clip(AssistantBubbleShape)
+    .background(RupiKuColors.White)
+    .border(1.dp, RupiKuColors.BrandText.copy(alpha = 0.05f), AssistantBubbleShape)
+    .padding(horizontal = 14.dp, vertical = 12.dp)
+
+/** Tiga titik yang naik bergantian selama menunggu jawaban, seperti lawan bicara sedang mengetik. */
+@Composable
+private fun TypingBubble() {
+    val phase by rememberInfiniteTransition(label = "typing").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 1200, easing = LinearEasing)),
+        label = "typing_phase",
+    )
+    Row(
+        Modifier
+            .assistantBubble()
+            .height(20.dp)
+            .semantics {
+                contentDescription = "Tanya RupiKu sedang menyiapkan jawaban"
+                liveRegion = LiveRegionMode.Polite
+            },
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(3) { index ->
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .graphicsLayer {
+                        val lift = sin((phase - index * 0.15f) * 2 * PI.toFloat()).coerceAtLeast(0f)
+                        translationY = -4.dp.toPx() * lift
+                        alpha = 0.4f + 0.6f * lift
+                    }
+                    .background(RupiKuColors.Secondary, CircleShape),
+            )
+        }
+    }
+}
+
+@Composable
 private fun AssistantMessageBubble(
     message: ChatMessageUi,
-    isOffline: Boolean,
     onEvent: (AssistantEvent) -> Unit,
 ) {
     val hasStructuredAdvice = message.simulation.isNotEmpty() || message.decision != null ||
         message.reasons != null || message.alternatives != null
     val metaFooter = buildString {
         if (message.timeLabel.isNotBlank()) append(message.timeLabel)
-        if (hasStructuredAdvice) {
+        val note = when {
+            message.isOffline -> "Mode offline"
+            hasStructuredAdvice -> "Angka dihitung RupiKu"
+            else -> null
+        }
+        if (note != null) {
             if (isNotEmpty()) append(" · ")
-            append(if (isOffline) "Mode offline" else "Angka dihitung RupiKu")
+            append(note)
         }
     }
 
@@ -230,18 +354,7 @@ private fun AssistantMessageBubble(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column(
-            Modifier
-                .widthIn(max = 332.dp)
-                .shadow(
-                    elevation = 4.dp,
-                    shape = AssistantBubbleShape,
-                    ambientColor = RupiKuColors.BlueDark.copy(alpha = 0.06f),
-                    spotColor = RupiKuColors.BlueDark.copy(alpha = 0.08f),
-                )
-                .clip(AssistantBubbleShape)
-                .background(RupiKuColors.White)
-                .border(1.dp, RupiKuColors.BrandText.copy(alpha = 0.05f), AssistantBubbleShape)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.widthIn(max = 332.dp).assistantBubble(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (message.decision != null) {
@@ -263,6 +376,14 @@ private fun AssistantMessageBubble(
             }
             if (message.text.isNotBlank()) {
                 Text(message.text, style = RupiKuText.Body15, color = RupiKuColors.Ink)
+            }
+            if (message.needsAccess) {
+                PillButton(
+                    text = "Atur izin aset",
+                    onClick = { onEvent(AssistantEvent.AccessClicked) },
+                    icon = Icons.Rounded.PrivacyTip,
+                    height = RupiKuTokens.Size.PillSmall,
+                )
             }
             if (hasStructuredAdvice) {
                 Row(
@@ -345,6 +466,18 @@ private fun BoldPrefixParagraph(prefix: String, body: String) {
         style = RupiKuText.Label14,
         color = RupiKuColors.Ink,
     )
+}
+
+@Composable
+private fun SendFailedSheet(onEvent: (AssistantEvent) -> Unit) {
+    StepBottomSheet(
+        title = "Pesan gagal terkirim",
+        onClose = { onEvent(AssistantEvent.SendFailureClosed) },
+        primaryLabel = "Coba lagi",
+        onPrimary = { onEvent(AssistantEvent.SendRetried) },
+    ) {
+        Text("Pertanyaanmu masih tersimpan.", style = RupiKuText.Body15, color = RupiKuColors.Secondary)
+    }
 }
 
 @Composable
@@ -467,7 +600,7 @@ private fun AssistantQuotaExhaustedPreview() = RupiKuTheme {
 @Composable
 private fun AssistantOfflinePreview() = RupiKuTheme {
     AssistantScreen(
-        state = AssistantUiState(messages = SampleData.chat, quotaUsed = 17, isOffline = true),
+        state = AssistantUiState(messages = SampleData.chat, quotaUsed = 17, isOnline = false),
         onEvent = {},
     )
 }

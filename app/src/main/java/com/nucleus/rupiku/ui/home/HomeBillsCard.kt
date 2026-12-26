@@ -214,6 +214,10 @@ fun PayBillSheet(state: HomeUiState, paying: BillUi, onEvent: (HomeEvent) -> Uni
         primaryLabel = "Bayar ${paying.amount.toRupiah()}",
         primaryEnabled = state.canPay,
         primaryMorphOnClick = true,
+        primaryMorphStatus = state.saveStatus,
+        onPrimaryMorphErrorSettled = { onEvent(HomeEvent.SaveSettled) },
+        onPrimaryMorphSuccessSettled = { onEvent(HomeEvent.SaveSettled) },
+        message = state.message,
         onPrimary = { onEvent(HomeEvent.PayConfirmed) },
         secondary = if (state.canPay) {
             null

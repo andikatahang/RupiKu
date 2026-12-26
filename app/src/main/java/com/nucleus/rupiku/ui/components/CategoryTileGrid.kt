@@ -45,8 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.Category
-import com.nucleus.rupiku.domain.TransactionType
-import com.nucleus.rupiku.ui.sample.SampleCategoryStore
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -65,7 +63,7 @@ fun CategoryTileGrid(
     onSelect: (Category) -> Unit,
     modifier: Modifier = Modifier,
     // shortcut: membaca store sampel Fase 1; ganti dengan data dari ViewModel di Fase 4.
-    categories: List<Category> = Category.forType(TransactionType.EXPENSE, SampleCategoryStore.items, SampleCategoryStore.order),
+    categories: List<Category>,
     isSelected: (Category) -> Boolean = { false },
     isMarked: (Category) -> Boolean = { false },
     onAddNew: (() -> Unit)? = null,

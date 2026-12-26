@@ -1,10 +1,13 @@
 package com.nucleus.rupiku.ui.transaction
 
+import android.net.Uri
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
@@ -40,13 +43,26 @@ data class TransactionFormUiState(
     val confirmDelete: Boolean = false,
     val voiceStage: VoiceCaptureStage = VoiceCaptureStage.LISTENING,
     val cameraStage: CameraCaptureStage = CameraCaptureStage.CAPTURE,
-    val voiceTranscript: String = "Beli kopi susu 28 ribu pakai GoPay",
+    val voiceTranscript: String = "",
+    /** Terisi saat mendengarkan gagal; perekam diam sampai "Ulangi". */
+    val voiceError: String? = null,
+    /** Naik tiap "Ulangi" supaya route memulai perekam lagi. */
+    val voiceAttempt: Int = 0,
     /** Nilai transaksi sebelum diubah (mode ubah); dipakai agar cek saldo menghitung efek aslinya. */
     val originalType: TransactionType? = null,
     val originalAmount: Long = 0,
     val originalSource: FundSource? = null,
+    /** Pengeluaran yang ditunda oleh "Pindah dana dulu"; kembali setelah pindah dana tersimpan. */
+    val expenseDraft: TransactionFormUiState? = null,
+    val inputSource: InputSource = InputSource.MANUAL,
+    val saveStatus: SaveMorphStatus = SaveMorphStatus.IDLE,
+    val message: String? = null,
+    /** Route menutup form. */
+    val isClosed: Boolean = false,
 ) {
     val isEditing: Boolean get() = editingId != null
+
+    val isListening: Boolean get() = sheet == TxSheet.VOICE && voiceStage == VoiceCaptureStage.LISTENING
 
     /** Kategori yang tampil di grid untuk jenis transaksi saat ini, termasuk kategori kustom. */
     val categoryChoices: List<Category> get() = Category.forType(type, customCategories, categoryOrder)
@@ -62,6 +78,8 @@ data class TransactionFormUiState(
     val isSourceSufficient: Boolean
         get() {
             val src = source ?: return false
+            // Saldo yang sudah terpotong oleh simpan ini tidak boleh memunculkan peringatan saat animasi sukses.
+            if (saveStatus == SaveMorphStatus.LOADING || saveStatus == SaveMorphStatus.SUCCESS) return true
             val sameKind = isEditing && originalType != null &&
                 (originalType == TransactionType.INCOME) == (type == TransactionType.INCOME)
             if (type == TransactionType.INCOME) {
@@ -107,13 +125,22 @@ sealed interface TransactionFormEvent {
     data object DateClicked : TransactionFormEvent
     data class DatePicked(val date: LocalDate) : TransactionFormEvent
     data object DateDismissed : TransactionFormEvent
-    data object ReceiptClicked : TransactionFormEvent
     data object VoiceClicked : TransactionFormEvent
     data object CameraClicked : TransactionFormEvent
-    data class VoiceStageChanged(val stage: VoiceCaptureStage) : TransactionFormEvent
-    data class CameraStageChanged(val stage: CameraCaptureStage) : TransactionFormEvent
-    data object ApplyVoiceDraftAndEdit : TransactionFormEvent
-    data object ApplyCameraDraftAndEdit : TransactionFormEvent
+    data class VoicePartial(val text: String) : TransactionFormEvent
+    data class VoiceFinished(val text: String) : TransactionFormEvent
+    data class VoiceFailed(val message: String) : TransactionFormEvent
+    /** Ditangani route: menghentikan perekam. */
+    data object VoiceStopClicked : TransactionFormEvent
+    data object VoiceRetryClicked : TransactionFormEvent
+    /** Ditangani route: minta izin lalu membuka kamera. */
+    data object TakePhotoClicked : TransactionFormEvent
+    /** Ditangani route: membuka pemilih gambar. */
+    data object PickPhotoClicked : TransactionFormEvent
+    data class ReceiptCaptured(val path: String) : TransactionFormEvent
+    data class ReceiptPicked(val uri: Uri) : TransactionFormEvent
+    /** Kamera atau mikrofon tidak bisa dipakai. */
+    data class InputUnavailable(val message: String) : TransactionFormEvent
     data object SaveSmartDraft : TransactionFormEvent
     data object AmountClicked : TransactionFormEvent
     data object AmountDone : TransactionFormEvent
@@ -129,10 +156,17 @@ sealed interface TransactionFormEvent {
     data object DeleteClicked : TransactionFormEvent
     data object DeleteConfirmed : TransactionFormEvent
     data object DeleteDismissed : TransactionFormEvent
+    /** Animasi tombol simpan selesai. */
+    data object SaveSettled : TransactionFormEvent
+    data object MessageShown : TransactionFormEvent
 }
 
 fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
-    is TransactionFormEvent.TypeSelected -> {
+    is TransactionFormEvent.TypeSelected -> if (
+        expenseDraft != null && type != TransactionType.EXPENSE && event.type == TransactionType.EXPENSE
+    ) {
+        resumeExpense()
+    } else {
         val allowed = Category.forType(event.type, customCategories)
         val keptCategory = category?.takeIf { it in allowed }
         val dropAutoSource = !isEditing && event.type != TransactionType.EXPENSE &&
@@ -158,40 +192,36 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     is TransactionFormEvent.NewCategoryNameChanged -> copy(newCategoryName = event.name.take(Category.MAX_CUSTOM_NAME))
     is TransactionFormEvent.NewCategoryIconPicked -> copy(newCategoryIcon = event.icon)
     is TransactionFormEvent.CustomCategoryCreated ->
-        copy(customCategories = customCategories + event.category, newCategoryName = "", newCategoryIcon = null)
+        copy(customCategories = (customCategories + event.category).distinctBy { it.key }, newCategoryName = "", newCategoryIcon = null)
             .reduce(TransactionFormEvent.CategorySelected(event.category))
     is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key))
     is TransactionFormEvent.NoteChanged -> copy(note = event.note)
     TransactionFormEvent.DateClicked -> copy(datePickerOpen = true)
     is TransactionFormEvent.DatePicked -> copy(date = event.date, datePickerOpen = false)
     TransactionFormEvent.DateDismissed -> copy(datePickerOpen = false)
-    TransactionFormEvent.VoiceClicked -> copy(sheet = TxSheet.VOICE, voiceStage = VoiceCaptureStage.LISTENING)
+    TransactionFormEvent.VoiceClicked ->
+        copy(sheet = TxSheet.VOICE, voiceStage = VoiceCaptureStage.LISTENING, voiceTranscript = "", voiceError = null)
+    is TransactionFormEvent.VoicePartial ->
+        if (isListening && voiceError == null) copy(voiceTranscript = event.text) else this
+    is TransactionFormEvent.VoiceFailed -> if (isListening) copy(voiceError = event.message) else this
+    TransactionFormEvent.VoiceRetryClicked -> copy(
+        voiceStage = VoiceCaptureStage.LISTENING,
+        voiceTranscript = "",
+        voiceError = null,
+        voiceAttempt = voiceAttempt + 1,
+        message = null,
+        saveStatus = SaveMorphStatus.IDLE,
+    )
     TransactionFormEvent.CameraClicked -> copy(sheet = TxSheet.CAMERA, cameraStage = CameraCaptureStage.CAPTURE)
-    is TransactionFormEvent.VoiceStageChanged -> copy(voiceStage = event.stage)
-    is TransactionFormEvent.CameraStageChanged -> copy(cameraStage = event.stage)
-    TransactionFormEvent.ApplyVoiceDraftAndEdit -> copy(
-        type = TransactionType.EXPENSE,
-        category = Category.MINUMAN,
-        amount = KeypadExpression.of(28_000L),
-        note = "Kopi susu",
-        source = assets.firstOrNull { it.name.contains("GoPay", ignoreCase = true) }
-            ?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) }
-            ?: budgetSources[Category.MINUMAN],
-        sheet = TxSheet.AMOUNT,
-    )
-    TransactionFormEvent.ApplyCameraDraftAndEdit -> copy(
-        type = TransactionType.EXPENSE,
-        category = Category.MINUMAN,
-        amount = KeypadExpression.of(32_000L),
-        note = "Kopi Kenangan",
-        receiptUri = "struk_17des.jpg",
-        source = budgetSources[Category.MINUMAN] ?: assets.firstOrNull()?.let { FundSource(it.id, it.pockets.firstOrNull()?.id) },
-        sheet = TxSheet.AMOUNT,
-    )
-    TransactionFormEvent.AmountClicked -> copy(sheet = TxSheet.AMOUNT)
+    TransactionFormEvent.TakePhotoClicked, TransactionFormEvent.PickPhotoClicked -> copy(message = null)
+    is TransactionFormEvent.ReceiptCaptured, is TransactionFormEvent.ReceiptPicked ->
+        copy(sheet = TxSheet.CAMERA, cameraStage = CameraCaptureStage.SCANNING, message = null, saveStatus = SaveMorphStatus.IDLE)
+    is TransactionFormEvent.InputUnavailable -> copy(message = event.message)
+    // Pindah dana baru memasukkan nominal di halamannya sendiri, bukan di lembar.
+    TransactionFormEvent.AmountClicked -> copy(sheet = if (type == TransactionType.TRANSFER && !isEditing) null else TxSheet.AMOUNT)
     TransactionFormEvent.AmountDone -> when {
         amountValue <= 0 -> this
-        type == TransactionType.TRANSFER || isEditing -> copy(sheet = null)
+        type == TransactionType.TRANSFER || isEditing || category == null -> copy(sheet = null)
         else -> copy(sheet = TxSheet.SOURCE)
     }
     TransactionFormEvent.SourceClicked -> copy(sheet = TxSheet.SOURCE)
@@ -203,13 +233,52 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     )
     is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
     TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source)
-    TransactionFormEvent.TransferFirstClicked -> copy(type = TransactionType.TRANSFER, target = source, source = null, sheet = null)
+    // Mode ubah diabaikan: transaksi lama tidak boleh berubah menjadi pindah dana.
+    TransactionFormEvent.TransferFirstClicked -> if (isEditing) this else copy(
+        expenseDraft = copy(expenseDraft = null),
+        type = TransactionType.TRANSFER,
+        target = source,
+        source = null,
+        amount = source?.let { KeypadExpression.of(amountValue - assets.available(it)) } ?: amount,
+        note = "",
+        receiptUri = null,
+        inputSource = InputSource.MANUAL,
+        sheet = null,
+    )
     TransactionFormEvent.CloseSheet -> copy(
         sheet = if (sheet == TxSheet.SOURCE && !isEditing && type != TransactionType.TRANSFER) TxSheet.AMOUNT else null,
     )
     TransactionFormEvent.DeleteClicked -> copy(confirmDelete = true)
     TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)
-    TransactionFormEvent.Back, TransactionFormEvent.ReceiptClicked,
+    TransactionFormEvent.MessageShown -> copy(message = null)
+    TransactionFormEvent.SaveSettled -> when (saveStatus) {
+        SaveMorphStatus.SUCCESS ->
+            if (expenseDraft != null && type == TransactionType.TRANSFER) resumeExpense() else copy(sheet = null, isClosed = true)
+        SaveMorphStatus.ERROR -> copy(saveStatus = SaveMorphStatus.IDLE)
+        else -> this
+    }
+    TransactionFormEvent.Back, is TransactionFormEvent.VoiceFinished, TransactionFormEvent.VoiceStopClicked,
     TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft, TransactionFormEvent.DeleteConfirmed,
     TransactionFormEvent.NewCategoryConfirmed -> this
 }
+
+/** Hanya isian pengguna; data dari repository tetap yang terbaru. */
+fun TransactionFormUiState.withFieldsOf(other: TransactionFormUiState): TransactionFormUiState = copy(
+    type = other.type,
+    category = other.category,
+    amount = other.amount,
+    note = other.note,
+    date = other.date,
+    source = other.source,
+    target = other.target,
+    receiptUri = other.receiptUri,
+    inputSource = other.inputSource,
+)
+
+private fun TransactionFormUiState.resumeExpense(): TransactionFormUiState =
+    withFieldsOf(checkNotNull(expenseDraft)).copy(
+        expenseDraft = null,
+        sheet = TxSheet.SOURCE,
+        saveStatus = SaveMorphStatus.IDLE,
+        message = null,
+    )

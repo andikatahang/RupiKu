@@ -84,6 +84,10 @@ fun AddAssetScreen(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit, mod
             onPrimary = { onEvent(AddAssetEvent.SaveAssetClicked) },
             primaryEnabled = state.canSaveAsset,
             primaryMorphOnClick = true,
+            primaryMorphStatus = state.saveStatus,
+            onPrimaryMorphErrorSettled = { onEvent(AddAssetEvent.SaveSettled) },
+            onPrimaryMorphSuccessSettled = { onEvent(AddAssetEvent.SaveSettled) },
+            message = state.message,
             titleLeading = { Icon(source.icon, null, tint = RupiKuColors.Ink, modifier = Modifier.size(RupiKuTokens.Asset.TitleIcon)) },
             amountCaption = "Saldo saat ini",
             above = {

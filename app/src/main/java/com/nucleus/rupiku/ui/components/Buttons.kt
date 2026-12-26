@@ -128,6 +128,8 @@ fun PrimaryButton(
     morphStatus: SaveMorphStatus? = null,
     /** Dipanggil setelah lingkaran error (× merah) selesai bergetar dan kembali ke bentuk tombol awal. */
     onMorphErrorSettled: () -> Unit = {},
+    /** Hanya untuk [morphStatus] dari luar: dipanggil setelah centang sukses tampil. */
+    onMorphSuccessSettled: () -> Unit = {},
 ) {
     if (morphOnClick || morphStatus != null) {
         MorphSavePrimaryButton(
@@ -141,6 +143,7 @@ fun PrimaryButton(
             muted = muted,
             externalStatus = morphStatus,
             onErrorSettled = onMorphErrorSettled,
+            onSuccessSettled = onMorphSuccessSettled,
         )
         return
     }
@@ -195,11 +198,13 @@ private fun MorphSavePrimaryButton(
     muted: Boolean = false,
     externalStatus: SaveMorphStatus? = null,
     onErrorSettled: () -> Unit = {},
+    onSuccessSettled: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val latestOnClick by rememberUpdatedState(onClick)
     val latestOnErrorSettled by rememberUpdatedState(onErrorSettled)
+    val latestOnSuccessSettled by rememberUpdatedState(onSuccessSettled)
     val interactionSource = remember { MutableInteractionSource() }
     var internalPhase by remember { mutableStateOf(SaveMorphStatus.IDLE) }
     val controlled = externalStatus != null
@@ -249,8 +254,10 @@ private fun MorphSavePrimaryButton(
                     delay(50L)
                     checkProgress.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
                 }
-                if (!controlled) {
-                    delay(480L)
+                delay(480L)
+                if (controlled) {
+                    latestOnSuccessSettled()
+                } else {
                     latestOnClick()
                     // Pertahankan lingkaran ceklis hijau selama transisi keluar halaman/sheet agar tidak melar balik ke bentuk tombol awal.
                     delay(1200L)

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,14 @@ data class UserPreferences(
     val dailyReminder: Boolean = true,
     /** Urutan `Category.key` dari halaman Kategori; kosong berarti urutan bawaan. */
     val categoryOrder: List<String> = emptyList(),
+    /** Nama `AppThemeMode`; String karena enum itu milik ui/. Null berarti belum dipilih. */
+    val themeMode: String? = null,
+    /** Aset yang boleh dibaca Tanya RupiKu; null berarti pengguna belum pernah memilih. */
+    val chatAssetIds: Set<Long>? = null,
+    /** Pesan sebelum waktu ini tidak ikut dikirim, karena bisa memuat angka dari izin yang sudah dicabut. */
+    val chatAssetsChangedAt: Long = 0,
+    /** Izin notifikasi sudah pernah diminta di Beranda. */
+    val notificationAsked: Boolean = false,
 )
 
 class UserPreferencesRepository(
@@ -47,8 +56,15 @@ class UserPreferencesRepository(
             budgetOverAlert = prefs[Keys.BUDGET_OVER_ALERT] ?: true,
             dailyReminder = prefs[Keys.DAILY_REMINDER] ?: true,
             categoryOrder = prefs[Keys.CATEGORY_ORDER]?.split(",") ?: emptyList(),
+            themeMode = prefs[Keys.THEME_MODE],
+            chatAssetIds = prefs[Keys.CHAT_ASSET_IDS]?.mapNotNull(String::toLongOrNull)?.toSet(),
+            chatAssetsChangedAt = prefs[Keys.CHAT_ASSETS_CHANGED_AT] ?: 0,
+            notificationAsked = prefs[Keys.NOTIFICATION_ASKED] ?: false,
         )
     }
+
+    /** Semua kunci tersimpan apa adanya, untuk ekspor. */
+    suspend fun snapshot(): Map<String, Any> = dataStore.data.first().asMap().mapKeys { it.key.name }
 
     suspend fun getChatQuotaCount(today: LocalDate): Int {
         val prefs = preferences.first()
@@ -76,6 +92,25 @@ class UserPreferencesRepository(
             } else {
                 prefs[Keys.CATEGORY_ORDER] = keys.joinToString(",")
             }
+        }
+    }
+
+    suspend fun setNotificationAsked() {
+        dataStore.edit { prefs ->
+            prefs[Keys.NOTIFICATION_ASKED] = true
+        }
+    }
+
+    suspend fun setThemeMode(name: String) {
+        dataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = name
+        }
+    }
+
+    suspend fun setChatAssets(ids: Set<Long>, changedAt: Long = System.currentTimeMillis()) {
+        dataStore.edit { prefs ->
+            prefs[Keys.CHAT_ASSET_IDS] = ids.map(Long::toString).toSet()
+            prefs[Keys.CHAT_ASSETS_CHANGED_AT] = changedAt
         }
     }
 
@@ -159,5 +194,9 @@ class UserPreferencesRepository(
         val BUDGET_OVER_ALERT = booleanPreferencesKey("budget_over_alert")
         val DAILY_REMINDER = booleanPreferencesKey("daily_reminder")
         val CATEGORY_ORDER = stringPreferencesKey("category_order")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val CHAT_ASSET_IDS = stringSetPreferencesKey("chat_asset_ids")
+        val CHAT_ASSETS_CHANGED_AT = longPreferencesKey("chat_assets_changed_at")
+        val NOTIFICATION_ASKED = booleanPreferencesKey("notification_asked")
     }
 }

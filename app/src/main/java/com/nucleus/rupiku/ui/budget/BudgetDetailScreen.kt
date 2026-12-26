@@ -33,10 +33,12 @@ import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.DangerButton
+import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
+import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PillButton
 import com.nucleus.rupiku.ui.components.PillStyle
@@ -98,85 +100,91 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
             }
         },
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            Column(Modifier.fillMaxWidth()) {
-                BudgetInfoRow("Kategori", budget.category.label)
-                RowDivider()
-                BudgetInfoRow("Periode", "${budget.period.label} · $periodRange")
-                RowDivider()
-                BudgetInfoRow(
-                    "Ulangi",
-                    if (budget.repeat) {
-                        "Ya, mulai lagi ${IndoDate.short(budget.period.toPeriod().nextStart(budget.start))}"
-                    } else {
-                        "Tidak"
-                    },
-                )
-                RowDivider()
-                BudgetInfoRow(
-                    "Sumber dana",
-                    budget.source?.let(state.assets::labelOf) ?: "Tanpa sumber dana",
-                )
-                RowDivider()
-                BudgetInfoRow("Mode harian", if (budget.dailyMode) "Aktif" else "Mati")
-            }
+        DataLoadContainer(state.loadStatus, onRetry = { onEvent(BudgetDetailEvent.RetryClicked) }) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = RupiKuTokens.Space.Screen, end = RupiKuTokens.Space.Screen, top = RupiKuTokens.Space.Xxl),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    BudgetInfoRow("Kategori", budget.category.label)
+                    RowDivider()
+                    BudgetInfoRow("Periode", "${budget.period.label} · $periodRange")
+                    RowDivider()
+                    BudgetInfoRow(
+                        "Ulangi",
+                        if (budget.repeat) {
+                            "Ya, mulai lagi ${IndoDate.short(budget.period.toPeriod().nextStart(budget.start))}"
+                        } else {
+                            "Tidak"
+                        },
+                    )
+                    RowDivider()
+                    BudgetInfoRow(
+                        "Sumber dana",
+                        budget.source?.let(state.assets::labelOf) ?: "Tanpa sumber dana",
+                    )
+                    RowDivider()
+                    BudgetInfoRow("Mode harian", if (budget.dailyMode) "Aktif" else "Mati")
+                }
 
-            Text(
-                "Transaksi periode ini",
-                style = RupiKuText.Title16,
-                color = RupiKuColors.Ink,
-                modifier = Modifier.semantics { heading() },
-            )
-
-            if (state.transactions.isEmpty()) {
                 Text(
-                    "Belum ada transaksi pada periode ini.",
-                    style = RupiKuText.Body15,
-                    color = RupiKuColors.Secondary,
+                    "Transaksi periode ini",
+                    style = RupiKuText.Title16,
+                    color = RupiKuColors.Ink,
+                    modifier = Modifier.semantics { heading() },
                 )
-            } else {
-                val grouped = state.transactions
-                    .sortedByDescending { it.date }
-                    .groupBy { it.date }
-                var revealIdx = 0
-                grouped.forEach { (date, items) ->
-                    val groupIdx = revealIdx
-                    Column(Modifier.fillMaxWidth()) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(bottom = RupiKuTokens.Space.Xs).fadeUpReveal(groupIdx),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(IndoDate.withDay(date), style = RupiKuText.LabelStrong14, color = RupiKuColors.Secondary)
-                            Text((-items.sumOf { it.amount }).toRupiah(), style = RupiKuText.Label14, color = RupiKuColors.Secondary)
-                        }
-                        items.forEach { tx ->
-                            val itemIdx = revealIdx++
-                            TransactionRow(
-                                transaction = tx,
-                                assets = state.assets,
-                                onClick = { onEvent(BudgetDetailEvent.TransactionClicked(tx.id)) },
-                                modifier = Modifier.fadeUpReveal(itemIdx),
-                            )
+
+                if (state.transactions.isEmpty()) {
+                    Text(
+                        "Belum ada transaksi pada periode ini.",
+                        style = RupiKuText.Body15,
+                        color = RupiKuColors.Secondary,
+                    )
+                } else {
+                    val grouped = state.transactions
+                        .sortedByDescending { it.date }
+                        .groupBy { it.date }
+                    var revealIdx = 0
+                    grouped.forEach { (date, items) ->
+                        val groupIdx = revealIdx
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = RupiKuTokens.Space.Xs).fadeUpReveal(groupIdx),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(IndoDate.withDay(date), style = RupiKuText.LabelStrong14, color = RupiKuColors.Secondary)
+                                Text((-items.sumOf { it.amount }).toRupiah(), style = RupiKuText.Label14, color = RupiKuColors.Secondary)
+                            }
+                            items.forEach { tx ->
+                                val itemIdx = revealIdx++
+                                TransactionRow(
+                                    transaction = tx,
+                                    assets = state.assets,
+                                    onClick = { onEvent(BudgetDetailEvent.TransactionClicked(tx.id)) },
+                                    modifier = Modifier.fadeUpReveal(itemIdx),
+                                )
+                            }
                         }
                     }
                 }
+
+                DangerButton(
+                    text = "Hapus bajet",
+                    icon = Icons.Rounded.Delete,
+                    onClick = { onEvent(BudgetDetailEvent.DeleteClicked) },
+                )
+
+                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
             }
-
-            DangerButton(
-                text = "Hapus bajet",
-                icon = Icons.Rounded.Delete,
-                onClick = { onEvent(BudgetDetailEvent.DeleteClicked) },
-            )
-
-            Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Space.Xxl))
         }
+    }
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        MessageSnackbar(state.message, { onEvent(BudgetDetailEvent.MessageShown) })
     }
 
     if (state.confirmDelete) {

@@ -45,6 +45,7 @@ import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountKeypadSheet
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
+import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.HeaderIconButton
@@ -131,22 +132,25 @@ fun SubscriptionScreen(
             }
         },
     ) {
-        AnimatedContent(
-            targetState = inForm,
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = {
-                fadeIn(tween(SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing)) togetherWith
-                    fadeOut(tween(SHARED_PANEL_DURATION_MS / 2, easing = FastOutSlowInEasing))
-            },
-            label = "subscription_sheet_switch",
-        ) { showingForm ->
-            if (showingForm) {
-                SubscriptionCategoryPickerContent(
-                    selectedCategory = form?.category,
-                    onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
-                )
-            } else {
-                SubscriptionBillListContent(state = state)
+        DataLoadContainer(state.loadStatus, onRetry = { onEvent(SubscriptionEvent.RetryClicked) }) {
+            AnimatedContent(
+                targetState = inForm,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    fadeIn(tween(SHARED_PANEL_DURATION_MS, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(tween(SHARED_PANEL_DURATION_MS / 2, easing = FastOutSlowInEasing))
+                },
+                label = "subscription_sheet_switch",
+            ) { showingForm ->
+                if (showingForm) {
+                    SubscriptionCategoryPickerContent(
+                        categories = state.categoryChoices,
+                        selectedCategory = form?.category,
+                        onSelect = { onEvent(SubscriptionEvent.CategorySelected(it)) },
+                    )
+                } else {
+                    SubscriptionBillListContent(state = state)
+                }
             }
         }
     }
@@ -249,6 +253,7 @@ private fun SubscriptionBillListContent(state: SubscriptionUiState) {
 
 @Composable
 private fun SubscriptionCategoryPickerContent(
+    categories: List<Category>,
     selectedCategory: Category?,
     onSelect: (Category) -> Unit,
 ) {
@@ -268,6 +273,7 @@ private fun SubscriptionCategoryPickerContent(
         FieldLabel("Pilih kategori")
         CategoryTileGrid(
             onSelect = onSelect,
+            categories = categories,
             isSelected = { it == selectedCategory },
         )
     }
@@ -386,6 +392,10 @@ private fun SubscriptionSourceSheet(
         primaryLabel = "Simpan langganan",
         primaryEnabled = form.canSave,
         primaryMorphOnClick = true,
+        primaryMorphStatus = state.saveStatus,
+        onPrimaryMorphErrorSettled = { onEvent(SubscriptionEvent.SaveSettled) },
+        onPrimaryMorphSuccessSettled = { onEvent(SubscriptionEvent.SaveSettled) },
+        message = state.message,
         onPrimary = { onEvent(SubscriptionEvent.SaveClicked) },
     ) {
         SummaryCard(

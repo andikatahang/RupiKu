@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.more
 
+import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.StreakUi
 import com.nucleus.rupiku.ui.model.UserUi
 import com.nucleus.rupiku.ui.theme.AppThemeMode
@@ -10,14 +11,30 @@ data class MoreUiState(
     val budgetNearAlert: Boolean = true,
     val budgetOverAlert: Boolean = true,
     val dailyReminder: Boolean = true,
+    /** Izin dari HP; false membuat semua toggle notifikasi tampil mati. */
+    val notificationsAllowed: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val assets: List<AssetUi> = emptyList(),
+    /** Null berarti pengguna belum pernah memilih aset yang boleh dibaca Tanya RupiKu. */
+    val allowedAssets: Set<Long>? = null,
+    /** Pilihan sementara selama pop-up izin terbuka. */
+    val accessDraft: Set<Long>? = null,
     val confirmDelete: Boolean = false,
     val confirmLogout: Boolean = false,
+    val message: String? = null,
 )
+
+/** Nama tersimpan yang kosong atau tidak dikenal berarti mengikuti sistem. */
+fun themeModeOf(name: String?): AppThemeMode =
+    AppThemeMode.entries.firstOrNull { it.name == name } ?: AppThemeMode.SYSTEM
 
 sealed interface MoreEvent {
     data object StreakClicked : MoreEvent
     data object AssistantClicked : MoreEvent
+    data object AccessClicked : MoreEvent
+    data class AccessChanged(val assetIds: Set<Long>) : MoreEvent
+    data object AccessSaved : MoreEvent
+    data object AccessClosed : MoreEvent
     data object SubscriptionClicked : MoreEvent
     data object CategoryClicked : MoreEvent
     data class BudgetNearToggled(val on: Boolean) : MoreEvent
@@ -32,17 +49,24 @@ sealed interface MoreEvent {
     data object LogoutClicked : MoreEvent
     data object LogoutConfirmed : MoreEvent
     data object LogoutDismissed : MoreEvent
+    data class NotificationsChecked(val allowed: Boolean) : MoreEvent
+    data object NotificationsDenied : MoreEvent
+    data object MessageShown : MoreEvent
 }
 
 fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
-    is MoreEvent.BudgetNearToggled -> copy(budgetNearAlert = event.on)
-    is MoreEvent.BudgetOverToggled -> copy(budgetOverAlert = event.on)
-    is MoreEvent.ReminderToggled -> copy(dailyReminder = event.on)
-    is MoreEvent.ThemeModeSelected -> copy(themeMode = event.mode)
     MoreEvent.DeleteAllClicked -> copy(confirmDelete = true)
-    MoreEvent.DeleteDismissed, MoreEvent.ExportFirstClicked -> copy(confirmDelete = false)
+    MoreEvent.DeleteDismissed, MoreEvent.DeleteConfirmed, MoreEvent.ExportFirstClicked -> copy(confirmDelete = false)
     MoreEvent.LogoutClicked -> copy(confirmLogout = true)
-    MoreEvent.LogoutDismissed -> copy(confirmLogout = false)
-    MoreEvent.StreakClicked, MoreEvent.AssistantClicked, MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked,
-    MoreEvent.ExportClicked, MoreEvent.DeleteConfirmed, MoreEvent.LogoutConfirmed -> this
+    MoreEvent.LogoutDismissed, MoreEvent.LogoutConfirmed -> copy(confirmLogout = false)
+    MoreEvent.AccessClicked -> copy(accessDraft = allowedAssets.orEmpty())
+    is MoreEvent.AccessChanged -> copy(accessDraft = event.assetIds)
+    MoreEvent.AccessClosed, MoreEvent.AccessSaved -> copy(accessDraft = null)
+    MoreEvent.MessageShown -> copy(message = null)
+    is MoreEvent.NotificationsChecked -> copy(notificationsAllowed = event.allowed)
+    MoreEvent.NotificationsDenied -> copy(message = "Nyalakan notifikasi RupiKu di Pengaturan HP dulu.")
+    // Pengaturan baru berubah setelah tersimpan, lewat aliran preferensi.
+    is MoreEvent.BudgetNearToggled, is MoreEvent.BudgetOverToggled, is MoreEvent.ReminderToggled,
+    is MoreEvent.ThemeModeSelected, MoreEvent.StreakClicked, MoreEvent.AssistantClicked,
+    MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked, MoreEvent.ExportClicked -> this
 }

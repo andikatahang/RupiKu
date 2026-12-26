@@ -40,6 +40,7 @@ Menggantikan aturan sebelumnya bahwa nominal aset dihitung dari kantong.
 - Pengeluaran, pemasukan, dan pindah dana memakai sebuah kantong atau bagian Tak dialokasikan dari sebuah aset. Keduanya tidak boleh minus.
 - Atur kantong mengubah pembagian di dalam satu aset tanpa mencatat transaksi. Menghapus kantong mengembalikan saldonya ke Tak dialokasikan.
 - Sumber dana bajet boleh berupa kantong atau bagian Tak dialokasikan sebuah aset.
+- **Ubah aset** (diputuskan 22 Des 2026): ikon pensil di Detail aset membuka pop-up untuk mengubah saldo total aset, mengubah kantong, dan menghapus aset. Hapus aset selalu meminta konfirmasi.
 - Pindah dana boleh antar aset, misalnya dari BCA Utama ke GoPay Utama. Pindah dana tetap tidak dihitung sebagai pengeluaran atau pemasukan.
 
 ## 5. Langganan sebagai tagihan
@@ -62,7 +63,9 @@ Menggantikan aturan `paidMonth` sebelumnya.
 | Kuota input pintar harian (suara/scan struk, FR-038/FR-039) | `UserPreferencesRepository` (DataStore) |
 | Streak mencatat (FR-036) | `UserPreferencesRepository` (DataStore) — dibaca `MoreViewModel` untuk Glass Streak Strip di `more` |
 | Status sesi login / pernah masuk | `FirebaseAuth.currentUser` (Firebase menyimpan sesinya sendiri di HP, tanpa salinan di DataStore) — dibaca saat startup untuk routing `AppIntroScreen` → `home` vs `login` |
+| Aset yang boleh dibaca Tanya RupiKu (FR-034, §11) | `UserPreferencesRepository` (DataStore), kunci `chat_asset_ids` |
 | Riwayat chat | Room, tabel `CHAT_MESSAGES` di ERD, lewat repository chat, supaya ikut diekspor (FR-021) |
+| Backup (FR-024, setelah V1) | Belum dinyalakan. Nanti database dicadangkan ke Firebase per akun Google pengguna, bukan ke Google Drive; backup otomatis Android dimatikan (diputuskan 22 Des 2026) |
 
 ## 7. Package
 
@@ -121,3 +124,25 @@ Alur tambah transaksi, pemasukan, aset, bajet, dan langganan memakai komponen ya
 | `StepBottomSheet`: pop-up modal dari bawah seragam (maks 80% layar, transisi solid Ease-In 360ms masuk / Ease-Out 320ms keluar tanpa fade, header tombol X merah cancel & footer aksi sticky) | **Seluruh** pop-up aplikasi: pilih kategori bajet, filter riwayat, bayar tagihan, pilih tanggal (`RupiKuDatePicker`), mode suara/kamera transaksi, konfirmasi Keluar (`LogoutConfirmSheet`), Hapus semua data, Hapus bajet, info legal, serta langkah 2 dan 3 di atas |
 | `PrimaryButton(morphOnClick = true, morphStatus)` (`SaveMorphStatus`): tombol Full Pill dengan animasi morph lingkaran loading → ceklis hijau (`#1B6B40`, terkunci saat tutup) atau lingkaran merah (`#B3261E`) + ikon `×` + getar horizontal lalu morph kembali ke tombol awal bila gagal | Semua tombol aksi simpan akhir (`Simpan pengeluaran/pemasukan`, `Pindahkan`, `Simpan perubahan`, `Simpan bajet`, `Simpan aset`, `Simpan` kantong, `Simpan langganan`, `Bayar`). **Implikasi Fase 4:** hubungkan `SaveMorphStatus` (`IDLE`/`LOADING`/`SUCCESS`/`ERROR`) ke ViewModel agar menunggu operasi tulis Room selesai, mencegah double-submit, dan menampilkan `×` merah + pesan error bila gagal |
 | `DataLoadContainer` & `SkeletonErrorMorph` (`DataLoadStatus`): 3 baris Skeleton Shimmer yang bertransisi **morph kontinu** menjadi kartu status gagal (baris atas/bawah menyatu ke tengah, lingkaran abu meluncur jadi ikon `!` merah bergetar + tombol `Coba lagi`) dan morph balik saat retry | Semua layar daftar data saat dihubungkan ke `StateFlow` Room/Repository & operasi async di Fase 4 (`Beranda`, `Aktivitas`, `Budget`, `Langganan`, `Detail Aset`, `Detail Bajet`) |
+
+## 11. Tanya RupiKu
+
+Diputuskan 22 Des 2026; menggantikan aturan chat yang hanya menjawab rencana pembelian.
+
+- **Chat AI bebas dengan topik terbatas.** Gemini menjawab pertanyaan apa pun seputar keuangan pengguna dan aplikasi RupiKu. Topik lain ditolak dengan ramah.
+- **Online saja.** Tanpa internet, tombol kirim mati dan muncul pemberitahuan. Tidak ada jawaban cadangan offline; jika Gemini gagal, muncul pop-up singkat **Pesan gagal terkirim** dengan tombol **Coba lagi**, pertanyaan kembali ke kolom ketik, dan kuota tidak berkurang (25 Des 2026).
+- **Izin per aset.** Pengguna memilih aset yang boleh dibaca lewat pop-up yang muncul saat pertama membuka Tanya RupiKu, dan bisa mengubahnya lewat ikon perisai di header atau baris **Izin aset Tanya RupiKu** di Lainnya. Pop-up menampilkan jumlah saldo yang dibagikan, toggle **Izinkan semua aset**, dan toggle per aset dengan ikon jenisnya; aset tertutup bertanda "tidak dibaca" (25 Des 2026). Awalnya tidak ada yang terpilih, dan aset baru tertutup sampai dipilih.
+- **Aset tanpa izin** tidak ikut dikirim maupun dihitung: saldo, kantong, transaksi, dan tagihannya. Bajet yang bersumber dari aset itu, atau yang pemakaiannya memuat belanja dari aset itu, tidak ditampilkan angkanya. Setelah izin diubah, percakapan lama tidak ikut dikirim lagi.
+- **Menanyakan aset tanpa izin** dijawab di dalam chat dengan tombol **Atur izin aset**, bukan pop-up (25 Des 2026).
+- **Nama disamarkan.** Nama aset, kantong, dan kategori kustom dikirim sebagai kode (`ASET1`), lalu diganti kembali menjadi nama asli di HP.
+- **Rencana pembelian** ("pengen beli sepatu 800rb") tetap memakai simulasi RupiKu. Jika harganya belum disebut, chatbot menanyakannya tanpa mengurangi kuota.
+
+## 12. Notifikasi dan badge
+
+Diputuskan 25 Des 2026 bersama rencana Fase 5.
+
+- **Izin notifikasi** (Android 13+) diminta sekali saat Beranda pertama kali dibuka. Selama HP menolak notifikasi, ketiga toggle di Lainnya tampil mati tanpa mengubah pilihan yang tersimpan. Menyalakan toggle meminta izin lagi; jika tetap ditolak, muncul pesan "Nyalakan notifikasi RupiKu di Pengaturan HP dulu."
+- **Peringatan bajet** diperiksa setiap kali pengeluaran tersimpan, termasuk saat membayar tagihan. Tiap level (80% dan di atas 100%) dikirim sekali per bajet per periode.
+- **Pengingat streak pukul 19.00**, bukan 20.00 seperti di papan desain. Jadwalnya disetel ulang setiap kali aplikasi dibuka dan setelah pengingat dijalankan, supaya tetap tepat setelah jam atau zona waktu berubah.
+- **Badge streak** 3, 7, dan 30 hari tampil satu baris di Detail streak dan tetap dimiliki walau streak putus atau transaksinya dihapus. Badge tersimpan begitu transaksi dicatat. Tidak ada notifikasi badge.
+- **Mengetuk notifikasi** membuka aplikasi seperti biasa, tidak ke layar tertentu.

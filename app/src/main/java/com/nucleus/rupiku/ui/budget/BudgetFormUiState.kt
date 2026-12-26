@@ -1,13 +1,18 @@
 package com.nucleus.rupiku.ui.budget
 
+import com.nucleus.rupiku.data.db.entity.BudgetEntity
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
+import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetCalculator
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
 import com.nucleus.rupiku.domain.budget.LimitType
+import com.nucleus.rupiku.ui.components.DataLoadStatus
+import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.available
+import java.math.BigDecimal
 import java.time.LocalDate
 
 enum class BudgetSheet { INPUT, SOURCE }
@@ -26,6 +31,12 @@ data class BudgetFormUiState(
     val period: BudgetPeriodType = BudgetPeriodType.MONTHLY,
     val repeat: Boolean = true,
     val dailyMode: Boolean = false,
+    val categoryChoices: List<Category> = Category.forType(TransactionType.EXPENSE),
+    /** Bajet yang sedang diubah, seperti tersimpan sebelum diubah. */
+    val saved: BudgetEntity? = null,
+    val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
+    val saveStatus: SaveMorphStatus = SaveMorphStatus.IDLE,
+    val message: String? = null,
 ) {
     val sourceBalance: Long? get() = source?.let { assets.available(it) }
 
@@ -36,9 +47,15 @@ data class BudgetFormUiState(
             LimitType.VALUE -> {
                 val value = BudgetCalculator.parseValue(valueInput)
                 val balance = sourceBalance
-                if (value == null || balance == null) null else BudgetCalculator.limitFromValue(value, balance).takeIf { it > 0 }
+                keptLimit(value) ?: if (value == null || balance == null) null else BudgetCalculator.limitFromValue(value, balance).takeIf { it > 0 }
             }
         }
+
+    /** Repository mempertahankan batas beku selama batas, sumber, dan periodenya tidak diubah. */
+    private fun keptLimit(value: BigDecimal?): Long? = saved?.takeIf {
+        !it.finished && it.limitType == LimitType.VALUE && value?.compareTo(it.limitValue) == 0 &&
+            period == it.period && source?.assetId == it.sourceAssetId && source?.pocketId == it.sourcePocketId
+    }?.limitAmount
 
     val remainingDays: Int get() = period.toPeriod().remainingDays(today)
     val dailyPreview: Long? get() = limitAmount?.let { BudgetCalculator.dailyAllowance(it, remainingDays) }
@@ -59,6 +76,9 @@ sealed interface BudgetFormEvent {
     data class DailyModeToggled(val on: Boolean) : BudgetFormEvent
     data object CloseSheet : BudgetFormEvent
     data object SaveClicked : BudgetFormEvent
+    data object SaveSettled : BudgetFormEvent
+    data object RetryClicked : BudgetFormEvent
+    data object MessageShown : BudgetFormEvent
 }
 
 fun BudgetFormUiState.reduce(event: BudgetFormEvent): BudgetFormUiState = when (event) {
@@ -78,5 +98,7 @@ fun BudgetFormUiState.reduce(event: BudgetFormEvent): BudgetFormUiState = when (
     is BudgetFormEvent.RepeatToggled -> copy(repeat = event.on)
     is BudgetFormEvent.DailyModeToggled -> copy(dailyMode = event.on)
     BudgetFormEvent.CloseSheet -> copy(sheet = if (sheet == BudgetSheet.SOURCE) BudgetSheet.INPUT else null)
-    BudgetFormEvent.Back, BudgetFormEvent.SaveClicked -> this
+    BudgetFormEvent.SaveSettled -> copy(saveStatus = SaveMorphStatus.IDLE)
+    BudgetFormEvent.MessageShown -> copy(message = null)
+    BudgetFormEvent.Back, BudgetFormEvent.SaveClicked, BudgetFormEvent.RetryClicked -> this
 }

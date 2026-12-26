@@ -52,6 +52,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -113,12 +116,21 @@ fun StepBottomSheet(
     secondary: (@Composable ColumnScope.() -> Unit)? = null,
     compact: Boolean = false,
     contentSpacing: Dp = if (compact) 10.dp else RupiKuTokens.Space.Lg,
+    /** Pesan gagal di atas tombol utama; snackbar layar tertutup oleh window `Dialog`. */
+    message: String? = null,
+    /** Dipanggil setelah simpan sukses dan lembar selesai turun; pemanggil harus membuang lembarnya. */
+    onPrimaryMorphSuccessSettled: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val latestOnClose by rememberUpdatedState(onClose)
     val latestOnPrimary by rememberUpdatedState(onPrimary)
+    val latestOnSuccessSettled by rememberUpdatedState(onPrimaryMorphSuccessSettled)
+    // Selama proses simpan lembar tidak bisa ditutup.
+    val isLocked by rememberUpdatedState(
+        primaryMorphStatus == SaveMorphStatus.LOADING || primaryMorphStatus == SaveMorphStatus.SUCCESS,
+    )
 
     val slideProgress = remember { Animatable(0f) }
     val scrimProgress = remember { Animatable(0f) }
@@ -153,8 +165,12 @@ fun StepBottomSheet(
         }
     }
 
+    fun requestDismiss(action: () -> Unit) {
+        if (!isLocked) dismissWith(action)
+    }
+
     Dialog(
-        onDismissRequest = { dismissWith { latestOnClose() } },
+        onDismissRequest = { requestDismiss { latestOnClose() } },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
@@ -163,7 +179,7 @@ fun StepBottomSheet(
         ),
     ) {
         ClearDialogWindowDim()
-        CompositionLocalProvider(LocalSheetDismiss provides { action -> dismissWith(action) }) {
+        CompositionLocalProvider(LocalSheetDismiss provides { action -> requestDismiss(action) }) {
             Box(Modifier.fillMaxSize()) {
                 // Scrim gelap lembut
                 val scrimInteraction = remember { MutableInteractionSource() }
@@ -174,7 +190,7 @@ fun StepBottomSheet(
                         .clickable(
                             interactionSource = scrimInteraction,
                             indication = null,
-                            onClick = { dismissWith { latestOnClose() } },
+                            onClick = { requestDismiss { latestOnClose() } },
                         ),
                 )
 
@@ -215,8 +231,8 @@ fun StepBottomSheet(
                                     },
                                     onDragEnd = {
                                         if (!isDismissing) {
-                                            if (dragOffsetPx.value >= dismissThresholdPx) {
-                                                dismissWith { latestOnClose() }
+                                            if (dragOffsetPx.value >= dismissThresholdPx && !isLocked) {
+                                                requestDismiss { latestOnClose() }
                                             } else {
                                                 scope.launch {
                                                     dragOffsetPx.animateTo(
@@ -276,7 +292,7 @@ fun StepBottomSheet(
                                 CircleIconButton(
                                     Icons.Rounded.Close,
                                     "Tutup",
-                                    { dismissWith { latestOnClose() } },
+                                    { requestDismiss { latestOnClose() } },
                                     size = RupiKuTokens.Size.CloseButton,
                                     containerColor = RupiKuColors.ErrorTint,
                                     contentColor = RupiKuColors.Error,
@@ -311,10 +327,19 @@ fun StepBottomSheet(
                                 ),
                             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                         ) {
+                            if (message != null) {
+                                NoticeBox(
+                                    message,
+                                    Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                                    color = RupiKuColors.Error,
+                                )
+                            }
                             if (primaryLabel != null) {
                                 PrimaryButton(
                                     text = primaryLabel,
-                                    onClick = {
+                                    onClick = onClick@{
+                                        // Simpan tidak boleh jalan setelah lembar mulai menutup: saveStatus akan macet.
+                                        if (isDismissing) return@onClick
                                         if (dismissOnPrimary && primaryMorphStatus == null) {
                                             dismissWith { latestOnPrimary() }
                                         } else {
@@ -325,6 +350,7 @@ fun StepBottomSheet(
                                     morphOnClick = primaryMorphOnClick,
                                     morphStatus = primaryMorphStatus,
                                     onMorphErrorSettled = onPrimaryMorphErrorSettled,
+                                    onMorphSuccessSettled = { dismissWith { latestOnSuccessSettled() } },
                                 )
                             }
                             secondary?.invoke(this)

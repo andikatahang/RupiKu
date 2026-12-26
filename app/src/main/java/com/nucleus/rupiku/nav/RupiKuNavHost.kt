@@ -40,6 +40,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.nucleus.rupiku.RupiKuApplication
 import com.nucleus.rupiku.ui.activity.activityDestination
 import com.nucleus.rupiku.ui.asset.addAssetDestination
 import com.nucleus.rupiku.ui.asset.assetDetailDestination
@@ -47,6 +48,7 @@ import com.nucleus.rupiku.ui.assistant.assistantDestination
 import com.nucleus.rupiku.ui.budget.budgetDestination
 import com.nucleus.rupiku.ui.budget.budgetDetailDestination
 import com.nucleus.rupiku.ui.budget.budgetFormDestination
+import com.nucleus.rupiku.ui.category.categoryDestination
 import com.nucleus.rupiku.ui.components.FabMorphAnchor
 import com.nucleus.rupiku.ui.components.LocalFabMorphAnchor
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
@@ -59,9 +61,7 @@ import com.nucleus.rupiku.ui.components.isAddingTransactionRoute
 import com.nucleus.rupiku.ui.home.homeDestination
 import com.nucleus.rupiku.ui.intro.AppIntroScreen
 import com.nucleus.rupiku.ui.login.loginDestination
-import com.nucleus.rupiku.ui.more.categoryDestination
 import com.nucleus.rupiku.ui.more.moreDestination
-import com.nucleus.rupiku.ui.sample.SampleSessionStore
 import com.nucleus.rupiku.ui.streak.streakDetailDestination
 import com.nucleus.rupiku.ui.subscription.subscriptionDestination
 import com.nucleus.rupiku.ui.theme.RupiKuColors
@@ -70,8 +70,10 @@ import com.nucleus.rupiku.ui.transaction.transactionFormDestination
 @Composable
 fun RupiKuNavHost(debugRoute: String? = null) {
     val context = LocalContext.current
+    val auth = remember { (context.applicationContext as RupiKuApplication).container.auth }
     val initialRoute = remember {
-        if (debugRoute == null && SampleSessionStore.isLoggedIn(context)) Routes.HOME else Routes.LOGIN
+        // debugRoute selalu mulai dari Login supaya scripts/shot.sh tidak bergantung pada sesi.
+        if (debugRoute == null && auth.currentUser != null) Routes.HOME else Routes.LOGIN
     }
     var showingIntro by rememberSaveable { mutableStateOf(debugRoute == null) }
     var fabAnchor by remember { mutableStateOf(FabMorphAnchor.Unspecified) }
@@ -81,6 +83,19 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     val currentTab = BottomTab.entries.firstOrNull { it.pattern == currentRoute }
     var lastTab by remember { mutableStateOf(BottomTab.HOME) }
     if (currentTab != null) lastTab = currentTab
+
+    // Diamati di sini, bukan di layar Lainnya: keluar bisa selesai setelah pengguna pindah tab.
+    var hadSession by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showingIntro) {
+        // NavController belum punya graph selama intro.
+        if (showingIntro) return@LaunchedEffect
+        auth.session.collect { user ->
+            if (hadSession && user == null) {
+                navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+            }
+            hadSession = user != null
+        }
+    }
 
     RupiKuBackground(Modifier.fillMaxSize()) {
         SharedTransitionLayout(Modifier.fillMaxSize()) {

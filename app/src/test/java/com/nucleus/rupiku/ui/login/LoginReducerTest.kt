@@ -23,5 +23,11 @@ class LoginReducerTest {
         val s = LoginUiState(isSigningIn = true, errorMessage = "Gagal").reduce(LoginEvent.SignInSucceeded)
         assertFalse(s.isSigningIn)
         assertNull(s.errorMessage)
+        assertTrue(s.isSignedIn)
+    }
+
+    @Test fun `sign in cancel stops loading without error`() {
+        val s = LoginUiState(isSigningIn = true).reduce(LoginEvent.SignInCancelled)
+        assertEquals(LoginUiState(), s)
     }
 }

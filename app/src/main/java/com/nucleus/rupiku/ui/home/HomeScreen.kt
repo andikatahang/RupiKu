@@ -90,6 +90,8 @@ import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.budget.BudgetStatus
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.BudgetProgressBar
+import com.nucleus.rupiku.ui.components.DataLoadContainer
+import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.MorphDotIndicator
 import com.nucleus.rupiku.ui.components.PillButton
@@ -98,6 +100,7 @@ import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.fadeUpReveal
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.model.BudgetUi
+import com.nucleus.rupiku.ui.model.ReportUi
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -160,6 +163,11 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
     }
 
     val headerBottomSpacing = lerp(RupiKuTokens.Space.Xxl, 10.dp, collapseProgress)
+    // Angka header disembunyikan sampai data ada, agar "Rp0" dan keadaan kosong tidak berkedip.
+    val headerAlpha by animateFloatAsState(
+        targetValue = if (state.loadStatus == DataLoadStatus.CONTENT) 1f else 0f,
+        label = "home_header_alpha",
+    )
 
     HeaderSheetLayout(
         modifier = modifier.nestedScroll(nestedScrollConnection),
@@ -190,7 +198,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
                         }
                     },
             ) {
-                Column(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().graphicsLayer { alpha = headerAlpha }) {
                     val balanceAlpha = (1f - collapseProgress * 1.55f).coerceIn(0f, 1f)
                     val balanceScale = 1f - collapseProgress * 0.28f
                     val cardAlpha = (1f - collapseProgress * 1.45f).coerceIn(0f, 1f)
@@ -225,84 +233,94 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
         },
         sharedSheetKey = SharedTransitionKeys.WHITE_PANEL,
     ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = RupiKuTokens.Space.Screen,
-                end = RupiKuTokens.Space.Screen,
-                top = RupiKuTokens.Space.Xxl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xxl),
+        DataLoadContainer(
+            status = state.loadStatus,
+            onRetry = { onEvent(HomeEvent.RetryClicked) },
+            modifier = if (state.loadStatus == DataLoadStatus.CONTENT) {
+                Modifier
+            } else {
+                Modifier.padding(horizontal = RupiKuTokens.Space.Screen, vertical = RupiKuTokens.Space.Xxl)
+            },
         ) {
-            // Section 1: Aset
-            item(key = "home_assets_section") {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().fadeUpReveal(0),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = RupiKuTokens.Space.Screen,
+                    end = RupiKuTokens.Space.Screen,
+                    top = RupiKuTokens.Space.Xxl,
+                ),
+                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xxl),
+            ) {
+                // Section 1: Aset
+                item(key = "home_assets_section") {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
                     ) {
-                        Text(
-                            "Aset",
-                            style = RupiKuText.Title16,
-                            color = RupiKuColors.Ink,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        if (!state.isEmpty) {
-                            AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
-                        }
-                    }
-                    if (state.isEmpty) {
-                        EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
-                    } else {
-                        AssetSection(state = state, hidden = hidden, onEvent = onEvent)
-                    }
-                }
-            }
-
-            // Section 2: Tagihan (maksimal 3 tagihan terdekat + tombol Lihat detail)
-            item(key = "home_bills_section") {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().fadeUpReveal(0),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "Tagihan",
-                            style = RupiKuText.Title16,
-                            color = RupiKuColors.Ink,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        if (state.unpaidBills.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().fadeUpReveal(0),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                "${state.unpaidBills.size} belum dibayar",
-                                style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Medium),
-                                color = RupiKuColors.Secondary,
+                                "Aset",
+                                style = RupiKuText.Title16,
+                                color = RupiKuColors.Ink,
+                                modifier = Modifier.semantics { heading() },
                             )
+                            if (!state.isEmpty) {
+                                AddAssetPill { onEvent(HomeEvent.AddAssetClicked) }
+                            }
+                        }
+                        if (state.isEmpty) {
+                            EmptyAssetCard { onEvent(HomeEvent.AddAssetClicked) }
+                        } else {
+                            AssetSection(state = state, hidden = hidden, onEvent = onEvent)
                         }
                     }
-                    HomeBillsCard(state, onEvent, Modifier.fadeUpReveal(1))
                 }
-            }
 
-            // Section 3: Ringkasan Keuangan
-            item(key = "home_report_section") {
-                HomeReportSummaryCard(
-                    state = state,
-                    onViewDetail = { onEvent(HomeEvent.ReportClicked) },
-                )
-            }
+                // Section 2: Tagihan (maksimal 3 tagihan terdekat + tombol Lihat detail)
+                item(key = "home_bills_section") {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().fadeUpReveal(0),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "Tagihan",
+                                style = RupiKuText.Title16,
+                                color = RupiKuColors.Ink,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            if (state.unpaidBills.isNotEmpty()) {
+                                Text(
+                                    "${state.unpaidBills.size} belum dibayar",
+                                    style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Medium),
+                                    color = RupiKuColors.Secondary,
+                                )
+                            }
+                        }
+                        HomeBillsCard(state, onEvent, Modifier.fadeUpReveal(1))
+                    }
+                }
 
-            item(key = "home_bottom_clearance") {
-                Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+                // Section 3: Ringkasan Keuangan
+                item(key = "home_report_section") {
+                    HomeReportSummaryCard(
+                        state = state,
+                        onViewDetail = { onEvent(HomeEvent.ReportClicked) },
+                    )
+                }
+
+                item(key = "home_bottom_clearance") {
+                    Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+                }
             }
         }
     }
@@ -341,7 +359,7 @@ private fun HomeTopBar(
             ) {
                 Text(state.user.initial, style = RupiKuText.Title20.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.HeaderText)
             }
-            if (compactAlpha > 0.01f) {
+            if (compactAlpha > 0.01f && state.loadStatus == DataLoadStatus.CONTENT) {
                 val toggleInteraction = remember { MutableInteractionSource() }
                 Column(
                     Modifier
@@ -779,7 +797,7 @@ private fun EmptyAssetCard(onClick: () -> Unit) {
 
 private val sampleState = HomeUiState(
     user = SampleData.user, today = SampleData.today, assets = SampleData.assets,
-    budgets = SampleData.budgets, bills = SampleData.bills,
+    budgets = SampleData.budgets, bills = SampleData.bills, monthlyReport = SampleData.reportMonthly,
 )
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
@@ -789,5 +807,8 @@ private fun HomeScreenPreview() = RupiKuTheme { HomeScreen(sampleState, {}) }
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun HomeScreenEmptyPreview() = RupiKuTheme {
-    HomeScreen(sampleState.copy(assets = emptyList(), budgets = emptyList(), bills = emptyList()), {})
+    HomeScreen(sampleState.copy(
+        assets = emptyList(), budgets = emptyList(), bills = emptyList(),
+        monthlyReport = ReportUi("", 0, "", 0, emptyList()),
+    ), {})
 }
