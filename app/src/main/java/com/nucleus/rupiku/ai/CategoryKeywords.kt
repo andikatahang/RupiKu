@@ -10,10 +10,10 @@ internal fun wordRegex(pattern: String): Regex =
 /** Menebak kategori bawaan dari kata kunci; jika dua cocok, kata yang muncul lebih dulu yang dipakai. */
 object CategoryKeywords {
     private val KEYWORDS: List<Pair<Category, Regex>> = listOf(
-        Category.MAKANAN to "makan|makanan|nasi|ayam|bakso|sarapan|mie|roti|jajan|snack|gorengan|sate|soto|martabak|seblak",
+        Category.MAKANAN to "makan|makanan|nasi|ayam|bakso|sarapan|mie|roti|snack|gorengan|sate|soto|martabak|seblak",
         Category.MINUMAN to "minum|minuman|kopi|teh|jus|boba|susu",
         Category.TRANSPORTASI to "transportasi|ojek|gojek|grab|bensin|parkir|bus|kereta|angkot|taksi|tol|krl|mrt",
-        Category.BELANJA to "belanja|sepatu|sandal|baju|kaos|jaket|tas|celana|keyboard|hp|laptop",
+        Category.BELANJA to "sepatu|sandal|baju|kaos|jaket|tas|celana|keyboard|hp|laptop",
         Category.PULSA_INTERNET to "pulsa|kuota|wifi|internet",
         Category.KEBUTUHAN_PRIBADI to "sabun|sampo|skincare",
         Category.HIBURAN to "hiburan|film|bioskop|game|konser",
@@ -31,7 +31,16 @@ object CategoryKeywords {
         Category.CASHBACK to "cashback",
     ).map { (category, words) -> category to wordRegex(words) }
 
-    fun find(text: String, type: TransactionType): Category? = KEYWORDS
+    // Kata umum hanya dipakai jika tidak ada kata yang lebih spesifik ("jajan boba" tetap minuman).
+    private val GENERIC_KEYWORDS: List<Pair<Category, Regex>> = listOf(
+        Category.MAKANAN to "jajan",
+        Category.BELANJA to "belanja",
+    ).map { (category, words) -> category to wordRegex(words) }
+
+    fun find(text: String, type: TransactionType): Category? =
+        earliest(KEYWORDS, text, type) ?: earliest(GENERIC_KEYWORDS, text, type)
+
+    private fun earliest(keywords: List<Pair<Category, Regex>>, text: String, type: TransactionType): Category? = keywords
         .filter { (category, _) ->
             when (type) {
                 TransactionType.EXPENSE -> category.forExpense

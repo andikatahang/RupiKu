@@ -97,7 +97,7 @@ internal fun parseDraft(json: String, today: LocalDate, inputSource: InputSource
         receiptUri = null,
         inputSource = inputSource,
         items = root.optJSONArray("items").receiptItems(),
-        itemName = text("itemName").orEmpty(),
+        itemName = text("itemName").orEmpty().take(MAX_ITEM_NAME),
     )
 }
 
@@ -105,7 +105,7 @@ private fun JSONArray?.receiptItems(): List<ReceiptItem> {
     if (this == null) return emptyList()
     return (0 until length()).mapNotNull { index ->
         val item = optJSONObject(index) ?: return@mapNotNull null
-        val name = (item.opt("name") as? String)?.trim().orEmpty()
+        val name = (item.opt("name") as? String)?.trim().orEmpty().take(MAX_ITEM_NAME)
         val amount = item.optLong("amount")
         if (name.isEmpty() || amount !in 1..MAX_AMOUNT) null else ReceiptItem(name, amount)
     }

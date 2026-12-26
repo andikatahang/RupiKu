@@ -42,6 +42,16 @@ class CategoryKeywordsTest {
     }
 
     @Test
+    fun `generic words only count when nothing more specific matches`() {
+        mapOf(
+            "jajan boba" to Category.MINUMAN,
+            "belanja sabun" to Category.KEBUTUHAN_PRIBADI,
+            "belanja bulanan" to Category.BELANJA,
+            "jajan di kantin" to Category.MAKANAN,
+        ).forEach { (text, category) -> assertEquals(text, category, CategoryKeywords.find(text, EXPENSE)) }
+    }
+
+    @Test
     fun `custom category is found by its name, longest first`() {
         val cafe = Category.custom(1, "Kafe", Category.MINUMAN, EXPENSE)
         val campusCafe = Category.custom(2, "Kafe Kampus", Category.MINUMAN, EXPENSE)

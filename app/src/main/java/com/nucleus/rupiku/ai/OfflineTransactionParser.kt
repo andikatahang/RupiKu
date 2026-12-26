@@ -53,16 +53,21 @@ class OfflineTransactionParser : TransactionDraftParser {
 
     /** Inti ucapan: tanpa nominal, sumber dana, waktu, dan kata pengantar. */
     private fun itemName(text: String): String {
-        val withoutSource = PAID_WITH.find(text)
-            ?.let { text.removeRange(it.range.first, hintEnd(text, it)) } ?: text
-        return AmountText.strip(withoutSource)
-            .replace(FILLER, " ")
-            .replace(SPACE_BEFORE_MARK, "$1")
-            .replace(SPACES, " ")
-            .trim(' ', ',', '.', ';', ':', '!', '?', '-')
-            .take(MAX_ITEM_NAME)
-            .replaceFirstChar(Char::uppercase)
+        val keyword = PAID_WITH.find(text) ?: return cleanName(text)
+        val name = cleanName(text.removeRange(keyword.range.first, hintEnd(text, keyword)))
+        if (name.isNotEmpty()) return name
+        // Sumber dana di depan barang ("pakai gopay beli bensin"): buang kata kunci dan satu kata sesudahnya saja.
+        val wordEnd = NEXT_WORD.find(text, keyword.range.last + 1)?.range?.last?.plus(1) ?: (keyword.range.last + 1)
+        return cleanName(text.removeRange(keyword.range.first, wordEnd))
     }
+
+    private fun cleanName(text: String): String = AmountText.strip(text)
+        .replace(FILLER, " ")
+        .replace(SPACE_BEFORE_MARK, "$1")
+        .replace(SPACES, " ")
+        .trim(' ', ',', '.', ';', ':', '!', '?', '-')
+        .take(MAX_ITEM_NAME)
+        .replaceFirstChar(Char::uppercase)
 
     private companion object {
         val TRANSFER = wordRegex("pindah|top up|topup")
@@ -71,13 +76,13 @@ class OfflineTransactionParser : TransactionDraftParser {
         val YESTERDAY = wordRegex("kemarin")
         val PAID_WITH = wordRegex("pakai|lewat|via")
         val FROM = wordRegex("dari")
-        const val MAX_ITEM_NAME = 60
         val FILLER = wordRegex(
             """(?:tadi|kemarin)(?:\s+(?:pagi|siang|sore|malam))?|hari ini|barusan|aku|saya|gue|tolong|catat|""" +
                 "beli|membeli|bayar|habis|abis|udah|sudah|seharga|harganya|sebesar|rupiah",
         )
         val SPACE_BEFORE_MARK = Regex("""\s+([,.;!?])""")
         val SPACES = Regex("""\s+""")
+        val NEXT_WORD = Regex("""\s*\S+""")
         val HINT_END = Regex(
             """[,;!?]|[.:](?=\s|$)|(?<![\p{L}\p{N}])""" +
                 """(?:(?:kemarin|hari ini|tadi|dari)(?![\p{L}\p{N}])|rp\.?\s*\d|\d+(?:[.,]\d+)*\s*(?:rb|ribu|k|jt|juta)\b)""",

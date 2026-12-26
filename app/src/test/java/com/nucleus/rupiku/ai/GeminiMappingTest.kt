@@ -77,6 +77,17 @@ class GeminiMappingTest {
     }
 
     @Test
+    fun `nama produk dan item dibatasi 60 karakter`() {
+        val long = "a".repeat(70)
+
+        assertEquals(
+            listOf(60, 60),
+            draft("""{"type":"EXPENSE","itemName":"$long","items":[{"name":"$long","amount":1}]}""")
+                .let { listOf(it.itemName.length, it.items.single().name.length) },
+        )
+    }
+
+    @Test
     fun `alasan kosong melempar exception`() {
         for (json in listOf("""{"decision":"SAFE"}""", """{"reasons":[]}""", """{"reasons":["  ",null]}""")) {
             assertThrows(Exception::class.java) { parseAdvice(json, simulation(100_000)) }

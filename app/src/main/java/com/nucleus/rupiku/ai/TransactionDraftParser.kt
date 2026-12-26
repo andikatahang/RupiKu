@@ -5,6 +5,9 @@ import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import java.time.LocalDate
 
+/** Batas panjang nama produk dan nama barang, dipakai parser offline maupun Gemini. */
+internal const val MAX_ITEM_NAME = 60
+
 /** Satu baris belanja di struk; [amount] sudah dikali jumlah barangnya. */
 data class ReceiptItem(val name: String, val amount: Long)
 

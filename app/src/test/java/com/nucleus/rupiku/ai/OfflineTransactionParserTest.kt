@@ -39,6 +39,9 @@ class OfflineTransactionParserTest {
             "hadiah untuk ibu, 100rb via Dana" to "Hadiah untuk ibu",
             "15rb" to "",
             "pindah 500rb dari BCA" to "",
+            "pakai gopay beli bensin 20rb" to "Bensin",
+            "bayar pakai BCA nasi goreng 20rb" to "Nasi goreng",
+            "makan pakai" to "Makan",
         ).forEach { (text, name) ->
             assertEquals(text, name, voice(text).itemName)
             assertEquals(text, "", voice(text).note)
