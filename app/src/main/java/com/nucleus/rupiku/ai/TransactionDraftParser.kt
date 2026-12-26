@@ -5,6 +5,9 @@ import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import java.time.LocalDate
 
+/** Satu baris belanja di struk; [amount] sudah dikali jumlah barangnya. */
+data class ReceiptItem(val name: String, val amount: Long)
+
 data class TransactionDraft(
     val type: TransactionType,
     val category: Category?,
@@ -14,7 +17,15 @@ data class TransactionDraft(
     val sourceHint: String?,
     val receiptUri: String?,
     val inputSource: InputSource,
-)
+    /** Hanya untuk diperiksa pengguna; tidak disimpan. */
+    val items: List<ReceiptItem> = emptyList(),
+    /** Nama produk atau inti transaksi; [note] hanya keterangan tambahan. */
+    val itemName: String = "",
+) {
+    /** Tidak ada yang terbaca selain jenis dan tanggal. */
+    val isEmpty: Boolean
+        get() = (amount ?: 0) <= 0 && category == null && itemName.isBlank() && note.isBlank() && items.isEmpty()
+}
 
 interface TransactionDraftParser {
     suspend fun parseVoice(transcript: String, today: LocalDate): TransactionDraft

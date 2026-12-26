@@ -31,6 +31,28 @@ class CategoryKeywordsTest {
     }
 
     @Test
+    fun `category names and everyday words are recognised`() {
+        mapOf(
+            "makanan kucing" to Category.MAKANAN,
+            "belanja bulanan" to Category.BELANJA,
+            "beli roti" to Category.MAKANAN,
+            "hiburan akhir pekan" to Category.HIBURAN,
+            "naik angkot" to Category.TRANSPORTASI,
+        ).forEach { (text, category) -> assertEquals(text, category, CategoryKeywords.find(text, EXPENSE)) }
+    }
+
+    @Test
+    fun `custom category is found by its name, longest first`() {
+        val cafe = Category.custom(1, "Kafe", Category.MINUMAN, EXPENSE)
+        val campusCafe = Category.custom(2, "Kafe Kampus", Category.MINUMAN, EXPENSE)
+        val custom = listOf(cafe, campusCafe)
+        assertEquals(campusCafe, CategoryKeywords.findCustom("jajan di kafe kampus 20rb", EXPENSE, custom))
+        assertEquals(cafe, CategoryKeywords.findCustom("kafe 20rb", EXPENSE, custom))
+        assertNull(CategoryKeywords.findCustom("kafe 20rb", INCOME, custom))
+        assertNull(CategoryKeywords.findCustom("kopi 20rb", EXPENSE, custom))
+    }
+
+    @Test
     fun `finds income categories`() {
         mapOf(
             "honor proyek" to Category.GAJI,

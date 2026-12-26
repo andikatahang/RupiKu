@@ -10,18 +10,18 @@ internal fun wordRegex(pattern: String): Regex =
 /** Menebak kategori bawaan dari kata kunci; jika dua cocok, kata yang muncul lebih dulu yang dipakai. */
 object CategoryKeywords {
     private val KEYWORDS: List<Pair<Category, Regex>> = listOf(
-        Category.MAKANAN to "makan|nasi|ayam|bakso|sarapan",
-        Category.MINUMAN to "minum|kopi|teh|jus|boba",
-        Category.TRANSPORTASI to "ojek|gojek|grab|bensin|parkir|bus|kereta",
-        Category.BELANJA to "sepatu|baju|tas|celana|keyboard|hp|laptop",
+        Category.MAKANAN to "makan|makanan|nasi|ayam|bakso|sarapan|mie|roti|jajan|snack|gorengan|sate|soto|martabak|seblak",
+        Category.MINUMAN to "minum|minuman|kopi|teh|jus|boba|susu",
+        Category.TRANSPORTASI to "transportasi|ojek|gojek|grab|bensin|parkir|bus|kereta|angkot|taksi|tol|krl|mrt",
+        Category.BELANJA to "belanja|sepatu|sandal|baju|kaos|jaket|tas|celana|keyboard|hp|laptop",
         Category.PULSA_INTERNET to "pulsa|kuota|wifi|internet",
         Category.KEBUTUHAN_PRIBADI to "sabun|sampo|skincare",
-        Category.HIBURAN to "film|bioskop|game|konser",
+        Category.HIBURAN to "hiburan|film|bioskop|game|konser",
         Category.LANGGANAN to "spotify|netflix|langganan",
         Category.LISTRIK to "listrik|token",
         Category.AIR to "pdam|air",
-        Category.KESEHATAN to "obat|dokter|vitamin",
-        Category.PENDIDIKAN to "buku|kuliah|kursus|ukt",
+        Category.KESEHATAN to "kesehatan|obat|dokter|vitamin",
+        Category.PENDIDIKAN to "pendidikan|buku|kuliah|kursus|ukt",
         Category.SEWA to "kos|kost|sewa",
         Category.KELUARGA to "keluarga|orang tua",
         Category.HADIAH to "hadiah|kado",
@@ -42,4 +42,16 @@ object CategoryKeywords {
         .mapNotNull { (category, regex) -> regex.find(text)?.let { it.range.first to category } }
         .minByOrNull { it.first }
         ?.second
+
+    /** Kategori kustom yang namanya disebut; nama terpanjang menang. Dicocokkan di HP, tidak dikirim ke Gemini. */
+    fun findCustom(text: String, type: TransactionType, custom: List<Category>): Category? = custom
+        .filter {
+            when (type) {
+                TransactionType.EXPENSE -> it.forExpense
+                TransactionType.INCOME -> it.forIncome
+                TransactionType.TRANSFER -> false
+            }
+        }
+        .filter { wordRegex(Regex.escape(it.label)).containsMatchIn(text) }
+        .maxByOrNull { it.label.length }
 }

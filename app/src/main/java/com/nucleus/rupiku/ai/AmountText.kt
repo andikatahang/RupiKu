@@ -28,6 +28,13 @@ object AmountText {
             ?: found.map { it.second }.filter { it >= MIN_WITHOUT_UNIT }.maxOrNull()
     }
 
+    /** Membuang nominal uang dari teks; jumlah barang seperti "2 porsi" tetap ada. */
+    fun strip(text: String): String = AMOUNT.replace(COMPOUND.replace(text, " ")) { m ->
+        val (prefix, number, unit) = m.destructured
+        val isMoney = prefix.isNotEmpty() || unit.isNotEmpty() || number.count(Char::isDigit) >= 4
+        if (isMoney) " " else m.value
+    }
+
     private fun scaled(number: String, factor: Int): BigDecimal =
         number.replace(',', '.').toBigDecimalOrNull()?.multiply(factor.toBigDecimal()) ?: BigDecimal.ZERO
 

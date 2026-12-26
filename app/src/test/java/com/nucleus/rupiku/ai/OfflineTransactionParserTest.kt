@@ -21,9 +21,28 @@ class OfflineTransactionParserTest {
         val text = "Beli kopi susu 28 ribu pakai GoPay"
 
         assertEquals(
-            TransactionDraft(EXPENSE, Category.MINUMAN, 28_000, text, today, "GoPay", null, InputSource.VOICE),
+            TransactionDraft(
+                EXPENSE, Category.MINUMAN, 28_000, "", today, "GoPay", null, InputSource.VOICE,
+                itemName = "Kopi susu",
+            ),
             voice(text),
         )
+    }
+
+    @Test
+    fun `item name keeps the gist and the note stays empty`() {
+        mapOf(
+            "tadi siang aku beli nasi goreng 2 porsi seharga Rp30.000 pakai BCA Utama" to "Nasi goreng 2 porsi",
+            "gaji 2 juta dari kantor pakai BCA" to "Gaji dari kantor",
+            "bayar kos 1 juta 500 ribu lewat BCA kemarin" to "Kos",
+            "makan malam 20rb" to "Makan malam",
+            "hadiah untuk ibu, 100rb via Dana" to "Hadiah untuk ibu",
+            "15rb" to "",
+            "pindah 500rb dari BCA" to "",
+        ).forEach { (text, name) ->
+            assertEquals(text, name, voice(text).itemName)
+            assertEquals(text, "", voice(text).note)
+        }
     }
 
     @Test

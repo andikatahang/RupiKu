@@ -5,6 +5,7 @@ import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import org.json.JSONException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -60,6 +61,19 @@ class GeminiMappingTest {
             PurchaseDecision.CAUTION,
             parseAdvice("""{"decision":"CAUTION","reasons":["ok"]}""", simulation(100_000)).decision,
         )
+    }
+
+    @Test
+    fun `nama produk dan item struk dipetakan dan yang rusak dibuang`() {
+        val result = draft(
+            """{"type":"EXPENSE","itemName":" Belanja Indomaret ","items":[{"name":" Indomie ","amount":7000},{"name":"","amount":5000},
+                {"name":"Diskon","amount":-2000},{"name":"Teh"},null]}""",
+        )
+
+        assertEquals("Belanja Indomaret", result.itemName)
+        assertEquals(listOf(ReceiptItem("Indomie", 7_000)), result.items)
+        assertFalse(result.isEmpty)
+        assertTrue(draft("""{"type":"EXPENSE"}""").isEmpty)
     }
 
     @Test
