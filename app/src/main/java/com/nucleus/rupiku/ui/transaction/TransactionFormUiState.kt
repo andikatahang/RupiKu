@@ -237,7 +237,9 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     } else {
         val allowed = Category.forType(event.type, customCategories)
         val keptCategory = category?.takeIf { it in allowed }
-        val dropAutoSource = !isEditing && event.type != TransactionType.EXPENSE && isAutoSource
+        // Di konfirmasi, salah jenis cukup diganti tabnya; kantong Utama tetap dipakai untuk pemasukan.
+        val dropAutoSource = !isEditing && isAutoSource &&
+            (event.type == TransactionType.TRANSFER || event.type == TransactionType.INCOME && !isReviewing)
         copy(
             type = event.type,
             sheet = null,

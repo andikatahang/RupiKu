@@ -421,7 +421,7 @@ class TransactionViewModelTest {
             assertTrue(vm.state.isReviewing)
             assertNull(vm.state.sheet)
             assertEquals(photo, vm.state.receiptUri)
-            assertEquals(listOf("nominal", "kategori", "sumber dana"), vm.state.missingFields)
+            assertEquals(listOf("nominal", "kategori"), vm.state.missingFields)
             assertEquals(scanFailed, vm.state.message)
         }
     }
@@ -616,7 +616,7 @@ class TransactionViewModelTest {
             draft = result
             vm.capture(second)
             vm.assertDraftCleared()
-            assertNull(vm.state.source)
+            assertEquals(bcaUtama, vm.state.source)
         }
     }
 
@@ -1094,7 +1094,7 @@ class TransactionViewModelTest {
         spoken = { voiceDraft.copy(category = Category.HIBURAN, sourceHint = null) }
         vm.speak("tiket bioskop")
 
-        assertNull(vm.state.source)
+        assertEquals(bcaUtama, vm.state.source)
         assertEquals(today, vm.state.date)
     }
 

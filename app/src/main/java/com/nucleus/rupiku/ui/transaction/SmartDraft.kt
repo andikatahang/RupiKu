@@ -32,6 +32,8 @@ fun TransactionFormUiState.withDraft(
     spoken: String = "",
 ): TransactionFormUiState = withoutDraft(today).fill(draft, spoken)
 
+private const val MAIN_POCKET = "Utama"
+
 private fun TransactionFormUiState.fill(draft: TransactionDraft, spoken: String): TransactionFormUiState {
     val said = listOf(spoken, draft.itemName, draft.note)
     val words = (said + draft.items.map { it.name }).joinToString(" ")
@@ -75,9 +77,19 @@ private fun TransactionFormUiState.fill(draft: TransactionDraft, spoken: String)
     val source = mentioned ?: filled.selectedBudget?.source
     if (source == null) {
         val kept = this.source.takeIf { draft.type == type }
-        return filled.copy(source = kept, isAutoSource = isAutoSource && kept != null)
+        return filled.copy(source = kept, isAutoSource = isAutoSource && kept != null).withDefaultSource()
     }
     return filled.copy(source = filled.orFundedPocket(source), isAutoSource = mentioned == null, drafted = filled.drafted + DraftField.SOURCE)
+}
+
+/** Suara atau struk tanpa sumber dana memakai kantong Utama, lalu aset pertama. Pindah dana tetap dipilih pengguna. */
+internal fun TransactionFormUiState.withDefaultSource(): TransactionFormUiState {
+    if (source != null || type == TransactionType.TRANSFER) return this
+    val main = assets.firstNotNullOfOrNull { asset ->
+        asset.pockets.firstOrNull { it.name.trim().equals(MAIN_POCKET, ignoreCase = true) }?.let { FundSource(asset.id, it.id) }
+    }
+    val default = main ?: assets.firstOrNull()?.let { orFundedPocket(FundSource(it.id, null)) } ?: return this
+    return copy(source = default, isAutoSource = true, drafted = drafted + DraftField.SOURCE)
 }
 
 /** Tak dialokasikan yang tidak cukup diganti kantong pertama di aset itu yang cukup. */

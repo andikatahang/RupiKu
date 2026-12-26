@@ -9,16 +9,17 @@ class OfflineTransactionParser : TransactionDraftParser {
 
     override suspend fun parseVoice(transcript: String, today: LocalDate): TransactionDraft {
         val type = typeOf(transcript)
+        val (item, purpose) = if (type == TransactionType.TRANSFER) "" to "" else describe(itemName(transcript))
         return TransactionDraft(
             type = type,
             category = CategoryKeywords.find(transcript, type),
             amount = AmountText.parse(transcript),
-            note = "",
+            note = purpose,
             date = dateOf(transcript, today),
             sourceHint = sourceHint(transcript),
             receiptUri = null,
             inputSource = InputSource.VOICE,
-            itemName = if (type == TransactionType.TRANSFER) "" else itemName(transcript),
+            itemName = item,
         )
     }
 
@@ -68,15 +69,32 @@ class OfflineTransactionParser : TransactionDraftParser {
         return cleanName(text.removeRange(keyword.range.first, wordEnd))
     }
 
+    /** Nama barang yang singkat, dan tujuannya ("buat nugas") sebagai keterangan. */
+    private fun describe(core: String): Pair<String, String> {
+        val purpose = PURPOSE.find(core)
+        // Tanpa barang di depannya, "untuk kos" adalah barangnya.
+        val item = when {
+            purpose == null -> core
+            purpose.range.first == 0 -> core.substring(purpose.range.last + 1)
+            else -> core.substring(0, purpose.range.first)
+        }
+        val note = if (purpose != null && purpose.range.first > 0) core.substring(purpose.range.first) else ""
+        return item.trim(*EDGES).split(" ").take(MAX_ITEM_WORDS).joinToString(" ").capitalized() to note.trim(*EDGES).capitalized()
+    }
+
+    private fun String.capitalized() = replaceFirstChar(Char::uppercase)
+
     private fun cleanName(text: String): String = AmountText.strip(text)
         .replace(FILLER, " ")
         .replace(SPACE_BEFORE_MARK, "$1")
         .replace(SPACES, " ")
-        .trim(' ', ',', '.', ';', ':', '!', '?', '-')
+        .trim(*EDGES)
         .take(MAX_ITEM_NAME)
-        .replaceFirstChar(Char::uppercase)
 
     private companion object {
+        const val MAX_ITEM_WORDS = 5
+        val EDGES = charArrayOf(' ', ',', '.', ';', ':', '!', '?', '-')
+        val PURPOSE = wordRegex("buat|untuk|bareng")
         val TRANSFER = wordRegex("pindah|top up|topup")
         val INCOME = wordRegex("gaji|terima|dapat|masuk|cashback|dividen")
         val ENTRANCE_FEE = wordRegex("(?:tiket|biaya) masuk")
@@ -85,7 +103,8 @@ class OfflineTransactionParser : TransactionDraftParser {
         val PAID_WITH = wordRegex("pakai|lewat|via")
         val FROM = wordRegex("dari")
         val FILLER = wordRegex(
-            """(?:tadi|kemarin)(?:\s+(?:pagi|siang|sore|malam))?|hari ini|barusan|aku|saya|gue|tolong|catat|""" +
+            """(?:tadi|kemarin)(?:\s+(?:pagi|siang|sore|malam))?|hari ini|barusan|aku|saya|gue|gua|tolong|catat|catatkan|""" +
+                "jadi|terus|trus|nih|dong|tuh|sih|deh|kan|kayaknya|kayak|gitu|eh|em|hmm|ini|itu|lagi|mau|" +
                 "beli|membeli|bayar|habis|abis|udah|sudah|seharga|harganya|sebesar|rupiah",
         )
         val SPACE_BEFORE_MARK = Regex("""\s+([,.;!?])""")

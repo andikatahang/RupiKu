@@ -62,10 +62,15 @@ class SmartDraftTest {
     }
 
     @Test
-    fun `sumber tidak cocok memakai sumber bajet, tanpa keduanya kosong`() {
+    fun `sumber tidak cocok memakai sumber bajet, tanpa keduanya memakai Utama`() {
         assertEquals(bcaUtama, form.withDraft(draft(hint = "OVO"), today).source)
-        assertNull(form.withDraft(draft(category = Category.HIBURAN), today).source)
-        assertNull(form.withDraft(draft(type = TransactionType.INCOME), today).source)
+        val other = form.copy(assets = form.assets.reversed())
+        assertEquals(bcaUtama, other.withDraft(draft(category = Category.HIBURAN), today).source)
+        assertEquals(bcaUtama, other.withDraft(draft(type = TransactionType.INCOME), today).source)
+        assertNull(form.withDraft(draft(type = TransactionType.TRANSFER, category = null), today).source)
+        // Tanpa kantong Utama: aset pertama, dan kantongnya jika sisanya tidak cukup.
+        assertEquals(FundSource(2, 22), form.copy(assets = form.assets.drop(1)).withDraft(draft(category = Category.HIBURAN), today).source)
+        assertNull(form.copy(assets = emptyList()).withDraft(draft(category = Category.HIBURAN), today).source)
     }
 
     @Test
@@ -103,7 +108,7 @@ class SmartDraftTest {
     @Test
     fun `data yang kosong disebut satu per satu`() {
         val blank = form.withDraft(draft(category = null, amount = null).copy(note = ""), today)
-        assertEquals(listOf("nominal", "kategori", "sumber dana"), blank.missingFields)
+        assertEquals(listOf("nominal", "kategori"), blank.missingFields)
         assertEquals(emptyList<String>(), form.withDraft(draft(), today).missingFields)
         val transfer = form.withDraft(draft(type = TransactionType.TRANSFER, category = null, hint = "BCA"), today)
         assertEquals(listOf("kantong tujuan"), transfer.missingFields)
@@ -130,7 +135,7 @@ class SmartDraftTest {
         assertEquals(dana, chosen.withDraft(draft(category = Category.HIBURAN), today).source)
         // Sumber bajet kategori tetap didahulukan.
         assertEquals(bcaUtama, chosen.withDraft(draft(), today).source)
-        assertNull(chosen.withDraft(draft(type = TransactionType.INCOME, category = Category.GAJI), today).source)
+        assertEquals(bcaUtama, chosen.withDraft(draft(type = TransactionType.INCOME, category = Category.GAJI), today).source)
 
         val transfer = chosen.copy(type = TransactionType.TRANSFER, target = bcaUtama)
         val filled = transfer.withDraft(draft(type = TransactionType.TRANSFER, category = null), today)
