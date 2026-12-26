@@ -273,7 +273,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         val fromBudget = next.selectedBudget?.source
         val picked = when {
             isEditing -> source
-            isReviewing -> source.takeUnless { isAutoSource } ?: fromBudget ?: source
+            isReviewing -> source.takeUnless { isAutoSource } ?: fromBudget ?: next.copy(source = null).withDefaultSource().source
             else -> fromBudget
         }
         next.copy(
@@ -355,8 +355,13 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.BudgetClicked -> copy(sheet = TxSheet.BUDGET)
     is TransactionFormEvent.BudgetSelected -> {
         val next = copy(budgetId = event.id ?: NO_BUDGET, sheet = null)
-        val fromBudget = next.selectedBudget?.source.takeIf { !isEditing && (source == null || isAutoSource) }
-        if (fromBudget == null) next else next.copy(source = fromBudget, isAutoSource = true)
+        val fromBudget = next.selectedBudget?.source
+        when {
+            isEditing || source != null && !isAutoSource -> next
+            fromBudget != null -> next.copy(source = fromBudget, isAutoSource = true)
+            // Isian otomatis dari bajet sebelumnya tidak berlaku lagi.
+            else -> next.copy(source = null).withDefaultSource()
+        }
     }
     TransactionFormEvent.TargetClicked -> copy(sheet = TxSheet.TARGET)
     TransactionFormEvent.CategoryFieldClicked -> copy(sheet = TxSheet.CATEGORY)

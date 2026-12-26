@@ -63,6 +63,14 @@ class TransactionFormReducerTest {
         val s = reviewTransport()
         assertEquals(SampleData.bcaUtama, s.reduce(TransactionFormEvent.BudgetSelected(gojek.id)).source)
         assertEquals(SampleData.gopayUtama, s.copy(isAutoSource = true).reduce(TransactionFormEvent.BudgetSelected(gojek.id)).source)
+
+        // Bajet atau kategori baru tanpa sumber: isian otomatis kembali ke Utama, pilihan pengguna bertahan.
+        val auto = s.copy(source = SampleData.gopayUtama, isAutoSource = true, isReviewing = true, budgets = listOf(gocar.copy(source = null)))
+        assertEquals(SampleData.bcaUtama, auto.reduce(TransactionFormEvent.BudgetSelected(gocar.id)).source)
+        assertEquals(SampleData.bcaUtama, auto.reduce(TransactionFormEvent.CategorySelected(Category.HIBURAN)).source)
+        val chosen = auto.copy(isAutoSource = false)
+        assertEquals(SampleData.gopayUtama, chosen.reduce(TransactionFormEvent.BudgetSelected(gocar.id)).source)
+        assertEquals(SampleData.gopayUtama, chosen.reduce(TransactionFormEvent.CategorySelected(Category.HIBURAN)).source)
     }
 
     @Test fun `category, date, and type changes recompute the budget`() {
