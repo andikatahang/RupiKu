@@ -97,8 +97,12 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     LaunchedEffect(showingIntro) {
         // NavController belum punya graph selama intro.
         if (showingIntro) return@LaunchedEffect
-        // catch hanya di aliran preferensi: combine tetap memakai nilai terakhirnya, jadi tamu tidak terlempar.
-        val guest = container.userPreferences.preferences.map { it.guestMode }.catch { logFailure(it) }
+        // Preferensi yang gagal tetap harus memberi satu nilai, supaya combine tetap meneruskan sesi:
+        // tamu yang sedang berjalan bertahan, dan pengguna berakun yang keluar tetap dibawa ke Login.
+        val guest = container.userPreferences.preferences.map { it.guestMode }.catch {
+            logFailure(it)
+            emit(hadAccess && container.auth.currentUser == null)
+        }
         combine(container.auth.session, guest) { user, isGuest -> user != null || isGuest }
             .collect { hasAccess ->
                 if (hadAccess && !hasAccess) {

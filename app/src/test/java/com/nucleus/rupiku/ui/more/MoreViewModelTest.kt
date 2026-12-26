@@ -254,7 +254,8 @@ class MoreViewModelTest {
     }
 
     @Test
-    fun `keluar dibatalkan jika tanda tamu tidak bisa dihapus`() {
+    fun `keluar dibatalkan jika tanda tamu tidak bisa dihapus`() = runBlocking<Unit> {
+        prefs.setGuestMode(true)
         val vm = viewModel()
         store.failure = IOException()
 
@@ -262,6 +263,26 @@ class MoreViewModelTest {
 
         assertEquals(0, auth.signOutCount)
         assertEquals("Belum berhasil keluar. Coba lagi.", vm.state().message)
+    }
+
+    @Test
+    fun `keluar tetap jalan saat preferensi gagal ditulis tanpa tanda tamu`() {
+        val vm = viewModel()
+        store.failure = IOException()
+
+        vm.onEvent(MoreEvent.LogoutConfirmed)
+
+        assertEquals(1, auth.signOutCount)
+    }
+
+    @Test
+    fun `keluar tetap jalan saat preferensi gagal dibaca`() {
+        val vm = viewModel()
+        store.readFailure = IOException()
+
+        vm.onEvent(MoreEvent.LogoutConfirmed)
+
+        assertEquals(1, auth.signOutCount)
     }
 
     @Test

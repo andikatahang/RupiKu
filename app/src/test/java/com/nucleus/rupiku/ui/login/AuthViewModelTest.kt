@@ -44,6 +44,7 @@ class AuthViewModelTest {
         val viewModel = AuthViewModel(auth, prefs)
         viewModel.signIn(Activity())
         assertEquals("x", viewModel.uiState.value.errorMessage)
+        assertTrue(viewModel.uiState.value.googleFailed)
         assertFalse(viewModel.uiState.value.isSigningIn)
         assertFalse(viewModel.uiState.value.isSignedIn)
     }
@@ -89,5 +90,6 @@ class AuthViewModelTest {
         viewModel.continueAsGuest()
         assertFalse(viewModel.uiState.value.isSignedIn)
         assertEquals("Belum bisa lanjut. Coba lagi.", viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.uiState.value.googleFailed)
     }
 }

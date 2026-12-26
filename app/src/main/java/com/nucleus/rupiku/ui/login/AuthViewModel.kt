@@ -43,7 +43,7 @@ class AuthViewModel(
         viewModelScope.launch {
             dispatch(
                 if (saveGuestMode(true)) LoginEvent.SignInSucceeded
-                else LoginEvent.SignInFailed("Belum bisa lanjut. Coba lagi."),
+                else LoginEvent.GuestFailed,
             )
         }
     }

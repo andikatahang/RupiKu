@@ -251,12 +251,14 @@ class FakeAuthRepository : AuthRepository {
 }
 
 class FakePreferencesStore : DataStore<Preferences> {
-    override val data = MutableStateFlow(emptyPreferences())
+    private val state = MutableStateFlow(emptyPreferences())
     var failure: Exception? = null
+    var readFailure: Exception? = null
+    override val data: Flow<Preferences> = state.map { saved -> readFailure?.let { throw it } ?: saved }
 
     override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
         failure?.let { throw it }
-        return transform(data.value).also { data.value = it }
+        return transform(state.value).also { state.value = it }
     }
 }
 

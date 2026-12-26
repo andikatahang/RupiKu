@@ -19,9 +19,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.LocalDate
 
 class MoreViewModel(
@@ -100,7 +102,14 @@ class MoreViewModel(
         // Pindah ke Login ditangani RupiKuNavHost yang mengamati sesi.
         attempt(failureMessage) {
             // Tanda tamu bisa tertinggal jika gagal dihapus saat login; keluar tidak boleh jatuh ke mode tamu.
-            prefs.setGuestMode(false)
+            // Gagal membaca dianggap bukan tamu, supaya preferensi rusak tidak menahan pengguna di akunnya.
+            val isGuest = try {
+                prefs.preferences.first().guestMode
+            } catch (e: IOException) {
+                logFailure(e)
+                false
+            }
+            if (isGuest) prefs.setGuestMode(false)
             auth.signOut()
         }
     }
