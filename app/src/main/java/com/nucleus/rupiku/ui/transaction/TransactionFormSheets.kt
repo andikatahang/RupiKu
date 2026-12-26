@@ -59,6 +59,7 @@ import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.IconCircle
 import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
+import com.nucleus.rupiku.ui.components.NewCategorySheet
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
@@ -177,7 +178,15 @@ internal fun TransactionFormSheets(
             )
         }
 
-        TxSheet.NEW_CATEGORY -> NewCategorySheet(state, onEvent)
+        TxSheet.NEW_CATEGORY -> NewCategorySheet(
+            name = state.newCategoryName,
+            icon = state.newCategoryIcon,
+            choices = state.categoryChoices,
+            onNameChange = { onEvent(TransactionFormEvent.NewCategoryNameChanged(it)) },
+            onIconPick = { onEvent(TransactionFormEvent.NewCategoryIconPicked(it)) },
+            onConfirm = { onEvent(TransactionFormEvent.NewCategoryConfirmed) },
+            onClose = { onEvent(TransactionFormEvent.CloseSheet) },
+        )
 
         TxSheet.VOICE -> VoiceInputSheet(state, onEvent)
 

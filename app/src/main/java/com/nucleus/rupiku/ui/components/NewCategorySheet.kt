@@ -1,4 +1,4 @@
-package com.nucleus.rupiku.ui.transaction
+package com.nucleus.rupiku.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,10 +36,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.CustomCategoryNameError
-import com.nucleus.rupiku.ui.components.CategoryIcon
-import com.nucleus.rupiku.ui.components.FieldLabel
-import com.nucleus.rupiku.ui.components.RupiKuTextField
-import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -49,42 +45,46 @@ private val IconGap = 8.dp
 
 /** Pop-up "Kategori baru" dari kartu "+ Baru": nama kategori lalu gambar dari ikon kategori bawaan. */
 @Composable
-internal fun NewCategorySheet(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
-    val nameError = Category.validateCustomName(state.newCategoryName, state.categoryChoices)
-        .takeIf { state.newCategoryName.isNotBlank() }
+fun NewCategorySheet(
+    name: String,
+    icon: Category?,
+    choices: List<Category>,
+    onNameChange: (String) -> Unit,
+    onIconPick: (Category) -> Unit,
+    onConfirm: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val nameError = Category.validateCustomName(name, choices)
+    val isTaken = nameError == CustomCategoryNameError.TAKEN
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     StepBottomSheet(
         title = "Kategori baru",
-        onClose = { onEvent(TransactionFormEvent.CloseSheet) },
+        onClose = onClose,
         primaryLabel = "Lanjut",
-        primaryEnabled = state.canCreateCategory,
-        onPrimary = { onEvent(TransactionFormEvent.NewCategoryConfirmed) },
+        primaryEnabled = icon != null && nameError == null,
+        onPrimary = onConfirm,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FieldLabel("Nama kategori")
             RupiKuTextField(
-                value = state.newCategoryName,
-                onValueChange = { onEvent(TransactionFormEvent.NewCategoryNameChanged(it)) },
+                value = name,
+                onValueChange = onNameChange,
                 placeholder = "Contoh: Nongkrong",
-                isError = nameError == CustomCategoryNameError.TAKEN,
+                isError = isTaken,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 modifier = Modifier.focusRequester(focus),
             )
             Text(
-                if (nameError == CustomCategoryNameError.TAKEN) {
-                    "Nama ini sudah dipakai kategori lain."
-                } else {
-                    "${state.newCategoryName.length}/${Category.MAX_CUSTOM_NAME}"
-                },
+                if (isTaken) "Nama ini sudah dipakai kategori lain." else "${name.length}/${Category.MAX_CUSTOM_NAME}",
                 style = RupiKuText.Small12,
-                color = if (nameError == CustomCategoryNameError.TAKEN) RupiKuColors.Error else RupiKuColors.Secondary,
+                color = if (isTaken) RupiKuColors.Error else RupiKuColors.Secondary,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FieldLabel("Pilih gambar")
-            IconChoiceGrid(selected = state.newCategoryIcon, onPick = { onEvent(TransactionFormEvent.NewCategoryIconPicked(it)) })
+            IconChoiceGrid(selected = icon, onPick = onIconPick)
         }
     }
 }

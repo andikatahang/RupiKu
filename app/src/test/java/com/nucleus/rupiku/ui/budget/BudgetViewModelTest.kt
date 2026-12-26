@@ -1,11 +1,15 @@
 package com.nucleus.rupiku.ui.budget
 
+import com.nucleus.rupiku.domain.Category
+import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.testing.FakeAssetRepository
 import com.nucleus.rupiku.ui.testing.FakeBudgetRepository
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -22,5 +26,38 @@ class BudgetViewModelTest {
         assertEquals(listOf(1L), state.budgets.map { it.id })
         assertEquals(listOf(2L), state.finished.map { it.id })
         assertTrue(state.categoryChoices.any { it.label == "Kos" })
+    }
+
+    @Test fun `kategori baru tersimpan lalu siap dibuka di form bajet`() {
+        val vm = BudgetViewModel(FakeBudgetRepository(), FakeAssetRepository(), categories(), MutableStateFlow(TODAY))
+        vm.onEvent(BudgetEvent.AddClicked)
+        vm.onEvent(BudgetEvent.NewCategoryClicked)
+        assertFalse(vm.uiState.value.categoryPickerOpen)
+        vm.onEvent(BudgetEvent.NewCategoryNameChanged("kos"))
+        vm.onEvent(BudgetEvent.NewCategoryIconPicked(Category.HIBURAN))
+        vm.onEvent(BudgetEvent.NewCategoryConfirmed)
+        assertNull(vm.uiState.value.createdCategory)
+
+        vm.onEvent(BudgetEvent.NewCategoryNameChanged("Nongkrong"))
+        vm.onEvent(BudgetEvent.NewCategoryConfirmed)
+        assertEquals("Nongkrong", vm.uiState.value.createdCategory?.label)
+        assertFalse(vm.uiState.value.newCategoryOpen)
+        vm.onEvent(BudgetEvent.CreatedCategoryOpened)
+        assertNull(vm.uiState.value.createdCategory)
+    }
+
+    @Test fun `gagal membuat kategori menutup pop-up dan menampilkan pesan`() {
+        // Nama kategori pemasukan lolos cek di layar Budget tetapi ditolak repository.
+        val vm = BudgetViewModel(FakeBudgetRepository(), FakeAssetRepository(), categories(), MutableStateFlow(TODAY))
+        vm.onEvent(BudgetEvent.NewCategoryClicked)
+        vm.onEvent(BudgetEvent.NewCategoryNameChanged(Category.forType(TransactionType.INCOME).first().label))
+        vm.onEvent(BudgetEvent.NewCategoryIconPicked(Category.HIBURAN))
+        vm.onEvent(BudgetEvent.NewCategoryConfirmed)
+
+        assertFalse(vm.uiState.value.newCategoryOpen)
+        assertNull(vm.uiState.value.createdCategory)
+        assertEquals("Kategori gagal dibuat. Coba lagi.", vm.uiState.value.message)
+        vm.onEvent(BudgetEvent.MessageShown)
+        assertNull(vm.uiState.value.message)
     }
 }

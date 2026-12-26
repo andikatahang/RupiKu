@@ -16,6 +16,12 @@ data class BudgetUiState(
     val categoryPickerOpen: Boolean = false,
     val categoryChoices: List<Category> = Category.forType(TransactionType.EXPENSE),
     val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
+    val newCategoryOpen: Boolean = false,
+    val newCategoryName: String = "",
+    val newCategoryIcon: Category? = null,
+    /** Kategori yang baru dibuat; route membuka form bajetnya lalu mengirim CreatedCategoryOpened. */
+    val createdCategory: Category? = null,
+    val message: String? = null,
 ) {
     val totalUsed: Long get() = budgets.sumOf { it.used }
     val totalLimit: Long get() = budgets.sumOf { it.limit }
@@ -36,6 +42,13 @@ sealed interface BudgetEvent {
     data object FinishedClicked : BudgetEvent
     data object FinishedClosed : BudgetEvent
     data object RetryClicked : BudgetEvent
+    data object NewCategoryClicked : BudgetEvent
+    data class NewCategoryNameChanged(val name: String) : BudgetEvent
+    data class NewCategoryIconPicked(val icon: Category) : BudgetEvent
+    data object NewCategoryConfirmed : BudgetEvent
+    data object NewCategoryClosed : BudgetEvent
+    data object CreatedCategoryOpened : BudgetEvent
+    data object MessageShown : BudgetEvent
 }
 
 fun BudgetUiState.reduce(event: BudgetEvent): BudgetUiState = when (event) {
@@ -43,5 +56,12 @@ fun BudgetUiState.reduce(event: BudgetEvent): BudgetUiState = when (event) {
     BudgetEvent.CategoryPickerClosed, is BudgetEvent.CategoryPicked -> copy(categoryPickerOpen = false)
     BudgetEvent.FinishedClicked -> copy(finishedOpen = true)
     BudgetEvent.FinishedClosed -> copy(finishedOpen = false)
-    is BudgetEvent.BudgetClicked, BudgetEvent.RetryClicked -> this
+    BudgetEvent.NewCategoryClicked ->
+        copy(categoryPickerOpen = false, newCategoryOpen = true, newCategoryName = "", newCategoryIcon = null)
+    is BudgetEvent.NewCategoryNameChanged -> copy(newCategoryName = event.name.take(Category.MAX_CUSTOM_NAME))
+    is BudgetEvent.NewCategoryIconPicked -> copy(newCategoryIcon = event.icon)
+    BudgetEvent.NewCategoryClosed -> copy(newCategoryOpen = false)
+    BudgetEvent.CreatedCategoryOpened -> copy(createdCategory = null)
+    BudgetEvent.MessageShown -> copy(message = null)
+    is BudgetEvent.BudgetClicked, BudgetEvent.RetryClicked, BudgetEvent.NewCategoryConfirmed -> this
 }

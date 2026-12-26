@@ -1,20 +1,24 @@
 package com.nucleus.rupiku.ui.budget
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.nucleus.rupiku.data.repository.AssetRepository
 import com.nucleus.rupiku.data.repository.BudgetRepository
 import com.nucleus.rupiku.data.repository.CategoryRepository
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.ui.common.collectInto
+import com.nucleus.rupiku.ui.common.logFailure
 import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.model.toUi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class BudgetViewModel(
@@ -26,13 +30,36 @@ class BudgetViewModel(
     private val _uiState = MutableStateFlow(BudgetUiState.LOADING)
     val uiState: StateFlow<BudgetUiState> = _uiState.asStateFlow()
     private var loadJob: Job? = null
+    private var categoryJob: Job? = null
 
     init {
         load()
     }
 
     fun onEvent(event: BudgetEvent) {
-        if (event == BudgetEvent.RetryClicked) load() else _uiState.update { it.reduce(event) }
+        when (event) {
+            BudgetEvent.RetryClicked -> load()
+            BudgetEvent.NewCategoryConfirmed -> createCategory()
+            else -> _uiState.update { it.reduce(event) }
+        }
+    }
+
+    private fun createCategory() {
+        val state = _uiState.value
+        val icon = state.newCategoryIcon ?: return
+        if (categoryJob?.isActive == true) return
+        if (Category.validateCustomName(state.newCategoryName, state.categoryChoices) != null) return
+        categoryJob = viewModelScope.launch {
+            try {
+                val created = categories.add(state.newCategoryName, icon, TransactionType.EXPENSE)
+                _uiState.update { it.copy(newCategoryOpen = false, createdCategory = created) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logFailure(e)
+                _uiState.update { it.copy(newCategoryOpen = false, message = "Kategori gagal dibuat. Coba lagi.") }
+            }
+        }
     }
 
     private fun load() {

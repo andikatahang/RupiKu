@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.nav.KEY_INITIAL_CATEGORY
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.closeScreen
@@ -45,13 +46,22 @@ fun NavGraphBuilder.budgetDestination(navController: NavController) {
     ) {
         val viewModel = appViewModel { BudgetViewModel(it.budgets, it.assets, it.categories, it.today) }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        fun openForm(category: Category) {
+            navController.navigate(Routes.budgetForm())
+            navController.currentBackStackEntry?.savedStateHandle?.set(KEY_INITIAL_CATEGORY, category.key)
+        }
+        LaunchedEffect(state.createdCategory) {
+            state.createdCategory?.let {
+                viewModel.onEvent(BudgetEvent.CreatedCategoryOpened)
+                openForm(it)
+            }
+        }
         ProvideAnimatedVisibilityScope(this) {
             BudgetScreen(state, onEvent = { event ->
                 when (event) {
                     is BudgetEvent.CategoryPicked -> {
                         viewModel.onEvent(event)
-                        navController.navigate(Routes.budgetForm())
-                        navController.currentBackStackEntry?.savedStateHandle?.set(KEY_INITIAL_CATEGORY, event.category.key)
+                        openForm(event.category)
                     }
                     is BudgetEvent.BudgetClicked -> navController.navigate(Routes.budgetDetail(event.id))
                     else -> viewModel.onEvent(event)
