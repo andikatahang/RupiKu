@@ -99,6 +99,9 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     onEvent = { event ->
                         when (event) {
                             TransactionFormEvent.Back -> navController.closeScreen(entry)
+                            TransactionFormEvent.AddAssetClicked -> navController.navigate(Routes.ADD_ASSET) {
+                                popUpTo(Routes.TRANSACTION_FORM) { inclusive = true }
+                            }
                             // Lembar suara baru dibuka setelah izin mikrofon diberikan.
                             TransactionFormEvent.VoiceClicked -> voiceInput(event)
                             else -> {

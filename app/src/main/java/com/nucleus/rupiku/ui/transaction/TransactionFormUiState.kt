@@ -14,10 +14,10 @@ import com.nucleus.rupiku.ui.model.available
 import com.nucleus.rupiku.ui.model.fundSourceOptions
 import java.time.LocalDate
 
-/** Lembar bawah yang sedang terbuka. CATEGORY dipakai halaman rincian (ubah dan konfirmasi); NEW_CATEGORY dari kartu "+ Baru". */
 /** Isian yang bisa diisi draf suara atau struk. */
 enum class DraftField { AMOUNT, CATEGORY, NOTE, ITEM_NAME }
 
+/** Lembar bawah yang sedang terbuka. CATEGORY dipakai halaman rincian (ubah dan konfirmasi); NEW_CATEGORY dari kartu "+ Baru". */
 enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, NEW_CATEGORY, VOICE, CAMERA }
 
 enum class VoiceCaptureStage { LISTENING, PROCESSING }
@@ -73,8 +73,12 @@ data class TransactionFormUiState(
     val drafted: Set<DraftField> = emptySet(),
     /** Nama bajet aktif per kategori, hanya untuk ditampilkan. */
     val budgetNames: Map<Category, String> = emptyMap(),
+    val assetsLoaded: Boolean = false,
 ) {
     val isEditing: Boolean get() = editingId != null
+
+    /** Baru benar setelah aset selesai dimuat, supaya pop-up tidak berkedip saat form dibuka. */
+    val needsAsset: Boolean get() = assetsLoaded && assets.isEmpty() && !isEditing
 
     /** Ubah transaksi dan periksa draf memakai halaman yang sama: pop-up selalu kembali ke halaman itu. */
     val isDetailPage: Boolean get() = isEditing || isReviewing
@@ -144,6 +148,8 @@ data class TransactionFormUiState(
 
 sealed interface TransactionFormEvent {
     data object Back : TransactionFormEvent
+    /** Ditangani route: mengganti form dengan halaman tambah aset. */
+    data object AddAssetClicked : TransactionFormEvent
     data class TypeSelected(val type: TransactionType) : TransactionFormEvent
     data class CategorySelected(val category: Category) : TransactionFormEvent
     data object NewCategoryClicked : TransactionFormEvent
@@ -306,7 +312,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     }
     TransactionFormEvent.Back, is TransactionFormEvent.VoiceFinished, TransactionFormEvent.VoiceStopClicked,
     TransactionFormEvent.SaveClicked, TransactionFormEvent.DeleteConfirmed,
-    TransactionFormEvent.NewCategoryConfirmed -> this
+    TransactionFormEvent.NewCategoryConfirmed, TransactionFormEvent.AddAssetClicked -> this
 }
 
 /** Hanya isian pengguna; data dari repository tetap yang terbaru. */

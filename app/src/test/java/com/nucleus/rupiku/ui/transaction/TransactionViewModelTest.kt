@@ -142,6 +142,15 @@ class TransactionViewModelTest {
 
     private val TransactionViewModel.state get() = uiState.value
 
+    @Test
+    fun `tanpa aset form meminta menambah aset`() = runTest {
+        assertFalse(TransactionFormUiState(date = today, assets = emptyList()).needsAsset)
+        assertFalse(TransactionFormUiState(date = today, assets = emptyList(), assetsLoaded = true, editingId = 1).needsAsset)
+        assertFalse(viewModel().state.needsAsset)
+        assets.assets.value = emptyList()
+        assertTrue(viewModel().state.needsAsset)
+    }
+
     private fun TransactionViewModel.type(number: String) =
         number.forEach { onEvent(TransactionFormEvent.KeypadPressed(KeypadKey.Digit(it.digitToInt()))) }
 

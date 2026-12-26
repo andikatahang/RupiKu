@@ -84,6 +84,7 @@ import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.RupiKuDatePicker
+import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.TopBar
@@ -224,7 +225,22 @@ fun TransactionFormScreen(
         )
     }
 
-    TransactionFormSheets(state, dateLabel, onEvent)
+    if (state.needsAsset) {
+        StepBottomSheet(
+            title = "Belum ada aset",
+            onClose = { onEvent(TransactionFormEvent.Back) },
+            primaryLabel = "Tambah aset",
+            onPrimary = { onEvent(TransactionFormEvent.AddAssetClicked) },
+        ) {
+            Text(
+                "Tambahkan dulu bank, dompet digital, atau uang tunai supaya transaksi punya sumber dana.",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+            )
+        }
+    } else {
+        TransactionFormSheets(state, dateLabel, onEvent)
+    }
 
     if (state.datePickerOpen) {
         RupiKuDatePicker(
