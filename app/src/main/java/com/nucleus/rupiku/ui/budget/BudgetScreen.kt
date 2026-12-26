@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
@@ -130,7 +131,7 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
         NewCategorySheet(
             name = state.newCategoryName,
             icon = state.newCategoryIcon,
-            choices = state.categoryChoices,
+            existing = Category.all(state.customCategories),
             onNameChange = { onEvent(BudgetEvent.NewCategoryNameChanged(it)) },
             onIconPick = { onEvent(BudgetEvent.NewCategoryIconPicked(it)) },
             onConfirm = { onEvent(BudgetEvent.NewCategoryConfirmed) },

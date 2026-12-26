@@ -143,6 +143,20 @@ class TransactionViewModelTest {
     private val TransactionViewModel.state get() = uiState.value
 
     @Test
+    fun `nama kategori yang ditolak menutup pop-up`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.NewCategoryClicked)
+        vm.onEvent(TransactionFormEvent.NewCategoryNameChanged("Gaji"))
+        vm.onEvent(TransactionFormEvent.NewCategoryIconPicked(Category.HIBURAN))
+        assertFalse(vm.state.canCreateCategory)
+        vm.onEvent(TransactionFormEvent.NewCategoryConfirmed)
+
+        assertNull(vm.state.sheet)
+        assertNull(vm.state.message)
+        assertTrue(dao.inserted.isEmpty())
+    }
+
+    @Test
     fun `tanpa aset form meminta menambah aset`() = runTest {
         assertFalse(TransactionFormUiState(date = today, assets = emptyList()).needsAsset)
         assertFalse(TransactionFormUiState(date = today, assets = emptyList(), assetsLoaded = true, editingId = 1).needsAsset)

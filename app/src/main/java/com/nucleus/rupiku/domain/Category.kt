@@ -91,6 +91,9 @@ data class Category(
             return (base.dropLast(1) + extra + base.last()).sortedByOrder(order)
         }
 
+        /** Semua kategori yang namanya sudah terpakai, apa pun jenisnya. */
+        fun all(custom: List<Category>): List<Category> = entries + custom
+
         fun fromKey(key: String, custom: List<Category> = emptyList()): Category? =
             (entries + custom).firstOrNull { it.key == key }
 

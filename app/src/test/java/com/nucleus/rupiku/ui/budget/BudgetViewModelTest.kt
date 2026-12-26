@@ -1,10 +1,10 @@
 package com.nucleus.rupiku.ui.budget
 
 import com.nucleus.rupiku.domain.Category
-import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.testing.FakeAssetRepository
 import com.nucleus.rupiku.ui.testing.FakeBudgetRepository
+import com.nucleus.rupiku.ui.testing.FakeCustomCategoryDao
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -13,6 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 class BudgetViewModelTest {
     @get:Rule
@@ -47,17 +48,32 @@ class BudgetViewModelTest {
     }
 
     @Test fun `gagal membuat kategori menutup pop-up dan menampilkan pesan`() {
-        // Nama kategori pemasukan lolos cek di layar Budget tetapi ditolak repository.
-        val vm = BudgetViewModel(FakeBudgetRepository(), FakeAssetRepository(), categories(), MutableStateFlow(TODAY))
-        vm.onEvent(BudgetEvent.NewCategoryClicked)
-        vm.onEvent(BudgetEvent.NewCategoryNameChanged(Category.forType(TransactionType.INCOME).first().label))
-        vm.onEvent(BudgetEvent.NewCategoryIconPicked(Category.HIBURAN))
-        vm.onEvent(BudgetEvent.NewCategoryConfirmed)
+        val dao = FakeCustomCategoryDao().apply { failure = IOException("disk penuh") }
+        val vm = BudgetViewModel(FakeBudgetRepository(), FakeAssetRepository(), categories(dao), MutableStateFlow(TODAY))
+        vm.confirmNewCategory("Nongkrong")
 
         assertFalse(vm.uiState.value.newCategoryOpen)
         assertNull(vm.uiState.value.createdCategory)
         assertEquals("Kategori gagal dibuat. Coba lagi.", vm.uiState.value.message)
         vm.onEvent(BudgetEvent.MessageShown)
         assertNull(vm.uiState.value.message)
+    }
+
+    @Test fun `nama kategori jenis lain ditolak dan pop-up ditutup`() {
+        val dao = FakeCustomCategoryDao()
+        val vm = BudgetViewModel(FakeBudgetRepository(), FakeAssetRepository(), categories(dao), MutableStateFlow(TODAY))
+        vm.confirmNewCategory("Gaji")
+
+        assertFalse(vm.uiState.value.newCategoryOpen)
+        assertNull(vm.uiState.value.createdCategory)
+        assertNull(vm.uiState.value.message)
+        assertTrue(dao.inserted.isEmpty())
+    }
+
+    private fun BudgetViewModel.confirmNewCategory(name: String) {
+        onEvent(BudgetEvent.NewCategoryClicked)
+        onEvent(BudgetEvent.NewCategoryNameChanged(name))
+        onEvent(BudgetEvent.NewCategoryIconPicked(Category.HIBURAN))
+        onEvent(BudgetEvent.NewCategoryConfirmed)
     }
 }

@@ -16,6 +16,8 @@ data class BudgetUiState(
     val categoryPickerOpen: Boolean = false,
     val categoryChoices: List<Category> = Category.forType(TransactionType.EXPENSE),
     val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
+    /** Semua kategori kustom, untuk menolak nama yang sudah dipakai. */
+    val customCategories: List<Category> = emptyList(),
     val newCategoryOpen: Boolean = false,
     val newCategoryName: String = "",
     val newCategoryIcon: Category? = null,

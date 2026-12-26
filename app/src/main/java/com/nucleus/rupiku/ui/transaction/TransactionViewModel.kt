@@ -317,8 +317,12 @@ class TransactionViewModel(
 
     private fun createCategory() {
         val state = _uiState.value
-        val icon = state.newCategoryIcon ?: return
-        if (!state.canCreateCategory) return
+        val icon = state.newCategoryIcon
+        if (icon == null || !state.canCreateCategory) {
+            // Lembarnya sudah meluncur turun; harus dibuang agar tidak menutupi layar.
+            _uiState.update { it.copy(sheet = null) }
+            return
+        }
         categoryJob = viewModelScope.launch {
             try {
                 val created = categories.add(state.newCategoryName, icon, state.type)

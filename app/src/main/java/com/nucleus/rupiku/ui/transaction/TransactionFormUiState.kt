@@ -98,7 +98,7 @@ data class TransactionFormUiState(
     val categoryChoices: List<Category> get() = Category.forType(type, customCategories, categoryOrder)
 
     val canCreateCategory: Boolean
-        get() = newCategoryIcon != null && Category.validateCustomName(newCategoryName, categoryChoices) == null
+        get() = newCategoryIcon != null && Category.validateCustomName(newCategoryName, Category.all(customCategories)) == null
     val amountValue: Long get() = amount.value ?: 0L
 
     /**

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.R
+import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountKeypadSheet
@@ -181,7 +182,7 @@ internal fun TransactionFormSheets(
         TxSheet.NEW_CATEGORY -> NewCategorySheet(
             name = state.newCategoryName,
             icon = state.newCategoryIcon,
-            choices = state.categoryChoices,
+            existing = Category.all(state.customCategories),
             onNameChange = { onEvent(TransactionFormEvent.NewCategoryNameChanged(it)) },
             onIconPick = { onEvent(TransactionFormEvent.NewCategoryIconPicked(it)) },
             onConfirm = { onEvent(TransactionFormEvent.NewCategoryConfirmed) },

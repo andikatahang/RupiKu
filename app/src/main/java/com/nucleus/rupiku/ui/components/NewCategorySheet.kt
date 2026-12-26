@@ -48,13 +48,13 @@ private val IconGap = 8.dp
 fun NewCategorySheet(
     name: String,
     icon: Category?,
-    choices: List<Category>,
+    existing: List<Category>,
     onNameChange: (String) -> Unit,
     onIconPick: (Category) -> Unit,
     onConfirm: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val nameError = Category.validateCustomName(name, choices)
+    val nameError = Category.validateCustomName(name, existing)
     val isTaken = nameError == CustomCategoryNameError.TAKEN
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }

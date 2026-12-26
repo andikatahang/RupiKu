@@ -22,8 +22,8 @@ internal val TODAY: LocalDate = LocalDate.of(2026, 12, 22)
 
 internal val BCA = AssetWithPockets(AssetEntity(1, "BCA", "BCA", "BANK", 2_000_000), emptyList())
 
-internal fun categories() = CategoryRepository(
-    FakeCustomCategoryDao().apply {
+internal fun categories(dao: FakeCustomCategoryDao = FakeCustomCategoryDao()) = CategoryRepository(
+    dao.apply {
         entities.value = listOf(CustomCategoryEntity(1, "Kos", "makanan", TransactionType.EXPENSE, 0))
     },
     UserPreferencesRepository(object : DataStore<Preferences> {

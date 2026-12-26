@@ -46,9 +46,13 @@ class BudgetViewModel(
 
     private fun createCategory() {
         val state = _uiState.value
-        val icon = state.newCategoryIcon ?: return
         if (categoryJob?.isActive == true) return
-        if (Category.validateCustomName(state.newCategoryName, state.categoryChoices) != null) return
+        val icon = state.newCategoryIcon
+        if (icon == null || Category.validateCustomName(state.newCategoryName, Category.all(state.customCategories)) != null) {
+            // Lembarnya sudah meluncur turun; harus dibuang agar tidak menutupi layar.
+            _uiState.update { it.copy(newCategoryOpen = false) }
+            return
+        }
         categoryJob = viewModelScope.launch {
             try {
                 val created = categories.add(state.newCategoryName, icon, TransactionType.EXPENSE)
@@ -79,6 +83,7 @@ class BudgetViewModel(
                     finished = finished,
                     assets = assetList.map { it.toUi() },
                     categoryChoices = Category.forType(TransactionType.EXPENSE, custom, order),
+                    customCategories = custom,
                     loadStatus = DataLoadStatus.CONTENT,
                 )
             }
