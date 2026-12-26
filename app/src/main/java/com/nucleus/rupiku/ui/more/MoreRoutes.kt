@@ -55,6 +55,7 @@ fun NavGraphBuilder.moreDestination(navController: NavController) {
                     MoreEvent.AssistantClicked -> navController.navigate(Routes.ASSISTANT)
                     MoreEvent.SubscriptionClicked -> navController.navigate(Routes.SUBSCRIPTION)
                     MoreEvent.CategoryClicked -> navController.navigate(Routes.CATEGORY)
+                    MoreEvent.SignInClicked -> navController.navigate(Routes.LOGIN)
                     MoreEvent.ExportClicked, MoreEvent.ExportFirstClicked -> {
                         viewModel.onEvent(event)
                         exportLauncher.launch(viewModel.exportFileName())

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Category
@@ -191,12 +192,12 @@ fun MoreScreen(
             }
 
             OutlineButton(
-                text = "Keluar",
-                onClick = { onEvent(MoreEvent.LogoutClicked) },
+                text = if (state.isGuest) "Masuk dengan Google" else "Keluar",
+                onClick = { onEvent(if (state.isGuest) MoreEvent.SignInClicked else MoreEvent.LogoutClicked) },
                 modifier = Modifier.fadeUpReveal(4),
                 leading = {
                     Icon(
-                        Icons.AutoMirrored.Rounded.Logout,
+                        if (state.isGuest) Icons.AutoMirrored.Rounded.Login else Icons.AutoMirrored.Rounded.Logout,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
@@ -260,7 +261,7 @@ private fun MoreHeader(state: MoreUiState, onStreakClick: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
             Text(state.user.name, style = RupiKuText.Title16, color = RupiKuColors.HeaderText)
             Text(
-                "${state.user.email} · akun Google",
+                if (state.isGuest) "Tanpa akun · data hanya di HP ini" else "${state.user.email} · akun Google",
                 style = RupiKuText.Caption13,
                 color = RupiKuColors.GlassText,
             )

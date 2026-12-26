@@ -1,6 +1,9 @@
 package com.nucleus.rupiku.ui.testing
 
 import android.app.Activity
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import com.nucleus.rupiku.data.db.dao.CustomCategoryDao
 import com.nucleus.rupiku.data.db.entity.AssetEntity
 import com.nucleus.rupiku.data.db.entity.AssetWithPockets
@@ -244,6 +247,16 @@ class FakeAuthRepository : AuthRepository {
         failure?.let { throw it }
         signOutCount++
         user.value = null
+    }
+}
+
+class FakePreferencesStore : DataStore<Preferences> {
+    override val data = MutableStateFlow(emptyPreferences())
+    var failure: Exception? = null
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+        failure?.let { throw it }
+        return transform(data.value).also { data.value = it }
     }
 }
 

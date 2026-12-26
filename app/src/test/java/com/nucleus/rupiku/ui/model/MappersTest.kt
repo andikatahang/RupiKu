@@ -145,7 +145,7 @@ class MappersTest {
 
     @Test
     fun `pengguna kosong jika belum masuk`() {
-        assertEquals(UserUi("", ""), (null as AuthUser?).toUi())
+        assertEquals(UserUi("Tamu", ""), (null as AuthUser?).toUi())
         assertEquals(UserUi("Budi", "b@example.com"), AuthUser("Budi", "b@example.com").toUi())
     }
 

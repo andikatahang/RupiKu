@@ -57,6 +57,10 @@ class MoreViewModel(
             apply
         }
         collectInto(data, onError = { show("Data belum bisa dimuat. Coba lagi.") }) { _uiState.update(it) }
+        // Tab yang dipulihkan memakai ViewModel lama, jadi akunnya harus mengikuti sesi.
+        collectInto(auth.session, onError = { show("Data belum bisa dimuat. Coba lagi.") }) { user ->
+            _uiState.update { it.copy(user = user.toUi()) }
+        }
     }
 
     fun onEvent(event: MoreEvent) {
@@ -94,7 +98,11 @@ class MoreViewModel(
 
     private suspend fun signOut(failureMessage: String) {
         // Pindah ke Login ditangani RupiKuNavHost yang mengamati sesi.
-        attempt(failureMessage) { auth.signOut() }
+        attempt(failureMessage) {
+            // Tanda tamu bisa tertinggal jika gagal dihapus saat login; keluar tidak boleh jatuh ke mode tamu.
+            prefs.setGuestMode(false)
+            auth.signOut()
+        }
     }
 
     private fun exclusive(block: suspend () -> Unit) {

@@ -63,6 +63,7 @@ import com.nucleus.rupiku.ui.components.IntroCardBoundsTransform
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
 import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
 import com.nucleus.rupiku.ui.components.NoticeBox
+import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
@@ -303,6 +304,18 @@ private fun SignInSheet(
         Spacer(Modifier.width(RupiKuTokens.Space.Md))
         Text(if (state.errorMessage == null) "Masuk dengan Google" else "Coba lagi", style = RupiKuText.Button16)
     }
+    OutlineButton(
+        text = "Lanjut tanpa akun",
+        onClick = { onEvent(LoginEvent.GuestClicked) },
+        enabled = !state.isSigningIn,
+    )
+    Text(
+        "Tanpa akun, semua catatan hanya tersimpan di HP ini. Kamu bisa masuk kapan saja lewat menu Lainnya.",
+        style = RupiKuText.Small12.copy(lineHeight = 18.sp),
+        color = RupiKuColors.Secondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,

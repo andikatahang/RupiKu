@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ import com.nucleus.rupiku.ui.budget.budgetDestination
 import com.nucleus.rupiku.ui.budget.budgetDetailDestination
 import com.nucleus.rupiku.ui.budget.budgetFormDestination
 import com.nucleus.rupiku.ui.category.categoryDestination
+import com.nucleus.rupiku.ui.common.logFailure
 import com.nucleus.rupiku.ui.components.FabMorphAnchor
 import com.nucleus.rupiku.ui.components.LocalFabMorphAnchor
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
@@ -66,15 +68,20 @@ import com.nucleus.rupiku.ui.streak.streakDetailDestination
 import com.nucleus.rupiku.ui.subscription.subscriptionDestination
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.transaction.transactionFormDestination
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.io.IOException
 
 @Composable
 fun RupiKuNavHost(debugRoute: String? = null) {
     val context = LocalContext.current
-    val auth = remember { (context.applicationContext as RupiKuApplication).container.auth }
-    val initialRoute = remember {
-        // debugRoute selalu mulai dari Login supaya scripts/shot.sh tidak bergantung pada sesi.
-        if (debugRoute == null && auth.currentUser != null) Routes.HOME else Routes.LOGIN
-    }
+    val container = remember { (context.applicationContext as RupiKuApplication).container }
+    val scope = rememberCoroutineScope()
+    // debugRoute selalu mulai dari Login supaya scripts/shot.sh tidak bergantung pada sesi.
+    var startRoute by rememberSaveable { mutableStateOf(Routes.LOGIN) }
     var showingIntro by rememberSaveable { mutableStateOf(debugRoute == null) }
     var fabAnchor by remember { mutableStateOf(FabMorphAnchor.Unspecified) }
     val navController = rememberNavController()
@@ -85,16 +92,20 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     if (currentTab != null) lastTab = currentTab
 
     // Diamati di sini, bukan di layar Lainnya: keluar bisa selesai setelah pengguna pindah tab.
-    var hadSession by rememberSaveable { mutableStateOf(false) }
+    // Akses hilang saat keluar akun atau saat "Hapus semua data" menghapus mode tanpa akun.
+    var hadAccess by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showingIntro) {
         // NavController belum punya graph selama intro.
         if (showingIntro) return@LaunchedEffect
-        auth.session.collect { user ->
-            if (hadSession && user == null) {
-                navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+        // catch hanya di aliran preferensi: combine tetap memakai nilai terakhirnya, jadi tamu tidak terlempar.
+        val guest = container.userPreferences.preferences.map { it.guestMode }.catch { logFailure(it) }
+        combine(container.auth.session, guest) { user, isGuest -> user != null || isGuest }
+            .collect { hasAccess ->
+                if (hadAccess && !hasAccess) {
+                    navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
+                }
+                hadAccess = hasAccess
             }
-            hadSession = user != null
-        }
     }
 
     RupiKuBackground(Modifier.fillMaxSize()) {
@@ -113,11 +124,22 @@ fun RupiKuNavHost(debugRoute: String? = null) {
                 ) { isIntro ->
                     CompositionLocalProvider(LocalIntroVisibilityScope provides this) {
                         if (isIntro) {
-                            AppIntroScreen(onFinished = { showingIntro = false })
+                            AppIntroScreen(onFinished = {
+                                scope.launch {
+                                    val hasAccess = container.auth.currentUser != null || try {
+                                        container.userPreferences.preferences.first().guestMode
+                                    } catch (e: IOException) {
+                                        logFailure(e)
+                                        false
+                                    }
+                                    startRoute = if (hasAccess) Routes.HOME else Routes.LOGIN
+                                    showingIntro = false
+                                }
+                            })
                         } else {
                             NavHost(
                                 navController = navController,
-                                startDestination = initialRoute,
+                                startDestination = startRoute,
                                 enterTransition = { fadeIn(tween(SHARED_PANEL_DURATION_MS)) },
                                 exitTransition = {
                                     if (targetState.isAddingTransactionRoute()) {
