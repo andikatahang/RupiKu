@@ -139,6 +139,13 @@ class SmartDraftTest {
     }
 
     @Test
+    fun `nama barang di struk tidak menentukan kategori kustom`() {
+        val nongkrong = Category.custom(9, "Nongkrong", Category.HIBURAN, TransactionType.EXPENSE)
+        val receipt = draft().copy(items = listOf(ReceiptItem("Nongkrong", 5_000)))
+        assertEquals(Category.MAKANAN, form.copy(customCategories = listOf(nongkrong)).withDraft(receipt, today).category)
+    }
+
+    @Test
     fun `sumber dan tanggal dari draf dibuang saat diulang, pilihan pengguna bertahan`() {
         val filled = form.withDraft(draft(hint = "DANA"), today)
         val cleared = filled.withoutDraft(today)

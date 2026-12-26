@@ -184,4 +184,10 @@ class GeminiMappingTest {
         assertEquals(1, prompt.split(">>>").size - 1)
         assertEquals(1, prompt.split("<<<").size - 1)
     }
+
+    @Test
+    fun `keterangan dibatasi 100 karakter`() {
+        val result = draft("""{"type":"EXPENSE","note":"${"a".repeat(150)}"}""")
+        assertEquals("a".repeat(100), result.note)
+    }
 }

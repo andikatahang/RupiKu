@@ -276,7 +276,8 @@ class TransactionViewModel(
 
     private fun save() {
         val state = _uiState.value
-        if (state.saveStatus != SaveMorphStatus.IDLE || !state.canSave) return
+        // Semua metode pencatatan wajib lewat halaman konfirmasi (atau halaman ubah).
+        if (!state.isDetailPage || state.saveStatus != SaveMorphStatus.IDLE || !state.canSave) return
         val transaction = state.toEntity()
         savingPhoto = transaction.receiptUri
         // Foto pengeluaran yang ditunda belum punya transaksi, jadi tetap tercatat sebagai pending.

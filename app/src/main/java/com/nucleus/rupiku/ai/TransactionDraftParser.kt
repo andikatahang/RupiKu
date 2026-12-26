@@ -7,6 +7,7 @@ import java.time.LocalDate
 
 /** Batas panjang nama produk dan nama barang, dipakai parser offline maupun Gemini. */
 internal const val MAX_ITEM_NAME = 60
+internal const val MAX_NOTE = 100
 
 /** Satu baris belanja di struk; [amount] sudah dikali jumlah barangnya. */
 data class ReceiptItem(val name: String, val amount: Long)

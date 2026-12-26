@@ -30,9 +30,10 @@ fun TransactionFormUiState.withDraft(
 ): TransactionFormUiState = withoutDraft(today).fill(draft, spoken)
 
 private fun TransactionFormUiState.fill(draft: TransactionDraft, spoken: String): TransactionFormUiState {
-    val words = (listOf(spoken, draft.itemName, draft.note) + draft.items.map { it.name }).joinToString(" ")
+    val said = listOf(spoken, draft.itemName, draft.note)
+    val words = (said + draft.items.map { it.name }).joinToString(" ")
     // Kategori tidak bergantung pada bajet: nama kustom yang disebut, lalu hasil parser, lalu kata kunci.
-    val detected = CategoryKeywords.findCustom(words, draft.type, customCategories)
+    val detected = CategoryKeywords.findCustom(said.joinToString(" "), draft.type, customCategories)
         ?: draft.category
         ?: CategoryKeywords.find(words, draft.type)
     // Catatan transaksi tersimpan sudah memuat nama produk; pindai ulang tidak boleh menimpanya.

@@ -184,6 +184,7 @@ class TransactionViewModelTest {
     fun `simpan pengeluaran menulis satu transaksi walau tombol diketuk dua kali`() = runTest {
         val vm = viewModel()
         vm.fillExpense()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
 
@@ -211,6 +212,7 @@ class TransactionViewModelTest {
             },
         )
         vm.fillExpense()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
         vm.onEvent(TransactionFormEvent.SourceSelected(gopay))
@@ -247,6 +249,7 @@ class TransactionViewModelTest {
         vm.type("5000")
         vm.onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
         vm.onEvent(TransactionFormEvent.TargetSelected(gopay))
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
 
         val saved = transactions.added.single()
@@ -285,6 +288,7 @@ class TransactionViewModelTest {
         val vm = viewModel()
         vm.fillExpense()
         transactions.failure = InsufficientBalanceException(bcaUtama, 5_000)
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
 
         assertEquals(SaveMorphStatus.ERROR, vm.state.saveStatus)
@@ -303,13 +307,14 @@ class TransactionViewModelTest {
         val vm = viewModel()
         vm.fillExpense()
         transactions.failure = IllegalStateException()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
+        vm.onEvent(TransactionFormEvent.AmountClicked)
         vm.onEvent(TransactionFormEvent.CloseSheet)
         assertEquals(SaveMorphStatus.IDLE, vm.state.saveStatus)
         assertNull(vm.state.message)
 
         transactions.failure = null
-        vm.onEvent(TransactionFormEvent.AmountDone)
         vm.onEvent(TransactionFormEvent.SaveClicked)
         assertEquals(1, transactions.added.size)
     }
@@ -621,6 +626,7 @@ class TransactionViewModelTest {
         vm.type("5000")
         vm.onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
         vm.onEvent(TransactionFormEvent.TargetSelected(gopay))
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
         assertEquals("", transactions.added.single().note)
     }
@@ -915,6 +921,7 @@ class TransactionViewModelTest {
 
     private fun TransactionViewModel.saveTransfer() {
         onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
+        onEvent(TransactionFormEvent.ReviewClicked)
         onEvent(TransactionFormEvent.SaveClicked)
         onEvent(TransactionFormEvent.SaveClicked)
         onEvent(TransactionFormEvent.SaveSettled)
@@ -996,6 +1003,16 @@ class TransactionViewModelTest {
     }
 
     @Test
+    fun `simpan dari form biasa tidak menyimpan apa pun`() = runTest {
+        val vm = viewModel()
+        vm.fillExpense()
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+
+        assertTrue(transactions.added.isEmpty())
+        assertEquals(SaveMorphStatus.IDLE, vm.state.saveStatus)
+    }
+
+    @Test
     fun `ulangi suara tidak membawa sumber dan tanggal ucapan sebelumnya`() = runTest {
         spoken = { voiceDraft.copy(date = today.minusDays(1)) }
         val vm = viewModel()
@@ -1020,5 +1037,22 @@ class TransactionViewModelTest {
 
         assertEquals(bcaUtama, vm.state.source)
         assertEquals(today.minusDays(3), vm.state.date)
+    }
+
+    @Test
+    fun `kategori baru dari halaman konfirmasi tetap di halaman itu`() = runTest {
+        val vm = viewModel()
+        vm.fillExpense()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        vm.onEvent(TransactionFormEvent.CategoryFieldClicked)
+        vm.onEvent(TransactionFormEvent.NewCategoryClicked)
+        vm.onEvent(TransactionFormEvent.NewCategoryNameChanged("Nongkrong"))
+        vm.onEvent(TransactionFormEvent.NewCategoryIconPicked(Category.HIBURAN))
+        vm.onEvent(TransactionFormEvent.NewCategoryConfirmed)
+
+        assertTrue(vm.state.isReviewing)
+        assertNull(vm.state.sheet)
+        assertEquals("Nongkrong", vm.state.category?.label)
+        assertEquals(bcaUtama, vm.state.source)
     }
 }

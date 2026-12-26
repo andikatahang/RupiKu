@@ -176,6 +176,11 @@ internal fun TransactionFormSheets(
                 categories = state.categoryChoices,
                 onSelect = { category -> dismissSheet { onEvent(TransactionFormEvent.CategorySelected(category)) } },
                 isSelected = { it == state.category },
+                onAddNew = if (state.isEditing) {
+                    null
+                } else {
+                    { dismissSheet { onEvent(TransactionFormEvent.NewCategoryClicked) } }
+                },
             )
         }
 
