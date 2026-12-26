@@ -66,12 +66,12 @@ class GeminiMappingTest {
     @Test
     fun `nama produk dan item struk dipetakan dan yang rusak dibuang`() {
         val result = draft(
-            """{"type":"EXPENSE","itemName":" Belanja Indomaret ","items":[{"name":" Indomie ","amount":7000},{"name":"","amount":5000},
-                {"name":"Diskon","amount":-2000},{"name":"Teh"},null]}""",
+            """{"type":"EXPENSE","itemName":" Belanja Indomaret ","items":[{"name":" Indomie ","quantity":2,"unitPrice":3500},{"name":"","unitPrice":5000},
+                {"name":"Diskon","unitPrice":-2000},{"name":"Teh"},null]}""",
         )
 
         assertEquals("Belanja Indomaret", result.itemName)
-        assertEquals(listOf(ReceiptItem("Indomie", 7_000)), result.items)
+        assertEquals(listOf(ReceiptItem("Indomie", 3_500, 2)), result.items)
         assertFalse(result.isEmpty)
         assertTrue(draft("""{"type":"EXPENSE"}""").isEmpty)
     }
@@ -82,7 +82,7 @@ class GeminiMappingTest {
 
         assertEquals(
             listOf(60, 60),
-            draft("""{"type":"EXPENSE","itemName":"$long","items":[{"name":"$long","amount":1}]}""")
+            draft("""{"type":"EXPENSE","itemName":"$long","items":[{"name":"$long","unitPrice":1}]}""")
                 .let { listOf(it.itemName.length, it.items.single().name.length) },
         )
     }

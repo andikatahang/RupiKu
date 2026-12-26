@@ -19,7 +19,6 @@ import java.time.LocalDate
 import kotlin.math.max
 import kotlin.math.min
 
-private const val MAX_AMOUNT = 999_999_999_999L
 private const val MAX_IMAGE_SIDE = 1024
 private const val JPEG_QUALITY = 80
 
@@ -33,7 +32,7 @@ private val draftSchema = Schema.obj(
         "sourceHint" to Schema.string(),
         "itemName" to Schema.string(),
         "items" to Schema.array(
-            Schema.obj(mapOf("name" to Schema.string(), "amount" to Schema.long())),
+            Schema.obj(mapOf("name" to Schema.string(), "quantity" to Schema.integer(), "unitPrice" to Schema.long()), listOf("quantity")),
         ),
     ),
     optionalProperties = listOf("categoryKey", "amount", "date", "sourceHint", "note", "itemName", "items"),
@@ -49,7 +48,9 @@ private val DRAFT_RULES = """
     Contoh: "tadi aku beli kopi susu 28 ribu pakai GoPay buat rapat" menjadi itemName "Kopi susu" dan note "Untuk rapat".
     Untuk struk berisi banyak barang: "Belanja" diikuti nama toko.
     note: keterangan tambahan paling banyak 8 kata. Kosongkan jika tidak ada; jangan menyalin ucapan atau mengulang itemName.
-    items: hanya untuk struk; setiap barang dengan harga totalnya (harga satuan dikali jumlah).
+    items: hanya untuk struk; setiap barang dengan quantity (jumlah) dan unitPrice (harga satu barang, bukan total barisnya).
+    Jika hanya total baris yang tercetak, unitPrice adalah total dibagi jumlah. Jika jumlahnya pecahan (mis. 0,5 kg),
+    isi quantity 1 dan unitPrice total barisnya. Diskon, pajak, dan ongkir bukan barang.
     date: format yyyy-MM-dd. Untuk struk, ambil tanggal yang tercetak (biasanya hari/bulan/tahun). Untuk ucapan, hitung dari
     tanggal hari ini yang diberikan. Kosongkan jika tidak ada petunjuk tanggal.
     sourceHint: nama bank, dompet digital, atau kantong yang disebut sebagai sumber dana.
@@ -107,8 +108,7 @@ private fun JSONArray?.receiptItems(): List<ReceiptItem> {
     return (0 until length()).mapNotNull { index ->
         val item = optJSONObject(index) ?: return@mapNotNull null
         val name = (item.opt("name") as? String)?.trim().orEmpty().take(MAX_ITEM_NAME)
-        val amount = item.optLong("amount")
-        if (name.isEmpty() || amount !in 1..MAX_AMOUNT) null else ReceiptItem(name, amount)
+        ReceiptItem(name, item.optLong("unitPrice"), item.optInt("quantity", 1)).takeIf { it.isValid }
     }
 }
 

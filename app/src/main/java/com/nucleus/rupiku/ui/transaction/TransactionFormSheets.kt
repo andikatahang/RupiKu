@@ -195,6 +195,8 @@ internal fun TransactionFormSheets(
             BudgetPicker(state) { id -> dismissSheet { onEvent(TransactionFormEvent.BudgetSelected(id)) } }
         }
 
+        TxSheet.ITEM -> ReceiptItemSheet(state.itemForm, onEvent)
+
         TxSheet.NEW_CATEGORY -> NewCategorySheet(
             name = state.newCategoryName,
             icon = state.newCategoryIcon,

@@ -6,10 +6,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nucleus.rupiku.ai.ReceiptItem
 import com.nucleus.rupiku.ai.TransactionDraftParser
 import com.nucleus.rupiku.ai.shrinkReceipt
 import com.nucleus.rupiku.data.db.entity.BudgetWithUsage
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import com.nucleus.rupiku.data.receipt.ReceiptStore
 import com.nucleus.rupiku.data.repository.AssetRepository
 import com.nucleus.rupiku.data.repository.BudgetRepository
@@ -305,7 +307,9 @@ class TransactionViewModel(
                 _uiState.update { it.copy(saveStatus = status, message = message) }
             },
         ) {
-            if (state.isEditing) transactions.update(transaction) else transactions.add(transaction)
+            val items = state.receiptItems.takeIf { state.showsItems }.orEmpty()
+                .map { TransactionItemEntity(transactionId = 0, name = it.name, quantity = it.quantity, unitPrice = it.unitPrice) }
+            if (state.isEditing) transactions.update(transaction, items) else transactions.add(transaction, items)
         }
     }
 
@@ -358,6 +362,7 @@ class TransactionViewModel(
                     return@launch
                 }
                 val tx = entity.toUi(categories.custom.first())
+                val items = transactions.getItems(id).map { ReceiptItem(it.name, it.unitPrice, it.quantity) }
                 originalPhoto = entity.receiptUri
                 _uiState.update {
                     it.copy(
@@ -371,6 +376,7 @@ class TransactionViewModel(
                         target = tx.target,
                         receiptUri = entity.receiptUri,
                         inputSource = entity.inputSource,
+                        receiptItems = items,
                         originalType = tx.type,
                         originalAmount = tx.amount,
                         originalSource = tx.source,

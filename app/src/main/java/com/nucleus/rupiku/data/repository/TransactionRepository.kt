@@ -1,6 +1,7 @@
 package com.nucleus.rupiku.data.repository
 
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -16,9 +17,13 @@ interface TransactionRepository {
 
     suspend fun getById(id: Long): TransactionEntity?
 
-    suspend fun add(transaction: TransactionEntity): Long
+    suspend fun getItems(transactionId: Long): List<TransactionItemEntity>
 
-    suspend fun update(transaction: TransactionEntity)
+    /** [items]: barang di struknya; `id` dan `transactionId` diisi repository. */
+    suspend fun add(transaction: TransactionEntity, items: List<TransactionItemEntity> = emptyList()): Long
+
+    /** [items] null: barang yang tersimpan tidak diubah. */
+    suspend fun update(transaction: TransactionEntity, items: List<TransactionItemEntity>? = null)
 
     suspend fun delete(id: Long)
 }

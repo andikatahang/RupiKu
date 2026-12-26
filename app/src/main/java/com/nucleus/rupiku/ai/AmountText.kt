@@ -5,7 +5,6 @@ import java.math.BigDecimal
 /** Membaca nominal Rupiah dari teks bebas, misalnya "800rb" atau "1 juta 500 ribu". */
 object AmountText {
     private const val MIN_WITHOUT_UNIT = 1_000L
-    private const val MAX_AMOUNT = 999_999_999_999L
     private val COMPOUND = Regex("""(\d+(?:[.,]\d+)?)\s*(?:jt|juta)\s+(\d{1,3})\s*(?:rb|ribu)\b""", RegexOption.IGNORE_CASE)
     private val AMOUNT = Regex("""(rp\.?\s*)?(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta)?\b""", RegexOption.IGNORE_CASE)
     private val CENTS = Regex(""",\d{1,2}$""")

@@ -8,9 +8,15 @@ import java.time.LocalDate
 /** Batas panjang nama produk dan nama barang, dipakai parser offline maupun Gemini. */
 internal const val MAX_ITEM_NAME = 60
 internal const val MAX_NOTE = 100
+internal const val MAX_AMOUNT = 999_999_999_999L
+internal const val MAX_QUANTITY = 999
 
-/** Satu baris belanja di struk; [amount] sudah dikali jumlah barangnya. */
-data class ReceiptItem(val name: String, val amount: Long)
+/** Satu baris belanja di struk. */
+data class ReceiptItem(val name: String, val unitPrice: Long, val quantity: Int = 1) {
+    val total: Long get() = unitPrice * quantity
+
+    val isValid: Boolean get() = name.isNotBlank() && unitPrice in 1..MAX_AMOUNT && quantity in 1..MAX_QUANTITY
+}
 
 data class TransactionDraft(
     val type: TransactionType,
@@ -21,7 +27,6 @@ data class TransactionDraft(
     val sourceHint: String?,
     val receiptUri: String?,
     val inputSource: InputSource,
-    /** Hanya untuk diperiksa pengguna; tidak disimpan. */
     val items: List<ReceiptItem> = emptyList(),
     /** Nama produk atau inti transaksi; [note] hanya keterangan tambahan. */
     val itemName: String = "",

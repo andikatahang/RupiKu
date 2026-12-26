@@ -17,6 +17,7 @@ import com.nucleus.rupiku.data.db.entity.BudgetEntity
 import com.nucleus.rupiku.data.db.entity.BudgetWithUsage
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
 import com.nucleus.rupiku.data.repository.CategoryRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
@@ -205,9 +206,9 @@ class TransactionViewModelTest {
         val gate = CompletableDeferred<Unit>()
         val vm = viewModel(
             repository = object : TransactionRepository by transactions {
-                override suspend fun add(transaction: TransactionEntity): Long {
+                override suspend fun add(transaction: TransactionEntity, items: List<TransactionItemEntity>): Long {
                     gate.await()
-                    return transactions.add(transaction)
+                    return transactions.add(transaction, items)
                 }
             },
         )
@@ -534,6 +535,35 @@ class TransactionViewModelTest {
     }
 
     @Test
+    fun `barang struk bisa diubah, ditambah, dihapus, lalu ikut tersimpan`() = runTest {
+        draft = { fullDraft.copy(items = listOf(ReceiptItem("Kopi", 10_000, 2), ReceiptItem("Diskon?", 1_000))) }
+        val vm = viewModel()
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.ItemClicked(0))
+        assertEquals(ItemForm(0, "Kopi", "2", "10000"), vm.state.itemForm)
+        vm.onEvent(TransactionFormEvent.ItemFormChanged(vm.state.itemForm.copy(quantity = "0")))
+        vm.onEvent(TransactionFormEvent.ItemSaved)
+        assertEquals(TxSheet.ITEM, vm.state.sheet)
+        vm.onEvent(TransactionFormEvent.ItemFormChanged(vm.state.itemForm.copy(quantity = "3x")))
+        vm.onEvent(TransactionFormEvent.ItemSaved)
+
+        vm.onEvent(TransactionFormEvent.ItemClicked(1))
+        vm.onEvent(TransactionFormEvent.ItemDeleted)
+        vm.onEvent(TransactionFormEvent.ItemClicked(null))
+        vm.onEvent(TransactionFormEvent.ItemFormChanged(ItemForm(name = " Roti ", unitPrice = "2.000")))
+        vm.onEvent(TransactionFormEvent.ItemSaved)
+        assertNull(vm.state.sheet)
+        assertEquals(32_000L, vm.state.amountValue)
+
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        val saved = transactions.items.values.single().map { Triple(it.name, it.quantity, it.unitPrice) }
+        assertEquals(listOf(Triple("Kopi", 3, 10_000L), Triple("Roti", 1, 2_000L)), saved)
+
+        val edit = viewModel(id = transactions.added.single().id)
+        assertEquals(listOf(ReceiptItem("Kopi", 10_000, 3), ReceiptItem("Roti", 2_000)), edit.state.receiptItems)
+    }
+
+    @Test
     fun `dua bajet sekategori wajib dipilih dan hanya satu yang tersimpan`() = runTest {
         budgets.budgets.value = listOf(budget(1, bcaUtama), budget(2, gopay))
         val vm = viewModel()
@@ -667,7 +697,7 @@ class TransactionViewModelTest {
     fun `kembali dari konfirmasi diabaikan selama menyimpan`() = runTest {
         val vm = viewModel(
             repository = object : TransactionRepository by transactions {
-                override suspend fun add(transaction: TransactionEntity): Long = CompletableDeferred<Long>().await()
+                override suspend fun add(transaction: TransactionEntity, items: List<TransactionItemEntity>): Long = CompletableDeferred<Long>().await()
             },
         )
         vm.fillExpense()
@@ -784,7 +814,7 @@ class TransactionViewModelTest {
     fun `dibersihkan saat menyimpan tidak menghapus foto yang sedang disimpan`() = runTest {
         val vm = viewModel(
             repository = object : TransactionRepository by transactions {
-                override suspend fun add(transaction: TransactionEntity): Long = CompletableDeferred<Long>().await()
+                override suspend fun add(transaction: TransactionEntity, items: List<TransactionItemEntity>): Long = CompletableDeferred<Long>().await()
             },
         )
         vm.capture()

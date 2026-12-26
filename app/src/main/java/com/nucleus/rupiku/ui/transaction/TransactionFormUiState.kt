@@ -1,6 +1,9 @@
 package com.nucleus.rupiku.ui.transaction
 
 import android.net.Uri
+import com.nucleus.rupiku.ai.MAX_AMOUNT
+import com.nucleus.rupiku.ai.MAX_ITEM_NAME
+import com.nucleus.rupiku.ai.MAX_QUANTITY
 import com.nucleus.rupiku.ai.ReceiptItem
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
@@ -22,7 +25,13 @@ enum class DraftField { AMOUNT, CATEGORY, NOTE, ITEM_NAME, SOURCE, DATE }
 const val NO_BUDGET = 0L
 
 /** Lembar bawah yang sedang terbuka. CATEGORY dan BUDGET dipakai halaman rincian (ubah dan konfirmasi); NEW_CATEGORY dari kartu "+ Baru". */
-enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, BUDGET, NEW_CATEGORY, VOICE, CAMERA }
+enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, BUDGET, ITEM, NEW_CATEGORY, VOICE, CAMERA }
+
+/** Isian lembar barang; angka disimpan sebagai teks karena bisa kosong saat diketik. [index] null = barang baru. */
+data class ItemForm(val index: Int? = null, val name: String = "", val quantity: String = "1", val unitPrice: String = "") {
+    val item: ReceiptItem?
+        get() = ReceiptItem(name.trim(), unitPrice.toLongOrNull() ?: 0, quantity.toIntOrNull() ?: 0).takeIf { it.isValid }
+}
 
 enum class VoiceCaptureStage { LISTENING, PROCESSING }
 
@@ -74,6 +83,7 @@ data class TransactionFormUiState(
     /** Isian manual, suara, atau struk sedang dikonfirmasi sebelum disimpan. */
     val isReviewing: Boolean = false,
     val receiptItems: List<ReceiptItem> = emptyList(),
+    val itemForm: ItemForm = ItemForm(),
     /** Nama produk dari draf; digabung ke catatan saat disimpan. */
     val itemName: String = "",
     /** Diisi draf terakhir dan belum diubah pengguna; dikosongkan saat draf diulang. */
@@ -113,6 +123,8 @@ data class TransactionFormUiState(
             if (source == null) add(if (type == TransactionType.INCOME) "kantong tujuan" else "sumber dana")
             if (type == TransactionType.TRANSFER && target == null) add("kantong tujuan")
         }
+
+    val showsItems: Boolean get() = type == TransactionType.EXPENSE && (receiptItems.isNotEmpty() || receiptUri != null)
 
     val isListening: Boolean get() = sheet == TxSheet.VOICE && voiceStage == VoiceCaptureStage.LISTENING
 
@@ -203,6 +215,11 @@ sealed interface TransactionFormEvent {
     /** Kamera atau mikrofon tidak bisa dipakai. */
     data class InputUnavailable(val message: String) : TransactionFormEvent
     data class ItemNameChanged(val name: String) : TransactionFormEvent
+    /** Null = tambah barang. */
+    data class ItemClicked(val index: Int?) : TransactionFormEvent
+    data class ItemFormChanged(val form: ItemForm) : TransactionFormEvent
+    data object ItemSaved : TransactionFormEvent
+    data object ItemDeleted : TransactionFormEvent
     data object ReviewClicked : TransactionFormEvent
     data object ReviewClosed : TransactionFormEvent
     data object AmountClicked : TransactionFormEvent
@@ -275,6 +292,29 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key), drafted = drafted - DraftField.AMOUNT)
     is TransactionFormEvent.NoteChanged -> copy(note = event.note, drafted = drafted - DraftField.NOTE)
     is TransactionFormEvent.ItemNameChanged -> copy(itemName = event.name, drafted = drafted - DraftField.ITEM_NAME)
+    is TransactionFormEvent.ItemClicked -> copy(
+        sheet = TxSheet.ITEM,
+        itemForm = event.index?.let(receiptItems::getOrNull)
+            ?.let { ItemForm(event.index, it.name, it.quantity.toString(), it.unitPrice.toString()) }
+            ?: ItemForm(),
+    )
+    is TransactionFormEvent.ItemFormChanged -> copy(
+        itemForm = event.form.copy(
+            name = event.form.name.take(MAX_ITEM_NAME),
+            quantity = event.form.quantity.filter(Char::isDigit).take(MAX_QUANTITY.toString().length),
+            unitPrice = event.form.unitPrice.filter(Char::isDigit).take(MAX_AMOUNT.toString().length),
+        ),
+    )
+    TransactionFormEvent.ItemSaved -> {
+        val item = itemForm.item
+        val index = itemForm.index
+        when {
+            item == null -> this
+            index == null -> copy(receiptItems = receiptItems + item, sheet = null)
+            else -> copy(receiptItems = receiptItems.mapIndexed { i, old -> if (i == index) item else old }, sheet = null)
+        }
+    }
+    TransactionFormEvent.ItemDeleted -> copy(receiptItems = receiptItems.filterIndexed { i, _ -> i != itemForm.index }, sheet = null)
     TransactionFormEvent.ReviewClicked -> if (canSave) copy(isReviewing = true, sheet = null) else this
     // Kembali ke langkah sebelumnya: lembar sumber dana untuk pengeluaran/pemasukan, selain itu form.
     TransactionFormEvent.ReviewClosed -> copy(

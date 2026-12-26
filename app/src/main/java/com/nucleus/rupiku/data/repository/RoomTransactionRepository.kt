@@ -6,6 +6,7 @@ import com.nucleus.rupiku.data.balance.balanceDeltas
 import com.nucleus.rupiku.data.balance.undo
 import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import com.nucleus.rupiku.domain.TransactionType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -34,25 +35,34 @@ class RoomTransactionRepository(
 
     override suspend fun getById(id: Long) = dao.getById(id)
 
-    override suspend fun add(transaction: TransactionEntity): Long {
-        validate(transaction)
+    override suspend fun getItems(transactionId: Long) = dao.getItems(transactionId)
+
+    override suspend fun add(transaction: TransactionEntity, items: List<TransactionItemEntity>): Long {
+        validate(transaction, items)
         val id = db.withTransaction {
             ledger.applyDeltas(transaction.balanceDeltas())
-            dao.insert(transaction.copy(id = 0, recordedAt = clock.millis()))
+            dao.insert(transaction.copy(id = 0, recordedAt = clock.millis())).also { insertItems(it, items) }
         }
         reportExpense(transaction)
         return id
     }
 
-    override suspend fun update(transaction: TransactionEntity) {
-        validate(transaction)
+    override suspend fun update(transaction: TransactionEntity, items: List<TransactionItemEntity>?) {
+        validate(transaction, items.orEmpty())
         db.withTransaction {
             val old = checkNotNull(dao.getById(transaction.id)) { "Transaksi ${transaction.id} tidak ada" }
             ledger.applyDeltas(old.balanceDeltas().undo() + transaction.balanceDeltas())
             dao.update(transaction.copy(recordedAt = old.recordedAt, inputSource = old.inputSource))
+            if (items != null) {
+                dao.deleteItems(transaction.id)
+                insertItems(transaction.id, items)
+            }
         }
         reportExpense(transaction)
     }
+
+    private suspend fun insertItems(transactionId: Long, items: List<TransactionItemEntity>) =
+        dao.insertItems(items.map { it.copy(id = 0, transactionId = transactionId) })
 
     private fun reportExpense(t: TransactionEntity) {
         if (t.type == TransactionType.EXPENSE) t.category?.let(onExpenseSaved)
@@ -64,7 +74,8 @@ class RoomTransactionRepository(
         dao.delete(old)
     }
 
-    private fun validate(t: TransactionEntity) {
+    private fun validate(t: TransactionEntity, items: List<TransactionItemEntity>) {
+        require(items.all { it.name.isNotBlank() && it.quantity > 0 && it.unitPrice > 0 }) { "Barang tidak lengkap" }
         require(t.amount > 0) { "Nominal harus lebih dari 0" }
         if (t.type == TransactionType.TRANSFER) {
             require(t.toAssetId != null && (t.toAssetId != t.assetId || t.toPocketId != t.pocketId)) {

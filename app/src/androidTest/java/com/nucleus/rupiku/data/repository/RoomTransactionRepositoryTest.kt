@@ -10,6 +10,7 @@ import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.db.entity.AssetEntity
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import kotlinx.coroutines.flow.first
@@ -62,6 +63,21 @@ class RoomTransactionRepositoryTest {
         assertBalances(bca = 4_800_000L, utama = 300_000L, gopay = 300_000L)
         assertEquals(expense(200_000L).copy(id = id, recordedAt = millis(NOW)), repository.getById(id))
         assertTrue(id != 99L)
+    }
+
+    @Test
+    fun itemsAreSavedReplacedAndDeletedWithTheirTransaction() = runTest {
+        fun item(name: String) = TransactionItemEntity(transactionId = 0, name = name, quantity = 2, unitPrice = 1_000L)
+        val id = repository.add(expense(200_000L), listOf(item("Kopi"), item("Roti")))
+        assertEquals(listOf("Kopi", "Roti"), repository.getItems(id).map { it.name })
+
+        repository.update(expense(100_000L).copy(id = id))
+        assertEquals(2, repository.getItems(id).size)
+        repository.update(expense(100_000L).copy(id = id), listOf(item("Teh")))
+        assertEquals(listOf("Teh"), repository.getItems(id).map { it.name })
+
+        repository.delete(id)
+        assertTrue(repository.getItems(id).isEmpty())
     }
 
     @Test

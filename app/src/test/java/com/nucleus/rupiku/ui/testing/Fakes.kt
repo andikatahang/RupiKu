@@ -13,6 +13,7 @@ import com.nucleus.rupiku.data.db.entity.CustomCategoryEntity
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.SubscriptionEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import com.nucleus.rupiku.data.repository.AssetRepository
 import com.nucleus.rupiku.data.repository.AuthRepository
 import com.nucleus.rupiku.data.repository.AuthUser
@@ -102,19 +103,25 @@ class FakeTransactionRepository(
 
     override suspend fun getById(id: Long): TransactionEntity? = transactions.value.firstOrNull { it.id == id }
 
-    override suspend fun add(transaction: TransactionEntity): Long {
+    val items = mutableMapOf<Long, List<TransactionItemEntity>>()
+
+    override suspend fun getItems(transactionId: Long) = items[transactionId].orEmpty()
+
+    override suspend fun add(transaction: TransactionEntity, items: List<TransactionItemEntity>): Long {
         failure?.let { throw it }
         val saved = transaction.copy(id = nextId(transactions.value.map { it.id }), recordedAt = clock.millis())
         added += saved
+        this.items[saved.id] = items
         transactions.update { it + saved }
         return saved.id
     }
 
-    override suspend fun update(transaction: TransactionEntity) {
+    override suspend fun update(transaction: TransactionEntity, items: List<TransactionItemEntity>?) {
         failure?.let { throw it }
         val old = checkNotNull(getById(transaction.id)) { "Transaksi ${transaction.id} tidak ada" }
         val saved = transaction.copy(recordedAt = old.recordedAt, inputSource = old.inputSource)
         updated += saved
+        if (items != null) this.items[saved.id] = items
         transactions.update { list -> list.map { if (it.id == saved.id) saved else it } }
     }
 

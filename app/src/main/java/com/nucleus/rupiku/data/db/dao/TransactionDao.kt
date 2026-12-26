@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -69,6 +70,15 @@ interface TransactionDao {
             "WHERE pocket_id = :pocketId OR to_pocket_id = :pocketId",
     )
     suspend fun clearPocketReferences(pocketId: Long)
+
+    @Query("SELECT * FROM transaction_items WHERE transaction_id = :transactionId ORDER BY id")
+    suspend fun getItems(transactionId: Long): List<TransactionItemEntity>
+
+    @Insert
+    suspend fun insertItems(items: List<TransactionItemEntity>)
+
+    @Query("DELETE FROM transaction_items WHERE transaction_id = :transactionId")
+    suspend fun deleteItems(transactionId: Long)
 
     /** Bajet yang menjadi satu-satunya di kategorinya mengambil pengeluaran periodenya yang belum punya bajet. */
     @Query(

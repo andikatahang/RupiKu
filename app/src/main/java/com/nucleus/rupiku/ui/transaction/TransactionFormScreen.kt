@@ -554,7 +554,7 @@ private fun EditTransactionPageBody(
                 }
             }
             photo?.let { ReceiptPhoto(it) }
-            if (state.receiptItems.isNotEmpty()) ReceiptItems(state.receiptItems)
+            if (state.showsItems) ReceiptItems(state.receiptItems, state.amountValue) { onEvent(TransactionFormEvent.ItemClicked(it)) }
 
             // 1. Receipt Summary Card: Type Switcher + Nominal + circular icon-only Edit button
             Column(
