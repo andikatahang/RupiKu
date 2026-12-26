@@ -10,12 +10,24 @@ import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
 
+/** Membuang isian draf sebelumnya yang tidak diubah pengguna, supaya data yang tidak terbaca tampil kosong. */
+fun TransactionFormUiState.withoutDraft(): TransactionFormUiState = copy(
+    amount = if (DraftField.AMOUNT in drafted) KeypadExpression() else amount,
+    category = category.takeUnless { DraftField.CATEGORY in drafted },
+    note = if (DraftField.NOTE in drafted) "" else note,
+    itemName = if (DraftField.ITEM_NAME in drafted) "" else itemName,
+    receiptItems = emptyList(),
+    drafted = emptySet(),
+)
+
 /** Mengisi form dari draf suara atau struk. Draf adalah data tidak tepercaya; [TransactionFormUiState.canSave] tetap berlaku. */
 fun TransactionFormUiState.withDraft(
     draft: TransactionDraft,
     today: LocalDate,
     spoken: String = "",
-): TransactionFormUiState {
+): TransactionFormUiState = withoutDraft().fill(draft, today, spoken)
+
+private fun TransactionFormUiState.fill(draft: TransactionDraft, today: LocalDate, spoken: String): TransactionFormUiState {
     val words = (listOf(spoken, draft.itemName, draft.note) + draft.items.map { it.name }).joinToString(" ")
     // Kategori tidak bergantung pada bajet: nama kustom yang disebut, lalu hasil parser, lalu kata kunci.
     val detected = CategoryKeywords.findCustom(words, draft.type, customCategories)
@@ -23,12 +35,19 @@ fun TransactionFormUiState.withDraft(
         ?: CategoryKeywords.find(words, draft.type)
     // Catatan transaksi tersimpan sudah memuat nama produk; pindai ulang tidak boleh menimpanya.
     val keepNote = isEditing && note.isNotBlank()
+    val amountRead = draft.amount?.takeIf { it > 0 }
     val filled = copy(
         type = draft.type,
         category = detected ?: category.takeIf { draft.type == type },
-        amount = draft.amount?.takeIf { it > 0 }?.let(KeypadExpression::of) ?: amount,
+        amount = amountRead?.let(KeypadExpression::of) ?: amount,
         note = if (keepNote) note else draft.note.ifBlank { note },
         itemName = if (keepNote) "" else draft.itemName.ifBlank { itemName },
+        drafted = buildSet {
+            if (amountRead != null) add(DraftField.AMOUNT)
+            if (detected != null) add(DraftField.CATEGORY)
+            if (!keepNote && draft.note.isNotBlank()) add(DraftField.NOTE)
+            if (!keepNote && draft.itemName.isNotBlank()) add(DraftField.ITEM_NAME)
+        },
         date = draft.date ?: today,
         source = null,
         target = target.takeIf { draft.type == type },

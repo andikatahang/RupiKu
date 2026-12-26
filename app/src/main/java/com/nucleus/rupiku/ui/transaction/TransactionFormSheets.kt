@@ -94,7 +94,8 @@ internal fun TransactionFormSheets(
                 message = state.message,
                 onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
                 titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
-                amountLeading = if (state.isDetailPage) {
+                // Draf baru saat pengeluaran tertunda akan menghilangkannya.
+                amountLeading = if (state.isDetailPage || state.expenseDraft != null) {
                     null
                 } else {
                     {

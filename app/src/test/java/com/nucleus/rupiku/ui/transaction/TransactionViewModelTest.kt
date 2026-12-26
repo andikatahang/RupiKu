@@ -474,6 +474,122 @@ class TransactionViewModelTest {
         assertEquals("Kopi susu · Untuk rapat", transactions.added.single().note)
     }
 
+    private val second = "receipts/struk_2.jpg"
+
+    private val receiptDraft = fullDraft.copy(
+        amount = 50_000, itemName = "Latte", note = "Toko A", items = listOf(ReceiptItem("Latte", 50_000)),
+    )
+
+    private fun TransactionViewModel.assertDraftCleared() {
+        assertEquals(0L, state.amountValue)
+        assertNull(state.category)
+        assertEquals("", state.itemName)
+        assertEquals("", state.note)
+        assertTrue(state.receiptItems.isEmpty())
+    }
+
+    @Test
+    fun `pindai ulang tanpa nominal tidak membawa nominal struk sebelumnya`() = runTest {
+        draft = { receiptDraft }
+        val vm = viewModel()
+        vm.capture()
+        draft = { fullDraft.copy(amount = null, category = Category.BELANJA, note = "") }
+        vm.capture(second)
+
+        assertEquals(0L, vm.state.amountValue)
+        assertEquals(Category.BELANJA, vm.state.category)
+        assertEquals("", vm.state.note)
+        assertEquals("", vm.state.itemName)
+        assertTrue(vm.state.receiptItems.isEmpty())
+    }
+
+    @Test
+    fun `pindai ulang yang tidak terbaca mengosongkan isian dari struk sebelumnya`() = runTest {
+        for (result in listOf<suspend () -> TransactionDraft>(
+            { fullDraft.copy(category = null, amount = null, note = "") },
+            { throw IOException() },
+        )) {
+            draft = { receiptDraft }
+            val vm = viewModel()
+            vm.capture()
+            draft = result
+            vm.capture(second)
+            vm.assertDraftCleared()
+            assertEquals(gopay, vm.state.source)
+        }
+    }
+
+    @Test
+    fun `ulangi suara tanpa nominal tidak membawa nominal ucapan sebelumnya`() = runTest {
+        spoken = { voiceDraft.copy(amount = 25_000, note = "", itemName = "Kopi") }
+        val vm = viewModel()
+        vm.speak("kopi 25rb")
+        spoken = { voiceDraft.copy(amount = null, note = "", itemName = "Roti") }
+        vm.speak("roti")
+
+        assertEquals(0L, vm.state.amountValue)
+        assertEquals("Roti", vm.state.itemName)
+    }
+
+    @Test
+    fun `isian yang diubah pengguna bertahan saat diulang`() = runTest {
+        draft = { receiptDraft }
+        val vm = viewModel()
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.AmountClicked)
+        vm.onEvent(TransactionFormEvent.KeypadPressed(KeypadKey.Digit(0)))
+        vm.onEvent(TransactionFormEvent.AmountDone)
+        vm.onEvent(TransactionFormEvent.CategorySelected(Category.HIBURAN))
+        vm.onEvent(TransactionFormEvent.ItemNameChanged("Tiket"))
+        vm.onEvent(TransactionFormEvent.NoteChanged("Bioskop"))
+        draft = { throw IOException() }
+        vm.capture(second)
+
+        assertEquals(500_000L, vm.state.amountValue)
+        assertEquals(Category.HIBURAN, vm.state.category)
+        assertEquals("Tiket", vm.state.itemName)
+        assertEquals("Bioskop", vm.state.note)
+        assertTrue(vm.state.receiptItems.isEmpty())
+    }
+
+    @Test
+    fun `isian draf tetap dikenali setelah pengeluaran tertunda kembali`() = runTest {
+        val vm = viewModel()
+        vm.transferFirst()
+        vm.saveTransfer()
+        draft = { throw IOException() }
+        vm.capture(second)
+        vm.assertDraftCleared()
+    }
+
+    @Test
+    fun `kembali dari konfirmasi diabaikan selama menyimpan`() = runTest {
+        val vm = viewModel(
+            repository = object : TransactionRepository by transactions {
+                override suspend fun add(transaction: TransactionEntity): Long = CompletableDeferred<Long>().await()
+            },
+        )
+        vm.fillExpense()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        vm.onEvent(TransactionFormEvent.ReviewClosed)
+
+        assertTrue(vm.state.isReviewing)
+        assertNull(vm.state.sheet)
+    }
+
+    @Test
+    fun `pindai kedua lalu simpan menghapus foto lama dan menyimpan yang baru`() = runTest {
+        val vm = viewModel()
+        vm.capture()
+        vm.capture(second)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        vm.clear()
+
+        assertEquals(second, transactions.added.single().receiptUri)
+        assertEquals(listOf(photo), receipts.deleted)
+    }
+
     @Test
     fun `nama produk tidak ikut tersimpan di pindah dana`() = runTest {
         val vm = viewModel()

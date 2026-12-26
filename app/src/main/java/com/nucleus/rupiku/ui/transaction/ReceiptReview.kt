@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.ai.ReceiptItem
 import com.nucleus.rupiku.domain.toRupiah
@@ -42,7 +44,9 @@ internal fun ReceiptPhoto(photo: ImageBitmap) {
             .then(if (expanded) Modifier else Modifier.height(220.dp))
             .clip(RoundedCornerShape(RupiKuTokens.Radius.Xl))
             .background(RupiKuColors.Note)
-            .clickable(onClickLabel = if (expanded) "Kecilkan foto" else "Perbesar foto") { expanded = !expanded },
+            .clickable(onClickLabel = if (expanded) "Kecilkan foto" else "Perbesar foto", role = Role.Button) {
+                expanded = !expanded
+            },
     )
 }
 
@@ -62,7 +66,10 @@ internal fun ReceiptItems(items: List<ReceiptItem>) {
             verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
         ) {
             items.forEach { item ->
-                Row(horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
+                Row(
+                    Modifier.semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                ) {
                     Text(item.name, style = RupiKuText.Caption13, color = RupiKuColors.Secondary, modifier = Modifier.weight(1f))
                     Text(item.amount.toRupiah(), style = RupiKuText.Caption13, color = RupiKuColors.Ink)
                 }

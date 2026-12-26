@@ -14,7 +14,10 @@ import com.nucleus.rupiku.ui.model.available
 import com.nucleus.rupiku.ui.model.fundSourceOptions
 import java.time.LocalDate
 
-/** Lembar bawah yang sedang terbuka. CATEGORY hanya dipakai mode ubah; NEW_CATEGORY dari kartu "+ Baru". */
+/** Lembar bawah yang sedang terbuka. CATEGORY dipakai halaman rincian (ubah dan konfirmasi); NEW_CATEGORY dari kartu "+ Baru". */
+/** Isian yang bisa diisi draf suara atau struk. */
+enum class DraftField { AMOUNT, CATEGORY, NOTE, ITEM_NAME }
+
 enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, NEW_CATEGORY, VOICE, CAMERA }
 
 enum class VoiceCaptureStage { LISTENING, PROCESSING }
@@ -66,6 +69,8 @@ data class TransactionFormUiState(
     val receiptItems: List<ReceiptItem> = emptyList(),
     /** Nama produk dari draf; digabung ke catatan saat disimpan. */
     val itemName: String = "",
+    /** Diisi draf terakhir dan belum diubah pengguna; dikosongkan saat draf diulang. */
+    val drafted: Set<DraftField> = emptySet(),
     /** Nama bajet aktif per kategori, hanya untuk ditampilkan. */
     val budgetNames: Map<Category, String> = emptyMap(),
 ) {
@@ -209,6 +214,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     }
     is TransactionFormEvent.CategorySelected -> copy(
         category = event.category,
+        drafted = drafted - DraftField.CATEGORY,
         // Halaman rincian tidak mengganti kantong pilihan pengguna; auto-fill bajet hanya untuk pengeluaran.
         source = when {
             isEditing -> source
@@ -223,9 +229,9 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     is TransactionFormEvent.CustomCategoryCreated ->
         copy(customCategories = (customCategories + event.category).distinctBy { it.key }, newCategoryName = "", newCategoryIcon = null)
             .reduce(TransactionFormEvent.CategorySelected(event.category))
-    is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key))
-    is TransactionFormEvent.NoteChanged -> copy(note = event.note)
-    is TransactionFormEvent.ItemNameChanged -> copy(itemName = event.name)
+    is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key), drafted = drafted - DraftField.AMOUNT)
+    is TransactionFormEvent.NoteChanged -> copy(note = event.note, drafted = drafted - DraftField.NOTE)
+    is TransactionFormEvent.ItemNameChanged -> copy(itemName = event.name, drafted = drafted - DraftField.ITEM_NAME)
     TransactionFormEvent.ReviewClicked -> if (canSave) copy(isReviewing = true, sheet = null) else this
     // Kembali ke langkah sebelumnya: lembar sumber dana untuk pengeluaran/pemasukan, selain itu form.
     TransactionFormEvent.ReviewClosed -> copy(
@@ -284,6 +290,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         isReviewing = false,
         receiptItems = emptyList(),
         itemName = "",
+        drafted = emptySet(),
     )
     TransactionFormEvent.CloseSheet -> copy(
         sheet = if (sheet == TxSheet.SOURCE && !isDetailPage && type != TransactionType.TRANSFER) TxSheet.AMOUNT else null,
@@ -316,6 +323,7 @@ fun TransactionFormUiState.withFieldsOf(other: TransactionFormUiState): Transact
     isReviewing = other.isReviewing,
     receiptItems = other.receiptItems,
     itemName = other.itemName,
+    drafted = other.drafted,
 )
 
 private fun TransactionFormUiState.resumeExpense(): TransactionFormUiState {

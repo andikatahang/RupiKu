@@ -82,6 +82,8 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         val photoInput = rememberPhotoInput(viewModel)
         val voiceInput = rememberVoiceInput(viewModel, state)
         val photo by produceState<ImageBitmap?>(null, state.receiptUri) {
+            // Foto lama tidak boleh tampil selagi yang baru dimuat.
+            value = null
             value = state.receiptUri?.let { viewModel.loadPhoto(it) }
         }
         ProvideAnimatedVisibilityScope(this) {

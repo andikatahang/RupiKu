@@ -43,7 +43,11 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,7 +98,11 @@ import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
+import kotlinx.coroutines.delay
 import java.time.LocalDate
+
+/** Ketukan ganda pada "Lanjut" tidak boleh mengenai tombol simpan yang muncul di tempat yang sama. */
+private const val REVIEW_TAP_GUARD_MS = 400L
 
 /**
  * Layar catat dan ubah transaksi: pengeluaran, pemasukan, dan pindah dana
@@ -247,16 +255,19 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                 color = RupiKuColors.HeaderText,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            GlassHeaderActionButton(
-                icon = Icons.Rounded.PhotoCamera,
-                contentDescription = "Foto atau pilih struk",
-                onClick = { onEvent(TransactionFormEvent.CameraClicked) },
-            )
-            GlassHeaderActionButton(
-                icon = Icons.Rounded.Mic,
-                contentDescription = "Catat dengan suara",
-                onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
-            )
+            // Draf baru saat pengeluaran tertunda akan menghilangkannya.
+            if (state.expenseDraft == null) {
+                GlassHeaderActionButton(
+                    icon = Icons.Rounded.PhotoCamera,
+                    contentDescription = "Foto atau pilih struk",
+                    onClick = { onEvent(TransactionFormEvent.CameraClicked) },
+                )
+                GlassHeaderActionButton(
+                    icon = Icons.Rounded.Mic,
+                    contentDescription = "Catat dengan suara",
+                    onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
+                )
+            }
         }
         SegmentedControl(
             options = TransactionType.entries.map { it.label },
@@ -491,6 +502,14 @@ private fun EditTransactionPageBody(
 ) {
     val receiptShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
     val groupShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
+    var acceptsSave by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isReviewing) {
+        if (state.isReviewing) {
+            acceptsSave = false
+            delay(REVIEW_TAP_GUARD_MS)
+        }
+        acceptsSave = true
+    }
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -738,7 +757,8 @@ private fun EditTransactionPageBody(
                 }
                 if (state.inputSource == InputSource.VOICE) {
                     OutlineButton("Ulangi suara", { onEvent(TransactionFormEvent.VoiceClicked) })
-                } else if (state.receiptUri != null) {
+                }
+                if (state.receiptUri != null) {
                     OutlineButton("Ganti foto struk", { onEvent(TransactionFormEvent.CameraClicked) })
                 }
             }
@@ -792,7 +812,7 @@ private fun EditTransactionPageBody(
                     state.type == TransactionType.INCOME -> "Simpan pemasukan"
                     else -> "Pindahkan"
                 },
-                onClick = { onEvent(TransactionFormEvent.SaveClicked) },
+                onClick = { if (acceptsSave) onEvent(TransactionFormEvent.SaveClicked) },
                 enabled = state.canSave,
                 morphOnClick = true,
                 morphStatus = state.saveStatus,
