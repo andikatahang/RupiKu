@@ -131,11 +131,22 @@ class TransactionViewModel(
             }
             is TransactionFormEvent.ReceiptCaptured -> scan(event) { event.path }
             is TransactionFormEvent.ReceiptPicked -> scan(event) { receipts.importFrom(event.uri) }
-            else -> {
-                if (event == TransactionFormEvent.CloseSheet) abandonDraft()
-                apply(event)
+            TransactionFormEvent.CancelClicked -> cancelEntry()
+            TransactionFormEvent.CloseSheet -> {
+                abandonDraft()
+                if (state.closingDiscards) cancelEntry() else apply(event)
             }
+            else -> apply(event)
         }
+    }
+
+    private fun cancelEntry() {
+        if (transactionId != null) return
+        draftJob?.cancel()
+        scannedPhoto = null
+        deletePhotos(pendingPhotos)
+        pendingPhotos.clear()
+        _uiState.update { it.cancelled(today.value) }
     }
 
     private fun apply(event: TransactionFormEvent) = _uiState.update { old ->

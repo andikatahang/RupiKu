@@ -85,7 +85,7 @@ class TransactionFormReducerTest {
         assertFalse(s.canSave)
     }
 
-    @Test fun `income follows category then amount then source and closing source returns to amount`() {
+    @Test fun `income follows category then amount then source`() {
         val s = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
         assertNull(s.sheet)
         val picked = s.reduce(TransactionFormEvent.CategorySelected(Category.GAJI))
@@ -94,7 +94,7 @@ class TransactionFormReducerTest {
         assertNull(picked.source)
         val src = picked.type(1).reduce(TransactionFormEvent.AmountDone)
         assertEquals(TxSheet.SOURCE, src.sheet)
-        assertEquals(TxSheet.AMOUNT, src.reduce(TransactionFormEvent.CloseSheet).sheet)
+        assertTrue(src.closingDiscards)
     }
 
     @Test fun `transfer first fills the shortfall and keeps the expense`() {

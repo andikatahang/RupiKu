@@ -822,6 +822,10 @@ private fun EditTransactionPageBody(
                 }
             }
 
+            if (!state.isEditing) {
+                OutlineButton("Batal", { onEvent(TransactionFormEvent.CancelClicked) }, Modifier.weight(0.45f))
+            }
+
             PrimaryButton(
                 text = when {
                     state.isEditing -> "Simpan perubahan"

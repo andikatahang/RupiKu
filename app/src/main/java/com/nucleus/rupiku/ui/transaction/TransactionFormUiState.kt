@@ -99,6 +99,11 @@ data class TransactionFormUiState(
 
     val needsBudget: Boolean get() = budgetOptions.size > 1 && selectedBudget == null && budgetId != NO_BUDGET
 
+    /** X di langkah pencatatan baru membuang isian; di halaman rincian dan pindah dana hanya menutup lembar. */
+    val closingDiscards: Boolean
+        get() = !isDetailPage && type != TransactionType.TRANSFER &&
+            sheet in setOf(TxSheet.AMOUNT, TxSheet.SOURCE, TxSheet.VOICE, TxSheet.CAMERA)
+
     /** Data wajib yang masih kosong, untuk pemberitahuan di halaman konfirmasi. */
     val missingFields: List<String>
         get() = buildList {
@@ -213,6 +218,8 @@ sealed interface TransactionFormEvent {
     data object SwapTransferSources : TransactionFormEvent
     data object TransferFirstClicked : TransactionFormEvent
     data object CloseSheet : TransactionFormEvent
+    /** Tombol Batal di halaman konfirmasi: seluruh isian dibuang. */
+    data object CancelClicked : TransactionFormEvent
     data object SaveClicked : TransactionFormEvent
     data object DeleteClicked : TransactionFormEvent
     data object DeleteConfirmed : TransactionFormEvent
@@ -336,9 +343,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         itemName = "",
         drafted = emptySet(),
     )
-    TransactionFormEvent.CloseSheet -> copy(
-        sheet = if (sheet == TxSheet.SOURCE && !isDetailPage && type != TransactionType.TRANSFER) TxSheet.AMOUNT else null,
-    )
+    TransactionFormEvent.CloseSheet -> copy(sheet = null)
     TransactionFormEvent.DeleteClicked -> copy(confirmDelete = true)
     TransactionFormEvent.DeleteDismissed -> copy(confirmDelete = false)
     TransactionFormEvent.MessageShown -> copy(message = null)
@@ -349,9 +354,21 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         else -> this
     }
     TransactionFormEvent.Back, is TransactionFormEvent.VoiceFinished, TransactionFormEvent.VoiceStopClicked,
-    TransactionFormEvent.SaveClicked, TransactionFormEvent.DeleteConfirmed,
+    TransactionFormEvent.SaveClicked, TransactionFormEvent.DeleteConfirmed, TransactionFormEvent.CancelClicked,
     TransactionFormEvent.NewCategoryConfirmed, TransactionFormEvent.AddAssetClicked -> this
 }
+
+/** Form baru yang kosong; hanya jenis dan data dari repository yang dipertahankan. */
+fun TransactionFormUiState.cancelled(today: LocalDate) = TransactionFormUiState(
+    date = today,
+    assets = assets,
+    budgets = budgets,
+    type = if (expenseDraft != null) TransactionType.EXPENSE else type,
+    customCategories = customCategories,
+    categoryOrder = categoryOrder,
+    voiceAttempt = voiceAttempt,
+    assetsLoaded = assetsLoaded,
+)
 
 /** Hanya isian pengguna; data dari repository tetap yang terbaru. */
 fun TransactionFormUiState.withFieldsOf(other: TransactionFormUiState): TransactionFormUiState = copy(

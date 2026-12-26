@@ -504,6 +504,36 @@ class TransactionViewModelTest {
     }
 
     @Test
+    fun `isian suara yang dibatalkan tidak muncul lagi di kategori lain`() = runTest {
+        val vm = viewModel()
+        vm.speak()
+        assertEquals(28_000L, vm.state.amountValue)
+        vm.onEvent(TransactionFormEvent.ReviewClosed)
+        vm.onEvent(TransactionFormEvent.CloseSheet)
+        vm.assertDraftCleared()
+
+        vm.onEvent(TransactionFormEvent.CategorySelected(Category.BELANJA))
+        assertEquals(0L, vm.state.amountValue)
+        assertEquals("", vm.state.note)
+        assertNull(vm.state.source)
+        assertEquals(InputSource.MANUAL, vm.state.inputSource)
+    }
+
+    @Test
+    fun `tombol batal membuang isian dan foto, lalu form kembali ke pilihan kategori`() = runTest {
+        val vm = viewModel()
+        vm.capture()
+        vm.onEvent(TransactionFormEvent.CancelClicked)
+        vm.assertDraftCleared()
+        assertFalse(vm.state.isReviewing)
+        assertNull(vm.state.sheet)
+        assertNull(vm.state.receiptUri)
+        assertEquals(today, vm.state.date)
+        assertEquals(2, vm.state.assets.size)
+        assertEquals(listOf(photo), receipts.deleted)
+    }
+
+    @Test
     fun `dua bajet sekategori wajib dipilih dan hanya satu yang tersimpan`() = runTest {
         budgets.budgets.value = listOf(budget(1, bcaUtama), budget(2, gopay))
         val vm = viewModel()
@@ -908,7 +938,7 @@ class TransactionViewModelTest {
 
         assertNull(vm.state.sheet)
         assertEquals(0L, vm.state.amountValue)
-        assertEquals(sentence, vm.state.voiceTranscript)
+        assertEquals("", vm.state.voiceTranscript)
         assertNull(vm.state.voiceError)
         assertEquals(listOf(sentence), heard)
     }
