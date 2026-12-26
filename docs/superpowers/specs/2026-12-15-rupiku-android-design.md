@@ -74,12 +74,14 @@ Mengikuti ERD lembar kerja, dengan kolom dan tabel tambahan (ditandai **baru**).
 | ----- | ----- |
 | `assets` | id, name, provider (BCA, GoPay, …, Lainnya), source (BANK/EWALLET/CASH), balance |
 | `pockets` | id, asset_id (FK, cascade), name, balance |
-| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, **recorded_at** (epoch millis saat sistem menyimpan), note, category (kunci kategori, null hanya untuk pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri?, **input_source** (MANUAL/VOICE/RECEIPT) |
+| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, **recorded_at** (epoch millis saat sistem menyimpan), note, category (kunci kategori, null hanya untuk pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri?, **input_source** (MANUAL/VOICE/RECEIPT), **budget_id**? (FK `budgets`, set null) |
+| **`transaction_items`** (**baru**, versi 2) | id, transaction_id (FK, cascade), name, quantity, unit_price |
 | `budgets` | id, **name**, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
 | `subscriptions` | id, name, amount, period (MONTHLY/YEARLY), **due_day**, next_due_date, category, asset_id, pocket_id? |
 | `chat_messages` | id, role (USER/ASSISTANT), text, created_at |
 | **`custom_categories`** (**baru**) | id, name, icon_key (kunci kategori bawaan pemilik ikon), type (EXPENSE/INCOME), created_at |
 
+- Database versi 2 (26 Des 2026) menambah `transactions.budget_id` dan tabel `transaction_items` lewat `MIGRATION_1_2`; data lama dipertahankan. Pengeluaran lama hanya diberi bajet jika kategorinya punya tepat satu bajet.
 - `recorded_at` (di `transactions`): epoch millis waktu sistem saat pengguna menekan Simpan (terpisah dari `date` yang bisa diubah lewat date picker). `StreakCalculator` menghitung streak **hanya dari tanggal lokal `recorded_at`**: hari ke-1 belum menyala (`0`), hari ke-2 berturut-turut mulai menyala dengan angka **`1`**, tersedia **toleransi 1 hari** (jika terlewat 1 hari penuh, mencatat pada hari berikutnya otomatis melanjutkan streak), dan baru reset ke `0` jika terlewat ≥ 2 hari penuh.
 - `input_source` (di `transactions`): mencatat asal pencatatan transaksi (`MANUAL`, `VOICE`, atau `RECEIPT`, nilai bawaan `MANUAL`) untuk analitik penggunaan, riwayat ekspor (FR-021), dan debugging alur input pintar. `receipt_uri` terisi otomatis saat transaksi dicatat lewat mode Kamera/Galeri.
 - `custom_categories`: kategori kustom (DECISIONS §8). Kolom `category` di `transactions`, `budgets`, dan `subscriptions` menyimpan `custom_<id>` untuk kategori kustom; `icon_key` disimpan sebagai kunci (bukan id drawable) agar tetap valid antar-build.

@@ -11,7 +11,7 @@ RupiKu adalah aplikasi Android pencatat keuangan mahasiswa: aset dibagi per kant
 | # | Dokumen | Lokasi |
 | - | ----- | ----- |
 | 1 | Keputusan tim | `docs/DECISIONS.md` |
-| 2 | PRD v2.17 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
+| 2 | PRD v2.18 (Part 3 berisi ringkasan untuk tim) | `docs/PRD.md` |
 | 3 | Lembar kerja PAB yang sudah terisi | `docs/PAB Final Project - Nucleus.docx` |
 | 4 | Spec implementasi | `docs/superpowers/specs/2026-12-15-rupiku-android-design.md` |
 | 5 | Rencana fase yang sedang dikerjakan | `docs/superpowers/plans/` |
@@ -51,8 +51,9 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 - Selesai: **Tanya RupiKu bebas** (DECISIONS §11): izin per aset, online saja, pop-up gagal kirim. Chat Gemini sudah dicoba di emulator `Medium_Phone` pada 25 Des 2026; 385 unit test & 109 instrumented test lulus.
 - Selesai: **Fase 5 (Sistem)** (DECISIONS §12): peringatan bajet 80% dan di atas 100%, pengingat streak pukul 19.00, izin dan pengaturan notifikasi, badge streak, serta pembatalan pekerjaan latar saat hapus semua data. 395 unit test & 122 instrumented test lulus. Semua notifikasi sudah dilihat muncul di emulator `Medium_Phone` (Android 9).
 - Selesai di branch `finishing-1`: perbaikan dari `docs/2026-12-26-feedback-testing-1.md` (DECISIONS §8, §9, §13): halaman konfirmasi wajib, struk per barang, pop-up tanpa aset, **+ Baru** di Budget, dan mode tanpa akun. 439 unit test & 122 instrumented test lulus. Alur manual, scan struk lewat Gemini, kategori, dan tamu sudah dicoba di emulator `Medium_Phone`. Onboarding (poin 5) ditunda ke rencana tersendiri.
+- Selesai di branch `finishing-2`: perbaikan hasil testing 2 (DECISIONS §2, §4, §8, §9): satu pengeluaran memotong satu bajet pilihan, rincian barang struk tersimpan, Batal membuang isian, sumber dana bawaan Utama, pemasukan pertama sebelum ada aset, hapus aset, dan **+ Baru** dihapus dari Budget. Database naik ke versi 2 dengan migrasi yang mempertahankan data. 453 unit test & 129 instrumented test lulus; upgrade dari data lama, scan struk lewat Gemini, dan semua alur kecuali suara sudah dicoba di emulator `Medium_Phone`.
 - Belum diuji sungguhan: dialog izin notifikasi di Android 13+, login dan keluar akun Google, suara lewat Gemini, ucapan lewat mikrofon, dan kesepuluh poin feedback di HP asli. Login dan Gemini butuh akun Google di perangkat dan token debug App Check yang didaftarkan pemilik proyek di konsol Firebase.
 - Ditunda sampai setelah Fase 4: Ubah aset (tombolnya baru menampilkan pesan), lihat `docs/superpowers/plans/2026-12-22-setelah-fase-4.md`.
-- Langkah berikutnya: pemilik proyek memeriksa `finishing-1`, membuat token App Check bersama dan mengisinya di `local.properties`, lalu menguji ulang kesepuluh poin di HP.
+- Langkah berikutnya: pemilik proyek memeriksa `finishing-2` dan menguji ulang P1–P6 di HP, terutama lewat suara. ERD di lembar kerja perlu ditambah `transactions.budget_id` dan `transaction_items`.
 
 Perbarui bagian Status ini setiap kali sebuah fase selesai.
