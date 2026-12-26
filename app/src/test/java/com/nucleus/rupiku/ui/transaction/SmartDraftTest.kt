@@ -4,12 +4,14 @@ import com.nucleus.rupiku.ai.TransactionDraft
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.InputSource
+import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.AssetUi
 import com.nucleus.rupiku.ui.model.PocketUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -77,5 +79,45 @@ class SmartDraftTest {
         val filled = form.withDraft(draft(amount = 999_000, hint = "GoPay"), today)
         assertEquals(FundSource(2, null), filled.source)
         assertEquals(false, filled.canSave)
+    }
+
+    @Test
+    fun `data yang tidak terbaca tidak menghapus isian pengguna`() {
+        val typed = form.copy(category = Category.HIBURAN, amount = KeypadExpression.of(9_000), note = "Bioskop")
+        val filled = typed.withDraft(draft(category = null, amount = null).copy(note = ""), today)
+        assertEquals(Category.HIBURAN, filled.category)
+        assertEquals(9_000L, filled.amountValue)
+        assertEquals("Bioskop", filled.note)
+    }
+
+    @Test
+    fun `pindai ulang saat mengubah transaksi tidak menimpa catatan lama`() {
+        val stored = form.copy(editingId = 7, note = "Kopi · Untuk rapat")
+        val filled = stored.withDraft(draft().copy(itemName = "Latte"), today)
+        assertEquals("Kopi · Untuk rapat", filled.note)
+        assertEquals("", filled.itemName)
+    }
+
+    @Test
+    fun `data yang kosong disebut satu per satu`() {
+        val blank = form.withDraft(draft(category = null, amount = null).copy(note = ""), today)
+        assertEquals(listOf("nominal", "kategori", "sumber dana"), blank.missingFields)
+        assertEquals(emptyList<String>(), form.withDraft(draft(), today).missingFields)
+        val transfer = form.withDraft(draft(type = TransactionType.TRANSFER, category = null, hint = "BCA"), today)
+        assertEquals(listOf("kantong tujuan"), transfer.missingFields)
+    }
+
+    @Test
+    fun `kategori dikenali walau belum ada bajetnya`() {
+        val nongkrong = Category.custom(9, "Nongkrong", Category.HIBURAN, TransactionType.EXPENSE)
+        val noBudget = form.copy(budgetSources = emptyMap(), customCategories = listOf(nongkrong))
+        val unknown = draft(category = null, hint = "DANA").copy(note = "")
+
+        // Draf tanpa kategori dilengkapi dari ucapan, dan nama kategori kustom mengalahkan tebakan bawaan.
+        assertEquals(Category.MINUMAN, noBudget.withDraft(unknown, today, "beli kopi 25rb").category)
+        val custom = noBudget.withDraft(draft(hint = "DANA"), today, "nongkrong 25rb pakai DANA")
+        assertEquals(nongkrong, custom.category)
+        assertNull(custom.budgetNames[nongkrong])
+        assertTrue(custom.canSave)
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Mic
@@ -50,8 +48,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.R
-import com.nucleus.rupiku.domain.Category
-import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.AmountKeypadSheet
@@ -66,10 +62,8 @@ import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
-import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.SummaryCard
-import com.nucleus.rupiku.ui.model.fundSourceOptions
 import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -87,11 +81,11 @@ internal fun TransactionFormSheets(
         TxSheet.AMOUNT -> {
             val sheetCategory = state.category.takeIf { state.type != TransactionType.TRANSFER }
             AmountKeypadSheet(
-                title = if (state.isEditing) "Ubah nominal" else (sheetCategory?.label ?: "Nominal"),
+                title = if (state.isDetailPage) "Ubah nominal" else (sheetCategory?.label ?: "Nominal"),
                 onClose = { onEvent(TransactionFormEvent.CloseSheet) },
                 expression = state.amount,
                 onKey = { onEvent(TransactionFormEvent.KeypadPressed(it)) },
-                function = if (state.isEditing) {
+                function = if (state.isDetailPage) {
                     KeypadFunction.Clear
                 } else {
                     KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) }
@@ -100,7 +94,7 @@ internal fun TransactionFormSheets(
                 message = state.message,
                 onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
                 titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
-                amountLeading = if (state.isEditing) {
+                amountLeading = if (state.isDetailPage) {
                     null
                 } else {
                     {
@@ -113,7 +107,7 @@ internal fun TransactionFormSheets(
                     }
                 },
                 below = {
-                    if (!state.isEditing) {
+                    if (!state.isDetailPage) {
                         RupiKuTextField(
                             value = state.note,
                             onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
@@ -141,7 +135,7 @@ internal fun TransactionFormSheets(
                 )
             }
 
-            state.isEditing -> StepBottomSheet(
+            state.isDetailPage -> StepBottomSheet(
                 title = "Pilih kantong",
                 onClose = { onEvent(TransactionFormEvent.CloseSheet) },
             ) {
@@ -184,9 +178,9 @@ internal fun TransactionFormSheets(
 
         TxSheet.NEW_CATEGORY -> NewCategorySheet(state, onEvent)
 
-        TxSheet.VOICE -> VoiceInputSheet(state, dateLabel, onEvent)
+        TxSheet.VOICE -> VoiceInputSheet(state, onEvent)
 
-        TxSheet.CAMERA -> CameraInputSheet(state, dateLabel, onEvent)
+        TxSheet.CAMERA -> CameraInputSheet(state, onEvent)
 
         null -> Unit
     }
@@ -234,53 +228,18 @@ internal fun TransactionFormSheets(
 }
 
 @Composable
-private fun VoiceInputSheet(
-    state: TransactionFormUiState,
-    dateLabel: String,
-    onEvent: (TransactionFormEvent) -> Unit,
-) {
-    val isReview = state.voiceStage == VoiceCaptureStage.REVIEW
+private fun VoiceInputSheet(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
     StepBottomSheet(
         title = "Catat dengan suara",
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        primaryLabel = if (isReview) state.type.draftSaveLabel else null,
-        primaryEnabled = !isReview || state.canSave,
-        primaryMorphOnClick = isReview,
-        primaryMorphStatus = state.saveStatus.takeIf { isReview },
-        onPrimaryMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
-        onPrimaryMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
-        dismissOnPrimary = false,
         message = state.message,
-        onPrimary = { onEvent(TransactionFormEvent.SaveSmartDraft) },
-        secondary = if (isReview) {
-            {
-                val dismissSheet = LocalSheetDismiss.current
-                OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.AmountClicked) } })
-                OutlineButton("Ulangi", { onEvent(TransactionFormEvent.VoiceRetryClicked) })
-            }
-        } else {
-            null
-        },
     ) {
         when (state.voiceStage) {
             VoiceCaptureStage.LISTENING -> VoiceListeningBody(state.voiceTranscript, state.voiceError, onEvent)
             VoiceCaptureStage.PROCESSING -> VoiceProcessingBody(state.voiceTranscript)
-            VoiceCaptureStage.REVIEW -> FormDraftReviewBody(
-                state = state,
-                dateLabel = dateLabel,
-                bannerText = "Terdeteksi dari suara: \"${state.voiceTranscript}\"",
-                badgeText = null,
-            )
         }
     }
 }
-
-private val TransactionType.draftSaveLabel: String
-    get() = when (this) {
-        TransactionType.EXPENSE -> "Simpan pengeluaran"
-        TransactionType.INCOME -> "Simpan pemasukan"
-        TransactionType.TRANSFER -> "Pindahkan"
-    }
 
 @Composable
 private fun VoiceListeningBody(
@@ -449,99 +408,28 @@ private fun VoiceProcessingBody(transcript: String) {
 }
 
 @Composable
-private fun CameraInputSheet(
-    state: TransactionFormUiState,
-    dateLabel: String,
-    onEvent: (TransactionFormEvent) -> Unit,
-) {
-    val isReview = state.cameraStage == CameraCaptureStage.REVIEW
+private fun CameraInputSheet(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
+    val isCapture = state.cameraStage == CameraCaptureStage.CAPTURE
     StepBottomSheet(
         title = "Foto / pilih struk",
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        primaryLabel = when (state.cameraStage) {
-            CameraCaptureStage.CAPTURE -> "Ambil foto struk"
-            CameraCaptureStage.REVIEW -> state.type.draftSaveLabel
-            CameraCaptureStage.SCANNING -> null
-        },
-        primaryEnabled = !isReview || state.canSave,
-        primaryMorphOnClick = isReview,
-        primaryMorphStatus = state.saveStatus.takeIf { isReview },
-        onPrimaryMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
-        onPrimaryMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+        primaryLabel = if (isCapture) "Ambil foto struk" else null,
         dismissOnPrimary = false,
         message = state.message,
-        onPrimary = {
-            onEvent(if (isReview) TransactionFormEvent.SaveSmartDraft else TransactionFormEvent.TakePhotoClicked)
-        },
-        secondary = when (state.cameraStage) {
-            CameraCaptureStage.CAPTURE -> {
-                {
-                    OutlineButton(
-                        text = "Pilih gambar dari galeri",
-                        onClick = { onEvent(TransactionFormEvent.PickPhotoClicked) },
-                        leading = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                    )
-                }
+        onPrimary = { onEvent(TransactionFormEvent.TakePhotoClicked) },
+        secondary = if (isCapture) {
+            {
+                OutlineButton(
+                    text = "Pilih gambar dari galeri",
+                    onClick = { onEvent(TransactionFormEvent.PickPhotoClicked) },
+                    leading = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                )
             }
-            CameraCaptureStage.REVIEW -> {
-                {
-                    val dismissSheet = LocalSheetDismiss.current
-                    OutlineButton("Ubah detail", { dismissSheet { onEvent(TransactionFormEvent.AmountClicked) } })
-                }
-            }
-            CameraCaptureStage.SCANNING -> null
+        } else {
+            null
         },
     ) {
-        when (state.cameraStage) {
-            CameraCaptureStage.CAPTURE -> CameraViewfinderBody()
-            CameraCaptureStage.SCANNING -> ReceiptScanningBody()
-            CameraCaptureStage.REVIEW -> FormDraftReviewBody(
-                state = state,
-                dateLabel = dateLabel,
-                bannerText = "Struk terbaca & foto terlampir otomatis",
-                badgeText = "1 foto",
-            )
-        }
-    }
-}
-
-/** Kartu tinjau yang membaca field form. */
-@Composable
-private fun FormDraftReviewBody(
-    state: TransactionFormUiState,
-    dateLabel: String,
-    bannerText: String,
-    badgeText: String?,
-) {
-    val isTransfer = state.type == TransactionType.TRANSFER
-    fun label(source: FundSource?) = source?.let(state.assets::labelOf) ?: "Belum dipilih"
-    SmartDraftReviewBody(
-        bannerText = bannerText,
-        badgeText = badgeText,
-        category = if (isTransfer) Category.TRANSFER else state.category ?: Category.LAINNYA,
-        title = if (isTransfer) "Pindah dana" else state.category?.label ?: "Belum ada kategori",
-        subtitle = "${state.type.label} · $dateLabel",
-        amount = state.amountValue,
-        rows = buildList {
-            add("Catatan" to state.note.ifBlank { "-" })
-            when (state.type) {
-                TransactionType.EXPENSE -> add("Sumber dana" to label(state.source))
-                TransactionType.INCOME -> add("Masuk ke" to label(state.source))
-                TransactionType.TRANSFER -> {
-                    add("Dari kantong" to label(state.source))
-                    add("Ke kantong" to label(state.target))
-                }
-            }
-            state.receiptUri?.let { add("Lampiran struk" to it.substringAfterLast('/')) }
-        },
-        highlightLastRow = state.receiptUri != null,
-    )
-    if (!state.canSave && state.saveStatus == SaveMorphStatus.IDLE) {
-        Text(
-            "Lengkapi kategori, nominal, atau sumber dana lewat Ubah detail.",
-            style = RupiKuText.Caption13,
-            color = RupiKuColors.Secondary,
-        )
+        if (isCapture) CameraViewfinderBody() else ReceiptScanningBody()
     }
 }
 
@@ -649,79 +537,6 @@ private fun ReceiptScanningBody() {
 }
 
 @Composable
-private fun SmartDraftReviewBody(
-    bannerText: String,
-    badgeText: String?,
-    category: Category,
-    title: String,
-    subtitle: String,
-    amount: Long,
-    rows: List<Pair<String, String>>,
-    highlightLastRow: Boolean = false,
-) {
-    val cardShape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(RupiKuColors.SafeTint)
-            .padding(horizontal = RupiKuTokens.Space.Md, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-    ) {
-        Icon(Icons.Rounded.Check, contentDescription = null, tint = RupiKuColors.Safe, modifier = Modifier.size(18.dp))
-        Text(bannerText, style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Medium), color = RupiKuColors.Safe, modifier = Modifier.weight(1f))
-        if (badgeText != null) {
-            Box(
-                Modifier
-                    .clip(CircleShape)
-                    .background(RupiKuColors.White)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                Text(badgeText, style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold), color = RupiKuColors.Safe)
-            }
-        }
-    }
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(RupiKuColors.White)
-            .border(1.dp, RupiKuColors.Line, cardShape)
-            .padding(RupiKuTokens.Space.Lg),
-        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            CategoryIcon(category, size = RupiKuTokens.Size.ListIcon)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = RupiKuText.Title16, color = RupiKuColors.Ink)
-                Text(subtitle, style = RupiKuText.Small12, color = RupiKuColors.Secondary)
-            }
-            Text(amount.toRupiah(), style = RupiKuText.Title16, color = RupiKuColors.Ink)
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            rows.forEachIndexed { idx, (label, value) ->
-                val highlight = highlightLastRow && idx == rows.lastIndex
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(label, style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
-                    Text(
-                        value,
-                        style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (highlight) RupiKuColors.BlueLight else RupiKuColors.Ink,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun StepSourceSelectionSheet(
     state: TransactionFormUiState,
     dateLabel: String,
@@ -729,24 +544,14 @@ private fun StepSourceSelectionSheet(
 ) {
     val isIncome = state.type == TransactionType.INCOME
     val category = state.category
-    val hasSufficientOption = state.assets.any { asset ->
-        asset.fundSourceOptions().any { it.balance >= state.amountValue }
-    }
-    val showTransferFirst = !state.isEditing && state.type == TransactionType.EXPENSE && state.saveStatus == SaveMorphStatus.IDLE &&
-        (!hasSufficientOption || (state.source != null && !state.isSourceSufficient))
-
     StepBottomSheet(
         title = if (isIncome) "Masuk ke kantong" else "Pilih sumber dana",
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        primaryLabel = if (isIncome) "Simpan pemasukan" else "Simpan pengeluaran",
+        primaryLabel = "Lanjut",
         primaryEnabled = state.canSave,
-        primaryMorphOnClick = true,
-        primaryMorphStatus = state.saveStatus,
-        onPrimaryMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
-        onPrimaryMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
         message = state.message,
-        onPrimary = { onEvent(TransactionFormEvent.SaveClicked) },
-        secondary = if (showTransferFirst) {
+        onPrimary = { onEvent(TransactionFormEvent.ReviewClicked) },
+        secondary = if (state.offersTransferFirst) {
             {
                 val dismissSheet = LocalSheetDismiss.current
                 OutlineButton("Pindah dana dulu", { dismissSheet { onEvent(TransactionFormEvent.TransferFirstClicked) } })

@@ -77,7 +77,6 @@ class TransactionViewModel(
     /** Pembacaan struk atau ucapan yang sedang berjalan. */
     private var draftJob: Job? = null
     private var scannedPhoto: String? = null
-    private var beforeDraft: TransactionFormUiState? = null
 
     /** Hasil kamera atau galeri yang datang sebelum transaksi yang diubah termuat. */
     private var deferredPhoto: TransactionFormEvent? = null
@@ -90,6 +89,7 @@ class TransactionViewModel(
             _uiState.update {
                 it.copy(
                     budgetSources = budgetSources(list, custom),
+                    budgetNames = budgetNames(list, custom),
                     customCategories = custom,
                 )
             }
@@ -115,7 +115,7 @@ class TransactionViewModel(
         }
         if (loading || busy) return
         when (event) {
-            TransactionFormEvent.SaveClicked, TransactionFormEvent.SaveSmartDraft -> save()
+            TransactionFormEvent.SaveClicked -> save()
             TransactionFormEvent.DeleteConfirmed -> delete()
             TransactionFormEvent.NewCategoryConfirmed -> createCategory()
             is TransactionFormEvent.VoiceFinished -> transcribed(event.text)
@@ -134,8 +134,8 @@ class TransactionViewModel(
 
     private fun apply(event: TransactionFormEvent) = _uiState.update { old ->
         val new = old.reduce(event)
-        // Lembar atau tab berganti: tombol yang menampilkan error sudah hilang dan tidak akan melapor selesai.
-        if (new.sheet == old.sheet && new.type == old.type) {
+        // Lembar, tab, atau halaman berganti: tombol yang menampilkan error sudah hilang dan tidak akan melapor selesai.
+        if (new.sheet == old.sheet && new.type == old.type && new.isReviewing == old.isReviewing) {
             new
         } else {
             new.copy(message = null, saveStatus = SaveMorphStatus.IDLE)
@@ -154,7 +154,6 @@ class TransactionViewModel(
     private fun scan(event: TransactionFormEvent, photo: suspend () -> String) {
         abandonDraft()
         scannedPhoto = null
-        beforeDraft = null
         apply(event)
         draftJob = viewModelScope.launch {
             var path: String? = null
@@ -181,12 +180,13 @@ class TransactionViewModel(
                 null
             }
             ensureActive()
-            val state = _uiState.value
-            _uiState.value = if (draft?.amount != null && draft.amount > 0) {
-                beforeDraft = state
-                state.withDraft(draft, today.value).copy(receiptUri = path, cameraStage = CameraCaptureStage.REVIEW)
-            } else {
-                state.copy(receiptUri = path, sheet = null, message = SCAN_FAILED)
+            _uiState.update { state ->
+                val filled = if (draft == null || draft.isEmpty) {
+                    state.copy(message = SCAN_FAILED)
+                } else {
+                    state.withDraft(draft, today.value)
+                }
+                filled.copy(receiptUri = path, receiptItems = draft?.items.orEmpty(), sheet = null, isReviewing = true)
             }
         }
     }
@@ -197,7 +197,6 @@ class TransactionViewModel(
             apply(TransactionFormEvent.VoiceFailed(VOICE_NOT_HEARD))
             return
         }
-        beforeDraft = null
         _uiState.update {
             it.copy(voiceTranscript = text, voiceError = null, voiceStage = VoiceCaptureStage.PROCESSING)
         }
@@ -211,28 +210,23 @@ class TransactionViewModel(
                 null
             }
             ensureActive()
-            val state = _uiState.value
-            _uiState.value = if (draft != null) {
-                beforeDraft = state
-                state.withDraft(draft, today.value).copy(voiceStage = VoiceCaptureStage.REVIEW)
-            } else {
-                state.copy(voiceStage = VoiceCaptureStage.LISTENING, voiceError = VOICE_UNREADABLE)
+            _uiState.update { state ->
+                if (draft != null) {
+                    state.withDraft(draft, today.value, text).copy(sheet = null, isReviewing = true)
+                } else {
+                    state.copy(voiceStage = VoiceCaptureStage.LISTENING, voiceError = VOICE_UNREADABLE)
+                }
             }
         }
     }
 
-    /**
-     * Lembar ditutup atau diulang saat draf diproses atau ditinjau: isian dikembalikan.
-     * Hanya foto dari pindaian yang dibatalkan yang dibuang, bukan lampiran sebelum suara.
-     */
+    /** Lembar ditutup atau diulang saat draf diproses; foto dari pindaian yang batal ikut dibuang. */
     private fun abandonDraft() {
         val state = _uiState.value
-        val camera = state.sheet == TxSheet.CAMERA && state.cameraStage != CameraCaptureStage.CAPTURE
-        val voice = state.sheet == TxSheet.VOICE && state.voiceStage != VoiceCaptureStage.LISTENING
+        val camera = state.sheet == TxSheet.CAMERA && state.cameraStage == CameraCaptureStage.SCANNING
+        val voice = state.sheet == TxSheet.VOICE && state.voiceStage == VoiceCaptureStage.PROCESSING
         if (!camera && !voice) return
         draftJob?.cancel()
-        beforeDraft?.let { old -> _uiState.update { it.withFieldsOf(old) } }
-        beforeDraft = null
         if (camera) {
             scannedPhoto?.let(::discardPhoto)
             scannedPhoto = null
@@ -371,6 +365,13 @@ class TransactionViewModel(
             }
         }
 
+    /** Satu kategori boleh punya beberapa bajet aktif; semuanya ikut terpakai. */
+    private fun budgetNames(list: List<BudgetWithUsage>, custom: List<Category>): Map<Category, String> =
+        list.map { it.budget }.filterNot { it.finished }
+            .mapNotNull { budget -> Category.fromKey(budget.category, custom)?.let { it to budget.name } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, names) -> names.joinToString() }
+
     /** Hanya dipanggil setelah [TransactionFormUiState.canSave]; `recordedAt` diisi repository. */
     private fun TransactionFormUiState.toEntity(): TransactionEntity {
         val from = checkNotNull(source)
@@ -381,7 +382,9 @@ class TransactionViewModel(
             amount = amountValue,
             date = date,
             recordedAt = 0,
-            note = note.trim(),
+            // Kolom nama produk tidak tampil di pindah dana, jadi isiannya tidak ikut tersimpan.
+            note = listOf(itemName.takeIf { type != TransactionType.TRANSFER }.orEmpty(), note)
+                .map(String::trim).filter(String::isNotEmpty).distinct().joinToString(" · "),
             category = if (type == TransactionType.TRANSFER) null else checkNotNull(category).key,
             assetId = from.assetId,
             pocketId = from.pocketId,

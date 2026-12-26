@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.transaction
 
+import com.nucleus.rupiku.ai.CategoryKeywords
 import com.nucleus.rupiku.ai.NamedSource
 import com.nucleus.rupiku.ai.SourceMatcher
 import com.nucleus.rupiku.ai.TransactionDraft
@@ -10,12 +11,24 @@ import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
 
 /** Mengisi form dari draf suara atau struk. Draf adalah data tidak tepercaya; [TransactionFormUiState.canSave] tetap berlaku. */
-fun TransactionFormUiState.withDraft(draft: TransactionDraft, today: LocalDate): TransactionFormUiState {
+fun TransactionFormUiState.withDraft(
+    draft: TransactionDraft,
+    today: LocalDate,
+    spoken: String = "",
+): TransactionFormUiState {
+    val words = (listOf(spoken, draft.itemName, draft.note) + draft.items.map { it.name }).joinToString(" ")
+    // Kategori tidak bergantung pada bajet: nama kustom yang disebut, lalu hasil parser, lalu kata kunci.
+    val detected = CategoryKeywords.findCustom(words, draft.type, customCategories)
+        ?: draft.category
+        ?: CategoryKeywords.find(words, draft.type)
+    // Catatan transaksi tersimpan sudah memuat nama produk; pindai ulang tidak boleh menimpanya.
+    val keepNote = isEditing && note.isNotBlank()
     val filled = copy(
         type = draft.type,
-        category = draft.category,
-        amount = draft.amount?.takeIf { it > 0 }?.let(KeypadExpression::of) ?: KeypadExpression(),
-        note = draft.note,
+        category = detected ?: category.takeIf { draft.type == type },
+        amount = draft.amount?.takeIf { it > 0 }?.let(KeypadExpression::of) ?: amount,
+        note = if (keepNote) note else draft.note.ifBlank { note },
+        itemName = if (keepNote) "" else draft.itemName.ifBlank { itemName },
         date = draft.date ?: today,
         source = null,
         target = null,

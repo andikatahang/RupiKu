@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.nucleus.rupiku.ai.ReceiptItem
 import com.nucleus.rupiku.ai.TransactionDraft
 import com.nucleus.rupiku.ai.TransactionDraftParser
 import com.nucleus.rupiku.data.receipt.ReceiptStore
@@ -34,6 +35,7 @@ import com.nucleus.rupiku.ui.testing.FakeTransactionRepository
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -365,13 +367,14 @@ class TransactionViewModelTest {
         assertEquals(CameraCaptureStage.SCANNING, vm.state.cameraStage)
         gate.complete(Unit)
 
-        assertEquals(CameraCaptureStage.REVIEW, vm.state.cameraStage)
+        assertTrue(vm.state.isReviewing)
+        assertNull(vm.state.sheet)
         assertEquals(photo, vm.state.receiptUri)
         assertEquals(InputSource.RECEIPT, vm.state.inputSource)
         assertEquals(32_000L, vm.state.amountValue)
         assertEquals(gopay, vm.state.source)
 
-        vm.onEvent(TransactionFormEvent.SaveSmartDraft)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
         vm.onEvent(TransactionFormEvent.SaveSettled)
         vm.clear()
         assertEquals(photo, transactions.added.single().receiptUri)
@@ -379,21 +382,115 @@ class TransactionViewModelTest {
     }
 
     @Test
-    fun `draf tanpa nominal tetap melampirkan foto tanpa mengubah isian`() = runTest {
+    fun `struk yang tidak terbaca tetap membuka halaman konfirmasi dengan data kosong`() = runTest {
         for (result in listOf<suspend () -> TransactionDraft>(
-            { fullDraft.copy(amount = null) },
-            { fullDraft.copy(amount = 0) },
+            { fullDraft.copy(category = null, amount = null, note = "") },
             { throw IOException() },
         )) {
             draft = result
             val vm = viewModel()
             vm.capture()
+            assertTrue(vm.state.isReviewing)
             assertNull(vm.state.sheet)
             assertEquals(photo, vm.state.receiptUri)
-            assertNull(vm.state.category)
-            assertEquals(InputSource.MANUAL, vm.state.inputSource)
+            assertEquals(listOf("nominal", "kategori", "sumber dana"), vm.state.missingFields)
             assertEquals(scanFailed, vm.state.message)
         }
+    }
+
+    @Test
+    fun `struk tanpa nominal mempertahankan data lain lalu dilengkapi pengguna`() = runTest {
+        draft = { fullDraft.copy(amount = null, items = listOf(ReceiptItem("Kopi", 32_000))) }
+        val vm = viewModel()
+        vm.capture()
+        assertEquals(Category.MAKANAN, vm.state.category)
+        assertEquals(listOf(ReceiptItem("Kopi", 32_000)), vm.state.receiptItems)
+        assertFalse(vm.state.canSave)
+
+        vm.onEvent(TransactionFormEvent.AmountClicked)
+        vm.type("32000")
+        vm.onEvent(TransactionFormEvent.AmountDone)
+        assertNull(vm.state.sheet)
+        vm.onEvent(TransactionFormEvent.SourceClicked)
+        vm.onEvent(TransactionFormEvent.SourceSelected(gopay))
+        assertNull(vm.state.sheet)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertEquals(32_000L, transactions.added.single().amount)
+    }
+
+    @Test
+    fun `catat manual melewati halaman konfirmasi sebelum tersimpan`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        assertFalse(vm.state.isReviewing)
+
+        vm.fillExpense()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        assertTrue(vm.state.isReviewing)
+        assertNull(vm.state.sheet)
+        assertTrue(transactions.added.isEmpty())
+
+        vm.onEvent(TransactionFormEvent.ReviewClosed)
+        assertFalse(vm.state.isReviewing)
+        assertEquals(25_000L, vm.state.amountValue)
+
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertEquals(25_000L, transactions.added.single().amount)
+    }
+
+    @Test
+    fun `kembali dari konfirmasi setelah gagal simpan tidak membuat form macet`() = runTest {
+        val vm = viewModel()
+        vm.fillExpense()
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        transactions.failure = IllegalStateException()
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertNotNull(vm.state.message)
+
+        vm.onEvent(TransactionFormEvent.ReviewClosed)
+        assertEquals(SaveMorphStatus.IDLE, vm.state.saveStatus)
+        assertNull(vm.state.message)
+    }
+
+    @Test
+    fun `nama produk dan keterangan digabung saat disimpan`() = runTest {
+        draft = { fullDraft.copy(note = "Untuk rapat", itemName = "Kopi") }
+        val vm = viewModel()
+        vm.capture()
+        assertEquals("Makan 1, Makan 2", vm.state.budgetNames[Category.MAKANAN])
+        vm.onEvent(TransactionFormEvent.ItemNameChanged("Kopi susu"))
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertEquals("Kopi susu · Untuk rapat", transactions.added.single().note)
+    }
+
+    @Test
+    fun `nama produk tidak ikut tersimpan di pindah dana`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.ItemNameChanged("Kopi"))
+        vm.onEvent(TransactionFormEvent.TypeSelected(TransactionType.TRANSFER))
+        vm.type("5000")
+        vm.onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
+        vm.onEvent(TransactionFormEvent.TargetSelected(gopay))
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        assertEquals("", transactions.added.single().note)
+    }
+
+    @Test
+    fun `pindah dana dulu dari lembar sumber dana kembali ke lembar itu`() = runTest {
+        val vm = viewModel()
+        vm.fillExpense("150000")
+        vm.onEvent(TransactionFormEvent.SourceSelected(gopay))
+        vm.onEvent(TransactionFormEvent.TransferFirstClicked)
+        vm.onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        assertTrue(vm.state.isReviewing)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        vm.onEvent(TransactionFormEvent.SaveSettled)
+
+        assertFalse(vm.state.isReviewing)
+        assertEquals(TxSheet.SOURCE, vm.state.sheet)
+        assertEquals(150_000L, vm.state.amountValue)
     }
 
     @Test
@@ -413,24 +510,6 @@ class TransactionViewModelTest {
     }
 
     @Test
-    fun `lembar ditutup saat meninjau mengembalikan isian dan menghapus foto`() = runTest {
-        val vm = viewModel()
-        vm.onEvent(TransactionFormEvent.CategorySelected(Category.HIBURAN))
-        vm.type("500")
-        vm.onEvent(TransactionFormEvent.CameraClicked)
-        vm.capture()
-        vm.onEvent(TransactionFormEvent.CloseSheet)
-
-        assertEquals(Category.HIBURAN, vm.state.category)
-        assertEquals(500L, vm.state.amountValue)
-        assertEquals("", vm.state.note)
-        assertNull(vm.state.source)
-        assertNull(vm.state.receiptUri)
-        assertEquals(InputSource.MANUAL, vm.state.inputSource)
-        assertEquals(listOf(photo), receipts.deleted)
-    }
-
-    @Test
     fun `ubah detail mempertahankan foto, keluar tanpa menyimpan menghapusnya`() = runTest {
         val vm = viewModel()
         vm.capture()
@@ -440,6 +519,7 @@ class TransactionViewModelTest {
         assertTrue(receipts.deleted.isEmpty())
 
         // Foto kedua yang batal tidak boleh ikut membuang yang pertama.
+        draft = { awaitCancellation() }
         vm.onEvent(TransactionFormEvent.CameraClicked)
         vm.capture("receipts/struk_2.jpg")
         vm.onEvent(TransactionFormEvent.CloseSheet)
@@ -529,7 +609,7 @@ class TransactionViewModelTest {
         assertNull(vm.state.sheet)
         gate.complete(Unit)
 
-        assertEquals(CameraCaptureStage.REVIEW, vm.state.cameraStage)
+        assertTrue(vm.state.isReviewing)
         assertEquals(photo, vm.state.receiptUri)
     }
 
@@ -568,13 +648,14 @@ class TransactionViewModelTest {
         gate.complete(Unit)
 
         assertEquals(listOf(sentence), heard)
-        assertEquals(VoiceCaptureStage.REVIEW, vm.state.voiceStage)
+        assertTrue(vm.state.isReviewing)
+        assertNull(vm.state.sheet)
         assertEquals(sentence, vm.state.voiceTranscript)
         assertEquals(28_000L, vm.state.amountValue)
         assertEquals(gopay, vm.state.source)
         assertEquals(InputSource.VOICE, vm.state.inputSource)
 
-        vm.onEvent(TransactionFormEvent.SaveSmartDraft)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
         assertEquals(InputSource.VOICE, transactions.added.single().inputSource)
     }
 
@@ -584,7 +665,8 @@ class TransactionViewModelTest {
         val vm = viewModel()
         vm.speak()
 
-        assertEquals(VoiceCaptureStage.REVIEW, vm.state.voiceStage)
+        assertTrue(vm.state.isReviewing)
+        assertEquals(listOf("nominal"), vm.state.missingFields)
         assertEquals(sentence, vm.state.voiceTranscript)
         assertFalse(vm.state.canSave)
     }
@@ -634,27 +716,6 @@ class TransactionViewModelTest {
     }
 
     @Test
-    fun `ulangi dan tutup dari tinjauan suara memulihkan isian`() = runTest {
-        val vm = viewModel()
-        vm.onEvent(TransactionFormEvent.CategorySelected(Category.HIBURAN))
-        vm.type("500")
-        vm.speak()
-        vm.onEvent(TransactionFormEvent.VoiceRetryClicked)
-        assertEquals(TxSheet.VOICE, vm.state.sheet)
-        assertEquals(VoiceCaptureStage.LISTENING, vm.state.voiceStage)
-        assertEquals("", vm.state.voiceTranscript)
-        assertEquals(500L, vm.state.amountValue)
-        assertEquals(InputSource.MANUAL, vm.state.inputSource)
-
-        vm.onEvent(TransactionFormEvent.VoiceFinished(sentence))
-        vm.onEvent(TransactionFormEvent.CloseSheet)
-        assertEquals(Category.HIBURAN, vm.state.category)
-        assertEquals(500L, vm.state.amountValue)
-        assertNull(vm.state.source)
-        assertEquals(InputSource.MANUAL, vm.state.inputSource)
-    }
-
-    @Test
     fun `suara yang dibatalkan tidak menghapus foto yang sudah terlampir`() = runTest {
         val vm = viewModel()
         vm.capture()
@@ -664,6 +725,7 @@ class TransactionViewModelTest {
 
         vm.onEvent(TransactionFormEvent.VoiceClicked)
         vm.onEvent(TransactionFormEvent.CloseSheet)
+        spoken = { awaitCancellation() }
         vm.speak()
         vm.onEvent(TransactionFormEvent.CloseSheet)
 
@@ -675,7 +737,7 @@ class TransactionViewModelTest {
 
     /** Pengeluaran Rp150.000 hasil scan dari GoPay (saldo Rp100.000), lalu Pindah dana dulu. */
     private fun TransactionViewModel.transferFirst() {
-        draft = { fullDraft.copy(amount = 150_000) }
+        draft = { fullDraft.copy(amount = 150_000, itemName = "Kopi susu", items = listOf(ReceiptItem("Kopi", 150_000))) }
         capture()
         onEvent(TransactionFormEvent.AmountClicked)
         onEvent(TransactionFormEvent.DatePicked(this@TransactionViewModelTest.today.minusDays(1)))
@@ -686,7 +748,10 @@ class TransactionViewModelTest {
 
     private fun TransactionViewModel.assertExpenseDraft() {
         assertEquals(TransactionType.EXPENSE, state.type)
-        assertEquals(TxSheet.SOURCE, state.sheet)
+        assertNull(state.sheet)
+        assertTrue(state.isReviewing)
+        assertEquals("Kopi susu", state.itemName)
+        assertEquals(listOf(ReceiptItem("Kopi", 150_000)), state.receiptItems)
         assertEquals(Category.MAKANAN, state.category)
         assertEquals(150_000L, state.amountValue)
         assertEquals("Kopi", state.note)
@@ -717,6 +782,9 @@ class TransactionViewModelTest {
         assertNull(vm.state.source)
         assertEquals(50_000L, vm.state.amountValue)
         assertEquals("", vm.state.note)
+        assertEquals("", vm.state.itemName)
+        assertTrue(vm.state.receiptItems.isEmpty())
+        assertFalse(vm.state.isReviewing)
         assertEquals(this@TransactionViewModelTest.today.minusDays(1), vm.state.date)
         assertNull(vm.state.receiptUri)
         assertEquals(InputSource.MANUAL, vm.state.inputSource)
