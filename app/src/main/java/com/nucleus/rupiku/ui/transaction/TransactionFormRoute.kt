@@ -23,6 +23,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.KEY_INITIAL_TYPE
+import com.nucleus.rupiku.nav.KEY_NEW_ASSET
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.closeScreen
 import com.nucleus.rupiku.nav.transactionIdArg
@@ -79,6 +80,13 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val today by viewModel.today.collectAsStateWithLifecycle()
         LaunchedEffect(state.isClosed) { if (state.isClosed) navController.closeScreen(entry) }
+        val newAssetId by entry.savedStateHandle.getStateFlow(KEY_NEW_ASSET, Routes.NO_ID).collectAsStateWithLifecycle()
+        LaunchedEffect(newAssetId) {
+            if (newAssetId != Routes.NO_ID) {
+                viewModel.onEvent(TransactionFormEvent.AssetAdded(newAssetId))
+                entry.savedStateHandle[KEY_NEW_ASSET] = Routes.NO_ID
+            }
+        }
         val photoInput = rememberPhotoInput(viewModel)
         val voiceInput = rememberVoiceInput(viewModel, state)
         val photo by produceState<ImageBitmap?>(null, state.receiptUri) {
@@ -99,9 +107,8 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     onEvent = { event ->
                         when (event) {
                             TransactionFormEvent.Back -> navController.closeScreen(entry)
-                            TransactionFormEvent.AddAssetClicked -> navController.navigate(Routes.ADD_ASSET) {
-                                popUpTo(Routes.TRANSACTION_FORM) { inclusive = true }
-                            }
+                            // Form tetap di bawahnya supaya isiannya utuh saat kembali.
+                            TransactionFormEvent.AddAssetClicked -> navController.navigate(Routes.ADD_ASSET)
                             // Lembar suara baru dibuka setelah izin mikrofon diberikan.
                             TransactionFormEvent.VoiceClicked -> voiceInput(event)
                             else -> {

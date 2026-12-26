@@ -94,6 +94,11 @@ fun AddAssetScreen(state: AddAssetUiState, onEvent: (AddAssetEvent) -> Unit, mod
                 Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
                     FieldLabel("Nama aset")
                     RupiKuTextField(state.name, { onEvent(AddAssetEvent.NameChanged(it)) }, trailingIcon = Icons.Rounded.Edit)
+                    Text(
+                        "Boleh Rp0. Saldo awal tidak tercatat sebagai pemasukan.",
+                        style = RupiKuText.Small12,
+                        color = RupiKuColors.Secondary,
+                    )
                 }
             },
         )

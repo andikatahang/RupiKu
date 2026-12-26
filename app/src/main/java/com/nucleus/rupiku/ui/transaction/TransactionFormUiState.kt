@@ -92,7 +92,7 @@ data class TransactionFormUiState(
 ) {
     val isEditing: Boolean get() = editingId != null
 
-    /** Baru benar setelah aset selesai dimuat, supaya pop-up tidak berkedip saat form dibuka. */
+    /** Tanpa aset hanya pemasukan yang bisa dicatat. Baru benar setelah aset selesai dimuat. */
     val needsAsset: Boolean get() = assetsLoaded && assets.isEmpty() && !isEditing
 
     /** Ubah transaksi dan periksa draf memakai halaman yang sama: pop-up selalu kembali ke halaman itu. */
@@ -183,8 +183,9 @@ data class TransactionFormUiState(
 
 sealed interface TransactionFormEvent {
     data object Back : TransactionFormEvent
-    /** Ditangani route: mengganti form dengan halaman tambah aset. */
+    /** Ditangani route: membuka halaman tambah aset di atas form. */
     data object AddAssetClicked : TransactionFormEvent
+    data class AssetAdded(val id: Long) : TransactionFormEvent
     data class TypeSelected(val type: TransactionType) : TransactionFormEvent
     data class CategorySelected(val category: Category) : TransactionFormEvent
     data object NewCategoryClicked : TransactionFormEvent
@@ -365,6 +366,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         drafted = drafted - DraftField.SOURCE,
         sheet = if (type == TransactionType.TRANSFER || isDetailPage) null else sheet,
     )
+    is TransactionFormEvent.AssetAdded -> copy(source = FundSource(event.id, null), isAutoSource = false)
     is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
     TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source, isAutoSource = false, drafted = drafted - DraftField.SOURCE)
     // Mode ubah diabaikan: transaksi lama tidak boleh berubah menjadi pindah dana.

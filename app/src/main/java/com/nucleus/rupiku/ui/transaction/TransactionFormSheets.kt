@@ -100,7 +100,7 @@ internal fun TransactionFormSheets(
                 onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
                 titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
                 // Draf baru saat pengeluaran tertunda akan menghilangkannya.
-                amountLeading = if (state.isDetailPage || state.expenseDraft != null) {
+                amountLeading = if (state.isDetailPage || state.expenseDraft != null || state.needsAsset) {
                     null
                 } else {
                     {
@@ -152,6 +152,20 @@ internal fun TransactionFormSheets(
                     onSelect = { source -> dismissSheet { onEvent(TransactionFormEvent.SourceSelected(source)) } },
                     minAmount = if (state.type == TransactionType.EXPENSE) state.amountValue else 0,
                     extraAvailable = state::debitCredit,
+                )
+            }
+
+            state.needsAsset -> StepBottomSheet(
+                title = "Belum ada aset",
+                onClose = { onEvent(TransactionFormEvent.CloseSheet) },
+                primaryLabel = "Tambah aset",
+                onPrimary = { onEvent(TransactionFormEvent.AddAssetClicked) },
+            ) {
+                Text(
+                    "Pemasukan ${state.amountValue.toRupiah()} butuh tempat simpan. Tambahkan bank, dompet digital, atau uang " +
+                        "tunai, lalu kamu kembali ke sini untuk melanjutkan. Biarkan saldonya Rp0 supaya uang ini tidak terhitung dua kali.",
+                    style = RupiKuText.Body15,
+                    color = RupiKuColors.Secondary,
                 )
             }
 

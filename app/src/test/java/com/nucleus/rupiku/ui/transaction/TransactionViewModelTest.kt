@@ -158,12 +158,29 @@ class TransactionViewModelTest {
     }
 
     @Test
-    fun `tanpa aset form meminta menambah aset`() = runTest {
+    fun `tanpa aset pemasukan dilanjutkan setelah aset ditambahkan`() = runTest {
         assertFalse(TransactionFormUiState(date = today, assets = emptyList()).needsAsset)
         assertFalse(TransactionFormUiState(date = today, assets = emptyList(), assetsLoaded = true, editingId = 1).needsAsset)
         assertFalse(viewModel().state.needsAsset)
         assets.assets.value = emptyList()
-        assertTrue(viewModel().state.needsAsset)
+        val vm = viewModel(initialType = TransactionType.TRANSFER)
+        assertTrue(vm.state.needsAsset)
+        assertEquals(TransactionType.INCOME, vm.state.type)
+
+        vm.onEvent(TransactionFormEvent.CategorySelected(Category.GAJI))
+        vm.type("500000")
+        vm.onEvent(TransactionFormEvent.AmountDone)
+        assertEquals(TxSheet.SOURCE, vm.state.sheet)
+        assertFalse(vm.state.canSave)
+
+        val id = assets.addAsset("Dompet", "", "CASH", 0)
+        vm.onEvent(TransactionFormEvent.AssetAdded(id))
+        assertEquals(TxSheet.SOURCE, vm.state.sheet)
+        assertEquals(500_000L, vm.state.amountValue)
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        vm.onEvent(TransactionFormEvent.SaveClicked)
+        val saved = transactions.added.single()
+        assertEquals(listOf(TransactionType.INCOME, 500_000L, id), listOf(saved.type, saved.amount, saved.assetId))
     }
 
     private fun TransactionViewModel.type(number: String) =

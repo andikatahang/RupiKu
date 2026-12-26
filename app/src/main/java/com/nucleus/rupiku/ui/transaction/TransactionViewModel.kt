@@ -92,7 +92,10 @@ class TransactionViewModel(
 
     init {
         collectInto(assets.observeAssets(), ::loadFailed) { list ->
-            _uiState.update { state -> state.copy(assets = list.map { it.toUi() }, assetsLoaded = true) }
+            _uiState.update { state ->
+                val loaded = state.copy(assets = list.map { it.toUi() }, assetsLoaded = true)
+                if (loaded.needsAsset) loaded.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)) else loaded
+            }
         }
         collectInto(combine(budgets.observeBudgets(), categories.custom, ::Pair), ::loadFailed) { (list, custom) ->
             _uiState.update {

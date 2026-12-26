@@ -226,22 +226,7 @@ fun TransactionFormScreen(
         )
     }
 
-    if (state.needsAsset) {
-        StepBottomSheet(
-            title = "Belum ada aset",
-            onClose = { onEvent(TransactionFormEvent.Back) },
-            primaryLabel = "Tambah aset",
-            onPrimary = { onEvent(TransactionFormEvent.AddAssetClicked) },
-        ) {
-            Text(
-                "Tambahkan dulu bank, dompet digital, atau uang tunai supaya transaksi punya sumber dana.",
-                style = RupiKuText.Body15,
-                color = RupiKuColors.Secondary,
-            )
-        }
-    } else {
-        TransactionFormSheets(state, dateLabel, onEvent)
-    }
+    TransactionFormSheets(state, dateLabel, onEvent)
 
     if (state.datePickerOpen) {
         RupiKuDatePicker(
@@ -272,8 +257,8 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                 color = RupiKuColors.HeaderText,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            // Draf baru saat pengeluaran tertunda akan menghilangkannya.
-            if (state.expenseDraft == null) {
+            // Draf baru saat pengeluaran tertunda akan menghilangkannya; tanpa aset hanya pemasukan manual.
+            if (state.expenseDraft == null && !state.needsAsset) {
                 GlassHeaderActionButton(
                     icon = Icons.Rounded.PhotoCamera,
                     contentDescription = "Foto atau pilih struk",
@@ -285,6 +270,15 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                     onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
                 )
             }
+        }
+        if (state.needsAsset) {
+            Text(
+                "Mulai dari pemasukan pertamamu. Pengeluaran dan pindah dana bisa dicatat setelah ada aset.",
+                style = RupiKuText.Label14,
+                color = RupiKuColors.GlassText,
+                modifier = Modifier.padding(top = RupiKuTokens.Space.Md),
+            )
+            return
         }
         SegmentedControl(
             options = TransactionType.entries.map { it.label },
