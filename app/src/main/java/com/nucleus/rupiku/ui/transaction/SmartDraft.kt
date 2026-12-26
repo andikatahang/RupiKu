@@ -11,11 +11,13 @@ import com.nucleus.rupiku.ui.model.available
 import java.time.LocalDate
 
 /** Membuang isian draf sebelumnya yang tidak diubah pengguna, supaya data yang tidak terbaca tampil kosong. */
-fun TransactionFormUiState.withoutDraft(): TransactionFormUiState = copy(
+fun TransactionFormUiState.withoutDraft(today: LocalDate): TransactionFormUiState = copy(
     amount = if (DraftField.AMOUNT in drafted) KeypadExpression() else amount,
     category = category.takeUnless { DraftField.CATEGORY in drafted },
     note = if (DraftField.NOTE in drafted) "" else note,
     itemName = if (DraftField.ITEM_NAME in drafted) "" else itemName,
+    source = source.takeUnless { DraftField.SOURCE in drafted },
+    date = if (DraftField.DATE in drafted) today else date,
     receiptItems = emptyList(),
     drafted = emptySet(),
 )
@@ -25,9 +27,9 @@ fun TransactionFormUiState.withDraft(
     draft: TransactionDraft,
     today: LocalDate,
     spoken: String = "",
-): TransactionFormUiState = withoutDraft().fill(draft, today, spoken)
+): TransactionFormUiState = withoutDraft(today).fill(draft, spoken)
 
-private fun TransactionFormUiState.fill(draft: TransactionDraft, today: LocalDate, spoken: String): TransactionFormUiState {
+private fun TransactionFormUiState.fill(draft: TransactionDraft, spoken: String): TransactionFormUiState {
     val words = (listOf(spoken, draft.itemName, draft.note) + draft.items.map { it.name }).joinToString(" ")
     // Kategori tidak bergantung pada bajet: nama kustom yang disebut, lalu hasil parser, lalu kata kunci.
     val detected = CategoryKeywords.findCustom(words, draft.type, customCategories)
@@ -47,8 +49,9 @@ private fun TransactionFormUiState.fill(draft: TransactionDraft, today: LocalDat
             if (detected != null) add(DraftField.CATEGORY)
             if (!keepNote && draft.note.isNotBlank()) add(DraftField.NOTE)
             if (!keepNote && draft.itemName.isNotBlank()) add(DraftField.ITEM_NAME)
+            if (draft.date != null) add(DraftField.DATE)
         },
-        date = draft.date ?: today,
+        date = draft.date ?: date,
         source = null,
         target = target.takeIf { draft.type == type },
         receiptUri = draft.receiptUri ?: receiptUri,
@@ -60,7 +63,8 @@ private fun TransactionFormUiState.fill(draft: TransactionDraft, today: LocalDat
     }
     val source = draft.sourceHint?.let { SourceMatcher.find(it, named)?.source }
         ?: filled.category?.takeIf { filled.type == TransactionType.EXPENSE }?.let { budgetSources[it] }
-    return filled.copy(source = source?.let(filled::orFundedPocket) ?: this.source.takeIf { draft.type == type })
+    if (source == null) return filled.copy(source = this.source.takeIf { draft.type == type })
+    return filled.copy(source = filled.orFundedPocket(source), drafted = filled.drafted + DraftField.SOURCE)
 }
 
 /** Tak dialokasikan yang tidak cukup diganti kantong pertama di aset itu yang cukup. */

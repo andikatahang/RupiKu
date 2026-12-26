@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.transaction
 
+import com.nucleus.rupiku.ai.ReceiptItem
 import com.nucleus.rupiku.ai.TransactionDraft
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
@@ -48,9 +49,9 @@ class SmartDraftTest {
     }
 
     @Test
-    fun `tanggal kosong memakai hari ini dan nominal tidak positif dianggap tidak ada`() {
+    fun `tanggal kosong mempertahankan tanggal form dan nominal tidak positif dianggap tidak ada`() {
         val filled = form.withDraft(draft(amount = -5, date = null), today)
-        assertEquals(today, filled.date)
+        assertEquals(form.date, filled.date)
         assertEquals(0L, filled.amountValue)
     }
 
@@ -135,5 +136,28 @@ class SmartDraftTest {
         assertEquals(dana, filled.source)
         assertEquals(bcaUtama, filled.target)
         assertNull(chosen.copy(target = bcaUtama).withDraft(draft(type = TransactionType.TRANSFER, category = null), today).target)
+    }
+
+    @Test
+    fun `sumber dan tanggal dari draf dibuang saat diulang, pilihan pengguna bertahan`() {
+        val filled = form.withDraft(draft(hint = "DANA"), today)
+        val cleared = filled.withoutDraft(today)
+        assertNull(cleared.source)
+        assertEquals(today, cleared.date)
+
+        val picked = filled
+            .reduce(TransactionFormEvent.SourceSelected(bcaUtama))
+            .reduce(TransactionFormEvent.DatePicked(today.minusDays(3)))
+            .withoutDraft(today)
+        assertEquals(bcaUtama, picked.source)
+        assertEquals(today.minusDays(3), picked.date)
+    }
+
+    @Test
+    fun `menukar kantong menjadikannya pilihan pengguna`() {
+        val transfer = form.withDraft(draft(type = TransactionType.TRANSFER, category = null, hint = "DANA"), today)
+            .reduce(TransactionFormEvent.TargetSelected(bcaUtama))
+            .reduce(TransactionFormEvent.SwapTransferSources)
+        assertEquals(bcaUtama, transfer.withoutDraft(today).source)
     }
 }

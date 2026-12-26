@@ -22,7 +22,7 @@ class OfflineTransactionParserTest {
 
         assertEquals(
             TransactionDraft(
-                EXPENSE, Category.MINUMAN, 28_000, "", today, "GoPay", null, InputSource.VOICE,
+                EXPENSE, Category.MINUMAN, 28_000, "", null, "GoPay", null, InputSource.VOICE,
                 itemName = "Kopi susu",
             ),
             voice(text),
@@ -76,6 +76,12 @@ class OfflineTransactionParserTest {
     @Test
     fun `kemarin means yesterday`() {
         assertEquals(today.minusDays(1), voice("makan 15rb kemarin").date)
+    }
+
+    @Test
+    fun `date stays empty unless a day word is said`() {
+        assertNull(voice("makan 15rb").date)
+        listOf("hari ini", "tadi", "barusan").forEach { assertEquals(it, today, voice("makan 15rb $it").date) }
     }
 
     @Test

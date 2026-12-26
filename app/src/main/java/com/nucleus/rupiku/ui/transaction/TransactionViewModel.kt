@@ -203,7 +203,7 @@ class TransactionViewModel(
             ensureActive()
             _uiState.update { state ->
                 val filled = if (draft == null || draft.isEmpty) {
-                    state.withoutDraft().copy(message = SCAN_FAILED)
+                    state.withoutDraft(today.value).copy(message = SCAN_FAILED)
                 } else {
                     state.withDraft(draft, today.value)
                 }

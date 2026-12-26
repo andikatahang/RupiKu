@@ -538,7 +538,7 @@ class TransactionViewModelTest {
             draft = result
             vm.capture(second)
             vm.assertDraftCleared()
-            assertEquals(gopay, vm.state.source)
+            assertNull(vm.state.source)
         }
     }
 
@@ -993,5 +993,32 @@ class TransactionViewModelTest {
         vm.onEvent(TransactionFormEvent.TransferFirstClicked)
         assertEquals(TransactionType.EXPENSE, vm.state.type)
         assertEquals(40_000L, vm.state.amountValue)
+    }
+
+    @Test
+    fun `ulangi suara tidak membawa sumber dan tanggal ucapan sebelumnya`() = runTest {
+        spoken = { voiceDraft.copy(date = today.minusDays(1)) }
+        val vm = viewModel()
+        vm.speak()
+        assertEquals(gopay, vm.state.source)
+        spoken = { voiceDraft.copy(category = Category.HIBURAN, sourceHint = null) }
+        vm.speak("tiket bioskop")
+
+        assertNull(vm.state.source)
+        assertEquals(today, vm.state.date)
+    }
+
+    @Test
+    fun `ulangi suara mempertahankan sumber dan tanggal pilihan pengguna`() = runTest {
+        val vm = viewModel()
+        vm.speak()
+        vm.onEvent(TransactionFormEvent.SourceClicked)
+        vm.onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
+        vm.onEvent(TransactionFormEvent.DatePicked(today.minusDays(3)))
+        spoken = { voiceDraft.copy(category = Category.HIBURAN, sourceHint = null) }
+        vm.speak("tiket bioskop")
+
+        assertEquals(bcaUtama, vm.state.source)
+        assertEquals(today.minusDays(3), vm.state.date)
     }
 }

@@ -14,7 +14,7 @@ class OfflineTransactionParser : TransactionDraftParser {
             category = CategoryKeywords.find(transcript, type),
             amount = AmountText.parse(transcript),
             note = "",
-            date = if (YESTERDAY.containsMatchIn(transcript)) today.minusDays(1) else today,
+            date = dateOf(transcript, today),
             sourceHint = sourceHint(transcript),
             receiptUri = null,
             inputSource = InputSource.VOICE,
@@ -39,6 +39,13 @@ class OfflineTransactionParser : TransactionDraftParser {
         TRANSFER.containsMatchIn(text) -> TransactionType.TRANSFER
         INCOME.containsMatchIn(text.replace(ENTRANCE_FEE, "")) -> TransactionType.INCOME
         else -> TransactionType.EXPENSE
+    }
+
+    /** Null jika tidak ada kata hari, supaya tanggal yang sudah dipilih pengguna tidak tertimpa. */
+    private fun dateOf(text: String, today: LocalDate): LocalDate? = when {
+        YESTERDAY.containsMatchIn(text) -> today.minusDays(1)
+        TODAY.containsMatchIn(text) -> today
+        else -> null
     }
 
     private fun sourceHint(text: String): String? {
@@ -74,6 +81,7 @@ class OfflineTransactionParser : TransactionDraftParser {
         val INCOME = wordRegex("gaji|terima|dapat|masuk|cashback|dividen")
         val ENTRANCE_FEE = wordRegex("(?:tiket|biaya) masuk")
         val YESTERDAY = wordRegex("kemarin")
+        val TODAY = wordRegex("hari ini|tadi|barusan")
         val PAID_WITH = wordRegex("pakai|lewat|via")
         val FROM = wordRegex("dari")
         val FILLER = wordRegex(

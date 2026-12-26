@@ -15,7 +15,7 @@ import com.nucleus.rupiku.ui.model.fundSourceOptions
 import java.time.LocalDate
 
 /** Isian yang bisa diisi draf suara atau struk. */
-enum class DraftField { AMOUNT, CATEGORY, NOTE, ITEM_NAME }
+enum class DraftField { AMOUNT, CATEGORY, NOTE, ITEM_NAME, SOURCE, DATE }
 
 /** Lembar bawah yang sedang terbuka. CATEGORY dipakai halaman rincian (ubah dan konfirmasi); NEW_CATEGORY dari kartu "+ Baru". */
 enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, NEW_CATEGORY, VOICE, CAMERA }
@@ -218,17 +218,21 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
             source = if (dropAutoSource) null else source,
         )
     }
-    is TransactionFormEvent.CategorySelected -> copy(
-        category = event.category,
-        drafted = drafted - DraftField.CATEGORY,
+    is TransactionFormEvent.CategorySelected -> {
         // Halaman rincian tidak mengganti kantong pilihan pengguna; auto-fill bajet hanya untuk pengeluaran.
-        source = when {
+        val picked = when {
             isEditing -> source
             type == TransactionType.EXPENSE -> source.takeIf { isReviewing } ?: budgetSources[event.category]
             else -> source.takeIf { isReviewing }
-        },
-        sheet = if (isDetailPage) null else TxSheet.AMOUNT,
-    )
+        }
+        copy(
+            category = event.category,
+            drafted = drafted - DraftField.CATEGORY -
+                listOfNotNull(DraftField.SOURCE.takeIf { picked != source }).toSet(),
+            source = picked,
+            sheet = if (isDetailPage) null else TxSheet.AMOUNT,
+        )
+    }
     TransactionFormEvent.NewCategoryClicked -> copy(sheet = TxSheet.NEW_CATEGORY, newCategoryName = "", newCategoryIcon = null)
     is TransactionFormEvent.NewCategoryNameChanged -> copy(newCategoryName = event.name.take(Category.MAX_CUSTOM_NAME))
     is TransactionFormEvent.NewCategoryIconPicked -> copy(newCategoryIcon = event.icon)
@@ -245,7 +249,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         sheet = TxSheet.SOURCE.takeIf { type != TransactionType.TRANSFER && category != null && amountValue > 0 },
     )
     TransactionFormEvent.DateClicked -> copy(datePickerOpen = true)
-    is TransactionFormEvent.DatePicked -> copy(date = event.date, datePickerOpen = false)
+    is TransactionFormEvent.DatePicked -> copy(date = event.date, datePickerOpen = false, drafted = drafted - DraftField.DATE)
     TransactionFormEvent.DateDismissed -> copy(datePickerOpen = false)
     TransactionFormEvent.VoiceClicked ->
         copy(sheet = TxSheet.VOICE, voiceStage = VoiceCaptureStage.LISTENING, voiceTranscript = "", voiceError = null)
@@ -278,10 +282,11 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.CategoryFieldClicked -> copy(sheet = TxSheet.CATEGORY)
     is TransactionFormEvent.SourceSelected -> copy(
         source = event.source,
+        drafted = drafted - DraftField.SOURCE,
         sheet = if (type == TransactionType.TRANSFER || isDetailPage) null else sheet,
     )
     is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
-    TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source)
+    TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source, drafted = drafted - DraftField.SOURCE)
     // Mode ubah diabaikan: transaksi lama tidak boleh berubah menjadi pindah dana.
     TransactionFormEvent.TransferFirstClicked -> if (isEditing) this else copy(
         expenseDraft = copy(expenseDraft = null),
