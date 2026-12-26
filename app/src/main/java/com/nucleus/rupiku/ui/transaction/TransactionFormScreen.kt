@@ -48,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -125,94 +124,92 @@ fun TransactionFormScreen(
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
     val slideOffsetPx = with(LocalDensity.current) { 18.dp.roundToPx() }
 
-    Box(modifier) {
-        // Tinggi header berubah antar halaman; tanpa komposisi ulang, lembar tetap tergambar di posisi lamanya.
-        key(state.isDetailPage) {
-            HeaderSheetLayout(
-                headerModifier = Modifier.graphicsLayer {
-                    alpha = morphMotion.headerAlpha
-                    translationY = morphMotion.headerTranslationY
-                },
-                sheetModifier = Modifier.graphicsLayer {
-                    translationY = morphMotion.sheetTranslationY
-                },
-                sharedSheetKey = null,
-                header = { TransactionFormHeader(state, onEvent) },
-            ) {
-                if (state.isDetailPage) {
-                    EditTransactionPageBody(
-                        state = state,
-                        photo = photo,
-                        slideOffsetPx = slideOffsetPx,
-                        onEvent = onEvent,
-                    )
-                } else {
-                    AnimatedContent(
-                        targetState = state.type,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                alpha = morphMotion.contentAlpha
-                                scaleX = morphMotion.contentScale
-                                scaleY = morphMotion.contentScale
-                                translationY = morphMotion.contentTranslationY
-                            },
-                        transitionSpec = {
-                            val forward = targetState.ordinal > initialState.ordinal
-                            val enter = fadeIn(tween(durationMillis = 190, delayMillis = 55, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(tween(durationMillis = 220, delayMillis = 55, easing = FastOutSlowInEasing)) {
-                                    if (forward) slideOffsetPx else -slideOffsetPx
-                                }
-                            val exit = fadeOut(tween(durationMillis = 110))
-                            (enter togetherWith exit).using(SizeTransform(clip = false))
+    // Lapisan sendiri: lapisan clip di FabRadialBloomContainer tidak digambar ulang saat form berganti ke halaman konfirmasi.
+    Box(modifier.graphicsLayer {}) {
+        HeaderSheetLayout(
+            headerModifier = Modifier.graphicsLayer {
+                alpha = morphMotion.headerAlpha
+                translationY = morphMotion.headerTranslationY
+            },
+            sheetModifier = Modifier.graphicsLayer {
+                translationY = morphMotion.sheetTranslationY
+            },
+            sharedSheetKey = null,
+            header = { TransactionFormHeader(state, onEvent) },
+        ) {
+            if (state.isDetailPage) {
+                EditTransactionPageBody(
+                    state = state,
+                    photo = photo,
+                    slideOffsetPx = slideOffsetPx,
+                    onEvent = onEvent,
+                )
+            } else {
+                AnimatedContent(
+                    targetState = state.type,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = morphMotion.contentAlpha
+                            scaleX = morphMotion.contentScale
+                            scaleY = morphMotion.contentScale
+                            translationY = morphMotion.contentTranslationY
                         },
-                        label = "transaction_type_body",
-                    ) { type ->
-                        val tabPrimaryLabel = when (type) {
-                            TransactionType.TRANSFER -> "Lanjut"
-                            TransactionType.EXPENSE, TransactionType.INCOME -> null
-                        }
+                    transitionSpec = {
+                        val forward = targetState.ordinal > initialState.ordinal
+                        val enter = fadeIn(tween(durationMillis = 190, delayMillis = 55, easing = FastOutSlowInEasing)) +
+                            slideInHorizontally(tween(durationMillis = 220, delayMillis = 55, easing = FastOutSlowInEasing)) {
+                                if (forward) slideOffsetPx else -slideOffsetPx
+                            }
+                        val exit = fadeOut(tween(durationMillis = 110))
+                        (enter togetherWith exit).using(SizeTransform(clip = false))
+                    },
+                    label = "transaction_type_body",
+                ) { type ->
+                    val tabPrimaryLabel = when (type) {
+                        TransactionType.TRANSFER -> "Lanjut"
+                        TransactionType.EXPENSE, TransactionType.INCOME -> null
+                    }
 
-                        Column(Modifier.fillMaxSize()) {
-                            Column(
+                    Column(Modifier.fillMaxSize()) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    start = RupiKuTokens.Space.Screen,
+                                    end = RupiKuTokens.Space.Screen,
+                                    top = RupiKuTokens.Space.Xxl,
+                                    bottom = RupiKuTokens.Space.Md,
+                                )
+                                .then(if (tabPrimaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
+                            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                        ) {
+                            when (type) {
+                                TransactionType.TRANSFER -> TransferKeypadBody(state, dateLabel, onEvent)
+                                TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
+                                TransactionType.INCOME -> IncomeCategoryBody(state, onEvent)
+                            }
+                            if (tabPrimaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
+                        }
+                        if (tabPrimaryLabel != null) {
+                            Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .weight(1f)
-                                    .verticalScroll(rememberScrollState())
+                                    .navigationBarsPadding()
                                     .padding(
                                         start = RupiKuTokens.Space.Screen,
                                         end = RupiKuTokens.Space.Screen,
-                                        top = RupiKuTokens.Space.Xxl,
+                                        top = RupiKuTokens.Space.Sm,
                                         bottom = RupiKuTokens.Space.Md,
-                                    )
-                                    .then(if (tabPrimaryLabel == null) Modifier.navigationBarsPadding() else Modifier),
-                                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+                                    ),
                             ) {
-                                when (type) {
-                                    TransactionType.TRANSFER -> TransferKeypadBody(state, dateLabel, onEvent)
-                                    TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
-                                    TransactionType.INCOME -> IncomeCategoryBody(state, onEvent)
-                                }
-                                if (tabPrimaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
-                            }
-                            if (tabPrimaryLabel != null) {
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .navigationBarsPadding()
-                                        .padding(
-                                            start = RupiKuTokens.Space.Screen,
-                                            end = RupiKuTokens.Space.Screen,
-                                            top = RupiKuTokens.Space.Sm,
-                                            bottom = RupiKuTokens.Space.Md,
-                                        ),
-                                ) {
-                                    PrimaryButton(
-                                        text = tabPrimaryLabel,
-                                        onClick = { onEvent(TransactionFormEvent.ReviewClicked) },
-                                        enabled = state.canSave,
-                                    )
-                                }
+                                PrimaryButton(
+                                    text = tabPrimaryLabel,
+                                    onClick = { onEvent(TransactionFormEvent.ReviewClicked) },
+                                    enabled = state.canSave,
+                                )
                             }
                         }
                     }
