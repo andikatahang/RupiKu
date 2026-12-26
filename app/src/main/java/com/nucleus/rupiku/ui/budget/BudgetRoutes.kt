@@ -50,12 +50,6 @@ fun NavGraphBuilder.budgetDestination(navController: NavController) {
             navController.navigate(Routes.budgetForm())
             navController.currentBackStackEntry?.savedStateHandle?.set(KEY_INITIAL_CATEGORY, category.key)
         }
-        LaunchedEffect(state.createdCategory) {
-            state.createdCategory?.let {
-                viewModel.onEvent(BudgetEvent.CreatedCategoryOpened)
-                openForm(it)
-            }
-        }
         ProvideAnimatedVisibilityScope(this) {
             BudgetScreen(state, onEvent = { event ->
                 when (event) {

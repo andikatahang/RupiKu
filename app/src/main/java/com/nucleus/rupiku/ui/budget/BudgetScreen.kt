@@ -1,7 +1,6 @@
 package com.nucleus.rupiku.ui.budget
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,7 +25,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
@@ -36,8 +34,6 @@ import com.nucleus.rupiku.ui.components.HeaderIconButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.ListRow
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
-import com.nucleus.rupiku.ui.components.MessageSnackbar
-import com.nucleus.rupiku.ui.components.NewCategorySheet
 import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
@@ -122,29 +118,8 @@ fun BudgetScreen(state: BudgetUiState, onEvent: (BudgetEvent) -> Unit, modifier:
             CategoryTileGrid(
                 onSelect = { category -> dismissSheet { onEvent(BudgetEvent.CategoryPicked(category)) } },
                 categories = state.categoryChoices,
-                onAddNew = { dismissSheet { onEvent(BudgetEvent.NewCategoryClicked) } },
             )
         }
-    }
-
-    if (state.newCategoryOpen) {
-        NewCategorySheet(
-            name = state.newCategoryName,
-            icon = state.newCategoryIcon,
-            existing = Category.all(state.customCategories),
-            onNameChange = { onEvent(BudgetEvent.NewCategoryNameChanged(it)) },
-            onIconPick = { onEvent(BudgetEvent.NewCategoryIconPicked(it)) },
-            onConfirm = { onEvent(BudgetEvent.NewCategoryConfirmed) },
-            onClose = { onEvent(BudgetEvent.NewCategoryClosed) },
-        )
-    }
-
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        MessageSnackbar(
-            state.message,
-            { onEvent(BudgetEvent.MessageShown) },
-            Modifier.padding(bottom = RupiKuTokens.Size.BottomBarClearance),
-        )
     }
 
     if (state.finishedOpen) {
