@@ -16,7 +16,7 @@ interface BudgetDao {
 
     @Query(
         "SELECT b.*, COALESCE(SUM(t.amount), 0) AS used FROM budgets b " +
-            "LEFT JOIN transactions t ON t.type = 'EXPENSE' AND t.category = b.category " +
+            "LEFT JOIN transactions t ON t.type = 'EXPENSE' AND t.budget_id = b.id " +
             "AND t.date BETWEEN b.start_date AND b.end_date " +
             "GROUP BY b.id ORDER BY b.finished ASC, b.id ASC",
     )
@@ -39,7 +39,7 @@ interface BudgetDao {
 
     @Query(
         "SELECT b.*, COALESCE(SUM(t.amount), 0) AS used FROM budgets b " +
-            "LEFT JOIN transactions t ON t.type = 'EXPENSE' AND t.category = b.category " +
+            "LEFT JOIN transactions t ON t.type = 'EXPENSE' AND t.budget_id = b.id " +
             "AND t.date BETWEEN b.start_date AND b.end_date " +
             "WHERE b.finished = 0 AND b.category = :category GROUP BY b.id ORDER BY b.id ASC",
     )

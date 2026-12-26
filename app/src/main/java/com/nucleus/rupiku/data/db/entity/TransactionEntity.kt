@@ -2,6 +2,7 @@ package com.nucleus.rupiku.data.db.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.nucleus.rupiku.domain.InputSource
@@ -10,11 +11,20 @@ import java.time.LocalDate
 
 @Entity(
     tableName = "transactions",
+    foreignKeys = [
+        ForeignKey(
+            entity = BudgetEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["budget_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
     indices = [
         Index(value = ["date"]),
         Index(value = ["category"]),
         Index(value = ["asset_id"]),
         Index(value = ["pocket_id"]),
+        Index(value = ["budget_id"]),
     ],
 )
 data class TransactionEntity(
@@ -41,4 +51,7 @@ data class TransactionEntity(
     val receiptUri: String? = null,
     @ColumnInfo(name = "input_source")
     val inputSource: InputSource = InputSource.MANUAL,
+    /** Satu-satunya bajet yang terpotong transaksi ini; null = tanpa bajet. */
+    @ColumnInfo(name = "budget_id")
+    val budgetId: Long? = null,
 )

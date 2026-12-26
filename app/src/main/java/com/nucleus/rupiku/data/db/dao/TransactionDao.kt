@@ -70,6 +70,16 @@ interface TransactionDao {
     )
     suspend fun clearPocketReferences(pocketId: Long)
 
+    /** Bajet yang menjadi satu-satunya di kategorinya mengambil pengeluaran periodenya yang belum punya bajet. */
+    @Query(
+        "UPDATE transactions SET budget_id = :budgetId WHERE type = 'EXPENSE' AND budget_id IS NULL " +
+            "AND category = :category AND date BETWEEN :startDate AND :endDate",
+    )
+    suspend fun assignBudget(budgetId: Long, category: String, startDate: LocalDate, endDate: LocalDate)
+
+    @Query("UPDATE transactions SET budget_id = NULL WHERE budget_id = :budgetId")
+    suspend fun clearBudget(budgetId: Long)
+
     @Insert
     suspend fun insert(entity: TransactionEntity): Long
 

@@ -37,7 +37,7 @@ class RoomBudgetRepository(
                 startDate = period.start(today),
                 endDate = period.end(today),
             )
-            dao.insert(budget.copy(limitAmount = positiveLimitOf(budget)))
+            dao.insert(budget.copy(limitAmount = positiveLimitOf(budget))).also { adoptExpenses(it) }
         }
     }
 
@@ -67,6 +67,9 @@ class RoomBudgetRepository(
                 endDate = if (newDates) period.end(today) else old.endDate,
             )
             dao.update(if (newLimit) edited.copy(limitAmount = positiveLimitOf(edited)) else edited)
+            val newCategory = input.category != old.category
+            if (newCategory) db.transactionDao().clearBudget(id)
+            if (newCategory || newDates) adoptExpenses(id)
         }
     }
 
@@ -83,7 +86,15 @@ class RoomBudgetRepository(
                 budget.copy(finished = true)
             }
             dao.update(renewed)
+            if (!renewed.finished) adoptExpenses(budget.id)
         }
+    }
+
+    /** Dua bajet aktif di kategori yang sama tidak bisa ditebak, jadi pengeluarannya dibiarkan tanpa bajet. */
+    private suspend fun adoptExpenses(id: Long) {
+        val budget = checkNotNull(dao.getById(id))
+        if (dao.getActiveByCategory(budget.category).singleOrNull()?.id != id) return
+        db.transactionDao().assignBudget(id, budget.category, budget.startDate, budget.endDate)
     }
 
     override suspend fun sourceForCategory(category: String): FundSource? =

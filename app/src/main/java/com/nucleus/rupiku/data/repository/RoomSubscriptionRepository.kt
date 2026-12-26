@@ -47,6 +47,8 @@ class RoomSubscriptionRepository(
 
     override suspend fun pay(id: Long, source: FundSource, today: LocalDate): Long = db.withTransaction {
         val bill = checkNotNull(dao.getById(id)) { "Langganan $id tidak ada" }
+        val budgets = db.budgetDao().getActiveByCategory(bill.category).filter { today in it.startDate..it.endDate }
+        val budget = budgets.singleOrNull() ?: budgets.singleOrNull { it.name.equals(bill.name, ignoreCase = true) }
         val transactionId = transactions.add(
             TransactionEntity(
                 type = TransactionType.EXPENSE,
@@ -57,6 +59,7 @@ class RoomSubscriptionRepository(
                 category = bill.category,
                 assetId = source.assetId,
                 pocketId = source.pocketId,
+                budgetId = budget?.id,
             ),
         )
         dao.update(bill.copy(nextDueDate = DueDate.advance(bill.nextDueDate, bill.period, bill.dueDay)))

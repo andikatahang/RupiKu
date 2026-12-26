@@ -70,6 +70,7 @@ class UserDataRepositoryTest {
             "INSERT INTO pockets (id, asset_id, name, balance) VALUES (1, 1, 'Utama', 1000000)",
             "INSERT INTO transactions (id, type, amount, date, recorded_at, note, category, asset_id, input_source) " +
                 "VALUES (1, 'EXPENSE', 15000, '2026-12-22', 1797900000000, 'Makan \"siang\"', 'makanan', 1, 'MANUAL')",
+            "INSERT INTO transaction_items VALUES (1, 1, 'Nasi', 1, 15000)",
             "INSERT INTO budgets (id, name, category, limit_type, limit_value, limit_amount, period, repeat, " +
                 "daily_mode, finished, start_date, end_date) VALUES (1, 'Makan', 'makanan', 'VALUE', '0.25', " +
                 "500000, 'MONTHLY', 1, 0, 0, '2026-12-01', '2026-12-31')",
@@ -111,7 +112,7 @@ class UserDataRepositoryTest {
         assertEquals("RupiKu", json.getString("app"))
         assertTrue(json.getString("exportedAt").isNotBlank())
         val exported = json.getJSONObject("tables")
-        assertEquals(7, tables().size)
+        assertEquals(8, tables().size)
         assertEquals(tables().toSet(), exported.keys().asSequence().toSet())
         tables().forEach { assertEquals(it, 1, exported.getJSONArray(it).length()) }
         val transaction = exported.getJSONArray("transactions").getJSONObject(0)

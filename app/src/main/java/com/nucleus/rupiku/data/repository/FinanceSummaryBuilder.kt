@@ -27,7 +27,7 @@ internal fun List<BudgetWithUsage>.readable(
     transactions: List<TransactionEntity>,
 ): List<BudgetWithUsage> = filter { (budget, _) ->
     (budget.sourceAssetId == null || budget.sourceAssetId in allowed) && transactions.none {
-        it.type == TransactionType.EXPENSE && it.category == budget.category && it.assetId !in allowed &&
+        it.type == TransactionType.EXPENSE && it.budgetId == budget.id && it.assetId !in allowed &&
             it.date in budget.startDate..budget.endDate
     }
 }

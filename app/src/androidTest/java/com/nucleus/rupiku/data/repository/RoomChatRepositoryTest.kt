@@ -387,7 +387,7 @@ class RoomChatRepositoryTest {
         source: FundSource? = null,
         finished: Boolean = false,
     ) {
-        db.budgetDao().insert(
+        val id = db.budgetDao().insert(
             BudgetEntity(
                 name = name,
                 category = "belanja",
@@ -415,6 +415,7 @@ class RoomChatRepositoryTest {
                     category = "belanja",
                     assetId = gopay,
                     pocketId = null,
+                    budgetId = id,
                 ),
             )
         }
