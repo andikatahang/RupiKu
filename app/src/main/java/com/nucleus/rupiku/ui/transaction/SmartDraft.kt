@@ -31,7 +31,7 @@ fun TransactionFormUiState.withDraft(
         itemName = if (keepNote) "" else draft.itemName.ifBlank { itemName },
         date = draft.date ?: today,
         source = null,
-        target = null,
+        target = target.takeIf { draft.type == type },
         receiptUri = draft.receiptUri ?: receiptUri,
         inputSource = draft.inputSource,
     )
@@ -41,7 +41,7 @@ fun TransactionFormUiState.withDraft(
     }
     val source = draft.sourceHint?.let { SourceMatcher.find(it, named)?.source }
         ?: filled.category?.takeIf { filled.type == TransactionType.EXPENSE }?.let { budgetSources[it] }
-    return filled.copy(source = source?.let(filled::orFundedPocket))
+    return filled.copy(source = source?.let(filled::orFundedPocket) ?: this.source.takeIf { draft.type == type })
 }
 
 /** Tak dialokasikan yang tidak cukup diganti kantong pertama di aset itu yang cukup. */

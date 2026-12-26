@@ -120,4 +120,20 @@ class SmartDraftTest {
         assertNull(custom.budgetNames[nongkrong])
         assertTrue(custom.canSave)
     }
+
+    @Test
+    fun `draf tanpa sumber mempertahankan kantong yang sudah dipilih untuk jenis yang sama`() {
+        val dana = FundSource(3, null)
+        val chosen = form.copy(source = dana)
+        assertEquals(dana, chosen.withDraft(draft(category = Category.HIBURAN), today).source)
+        // Sumber bajet kategori tetap didahulukan.
+        assertEquals(bcaUtama, chosen.withDraft(draft(), today).source)
+        assertNull(chosen.withDraft(draft(type = TransactionType.INCOME, category = Category.GAJI), today).source)
+
+        val transfer = chosen.copy(type = TransactionType.TRANSFER, target = bcaUtama)
+        val filled = transfer.withDraft(draft(type = TransactionType.TRANSFER, category = null), today)
+        assertEquals(dana, filled.source)
+        assertEquals(bcaUtama, filled.target)
+        assertNull(chosen.copy(target = bcaUtama).withDraft(draft(type = TransactionType.TRANSFER, category = null), today).target)
+    }
 }

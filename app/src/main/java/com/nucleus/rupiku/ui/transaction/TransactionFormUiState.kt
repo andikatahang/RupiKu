@@ -227,8 +227,11 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     is TransactionFormEvent.NoteChanged -> copy(note = event.note)
     is TransactionFormEvent.ItemNameChanged -> copy(itemName = event.name)
     TransactionFormEvent.ReviewClicked -> if (canSave) copy(isReviewing = true, sheet = null) else this
-    // Kembali ke form dengan isian yang sama.
-    TransactionFormEvent.ReviewClosed -> copy(isReviewing = false, sheet = null)
+    // Kembali ke langkah sebelumnya: lembar sumber dana untuk pengeluaran/pemasukan, selain itu form.
+    TransactionFormEvent.ReviewClosed -> copy(
+        isReviewing = false,
+        sheet = TxSheet.SOURCE.takeIf { type != TransactionType.TRANSFER && category != null && amountValue > 0 },
+    )
     TransactionFormEvent.DateClicked -> copy(datePickerOpen = true)
     is TransactionFormEvent.DatePicked -> copy(date = event.date, datePickerOpen = false)
     TransactionFormEvent.DateDismissed -> copy(datePickerOpen = false)

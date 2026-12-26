@@ -433,7 +433,17 @@ class TransactionViewModelTest {
         vm.onEvent(TransactionFormEvent.ReviewClosed)
         assertFalse(vm.state.isReviewing)
         assertEquals(25_000L, vm.state.amountValue)
+        assertEquals(TxSheet.SOURCE, vm.state.sheet)
+        assertEquals(bcaUtama, vm.state.source)
 
+        // Pilihan selain sumber bajet juga bertahan.
+        vm.onEvent(TransactionFormEvent.SourceSelected(gopay))
+        vm.onEvent(TransactionFormEvent.ReviewClicked)
+        vm.onEvent(TransactionFormEvent.ReviewClosed)
+        assertEquals(TxSheet.SOURCE, vm.state.sheet)
+        assertEquals(gopay, vm.state.source)
+
+        vm.onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
         vm.onEvent(TransactionFormEvent.ReviewClicked)
         vm.onEvent(TransactionFormEvent.SaveClicked)
         assertEquals(25_000L, transactions.added.single().amount)
