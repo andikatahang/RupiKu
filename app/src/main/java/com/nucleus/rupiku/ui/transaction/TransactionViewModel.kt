@@ -1,9 +1,13 @@
 package com.nucleus.rupiku.ui.transaction
 
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nucleus.rupiku.ai.TransactionDraftParser
+import com.nucleus.rupiku.ai.shrinkReceipt
 import com.nucleus.rupiku.data.db.entity.BudgetWithUsage
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
 import com.nucleus.rupiku.data.receipt.ReceiptStore
@@ -23,6 +27,7 @@ import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.toUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 private const val SCAN_FAILED =
@@ -149,6 +155,21 @@ class TransactionViewModel(
     fun discardPhoto(path: String) {
         pendingPhotos -= path
         deletePhotos(listOf(path))
+    }
+
+    /** Null jika fotonya tidak bisa dibuka; halaman konfirmasi tetap bisa dipakai. */
+    suspend fun loadPhoto(path: String): ImageBitmap? = try {
+        val bytes = receipts.read(path)
+        withContext(Dispatchers.Default) {
+            // shrinkReceipt juga menerapkan rotasi EXIF.
+            val small = shrinkReceipt(bytes)
+            BitmapFactory.decodeByteArray(small, 0, small.size)?.asImageBitmap()
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFailure(e)
+        null
     }
 
     private fun scan(event: TransactionFormEvent, photo: suspend () -> String) {

@@ -10,9 +10,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,6 +81,9 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         LaunchedEffect(state.isClosed) { if (state.isClosed) navController.closeScreen(entry) }
         val photoInput = rememberPhotoInput(viewModel)
         val voiceInput = rememberVoiceInput(viewModel, state)
+        val photo by produceState<ImageBitmap?>(null, state.receiptUri) {
+            value = state.receiptUri?.let { viewModel.loadPhoto(it) }
+        }
         ProvideAnimatedVisibilityScope(this) {
             FabRadialBloomContainer(
                 animatedVisibilityScope = this,
@@ -87,6 +92,7 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                 TransactionFormScreen(
                     state = state,
                     today = today,
+                    photo = photo,
                     morphMotion = morphMotion,
                     onEvent = { event ->
                         when (event) {
