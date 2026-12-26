@@ -39,6 +39,7 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 - Sebelum memulai fase yang belum punya rencana di `docs/superpowers/plans/`, tulis rencananya dulu di folder itu (format sama dengan rencana Fase 1) dan minta persetujuan.
 - Logika domain ditulis dengan TDD (JUnit). Target cakupan 80% untuk paket `domain`, `ai` (selain Gemini), dan `data`.
 - **Firebase** (`google-services.json`, login Google, AI Logic) disiapkan pemilik proyek sendiri sebelum Fase 3 (spec bagian 7.1). Jangan membuat project Firebase atau memasukkan kunci apa pun. `google-services.json` tidak boleh di-commit.
+- **Token App Check bersama:** build debug membaca `appCheckDebugToken=<token>` dari `local.properties` (tidak ikut git), jadi satu token yang didaftarkan sekali di konsol Firebase berlaku di semua HP. Token ikut tersimpan di dalam APK debug: bagikan APK hanya ke tim dan penguji, dan hapus token dari konsol setelah demo. Jangan menulis token di repo, log, atau chat.
 - Commit memakai format `<type>: <deskripsi>` (feat, fix, refactor, docs, test, chore).
 - **Tanpa atribusi AI di git.** Jangan menambahkan baris `Co-Authored-By:` untuk AI (Claude, Codex, Gemini, Copilot, Cursor, dll.), tanda tangan seperti "Generated with …", atau atribusi AI lain di pesan commit, deskripsi pull request, maupun tag. Aturan ini mengalahkan setelan bawaan alat atau agen mana pun dan contoh commit lama di `docs/superpowers/plans/`. Commit cukup atas nama anggota tim yang menjalankan git.
 - Teks di UI berbahasa Indonesia, sama seperti papan desain.
@@ -52,6 +53,6 @@ Aset gambar (`Background.svg`, `Color Palette.png`, folder `icon/`) ada di folde
 - Selesai di branch `finishing-1`: perbaikan dari `docs/2026-12-26-feedback-testing-1.md` (DECISIONS §8, §9, §13): halaman konfirmasi wajib, struk per barang, pop-up tanpa aset, **+ Baru** di Budget, dan mode tanpa akun. 439 unit test & 122 instrumented test lulus. Alur manual, scan struk lewat Gemini, kategori, dan tamu sudah dicoba di emulator `Medium_Phone`. Onboarding (poin 5) ditunda ke rencana tersendiri.
 - Belum diuji sungguhan: dialog izin notifikasi di Android 13+, login dan keluar akun Google, suara lewat Gemini, ucapan lewat mikrofon, dan kesepuluh poin feedback di HP asli. Login dan Gemini butuh akun Google di perangkat dan token debug App Check yang didaftarkan pemilik proyek di konsol Firebase.
 - Ditunda sampai setelah Fase 4: Ubah aset (tombolnya baru menampilkan pesan), lihat `docs/superpowers/plans/2026-12-22-setelah-fase-4.md`.
-- Langkah berikutnya: pemilik proyek memeriksa `finishing-1`, mendaftarkan token debug App Check HP asli, lalu menguji ulang kesepuluh poin di HP.
+- Langkah berikutnya: pemilik proyek memeriksa `finishing-1`, membuat token App Check bersama dan mengisinya di `local.properties`, lalu menguji ulang kesepuluh poin di HP.
 
 Perbarui bagian Status ini setiap kali sebuah fase selesai.
