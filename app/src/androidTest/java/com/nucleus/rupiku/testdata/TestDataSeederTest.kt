@@ -32,7 +32,7 @@ class TestDataSeederTest {
 
                 val all = db.transactionDao().getAll()
                 assertEquals(count, all.size)
-                assertTrue("$today: $count", count > 700)
+                assertTrue("$today: $count", count in 40..120)
                 assertEquals(TransactionType.entries.toSet(), all.map { it.type }.toSet())
                 assertTrue(all.none { it.date > today || it.assetId == ownId || it.toAssetId == ownId })
                 assertEquals(own.copy(id = ownId), db.assetDao().getById(ownId))
@@ -43,7 +43,9 @@ class TestDataSeederTest {
                 assertTrue("$today: $percent", percent.getValue("Jajan minuman") in 80.0..100.0)
                 assertTrue("$today: $percent", percent.getValue("Belanja bulanan") > 100)
                 assertTrue(usage.filter { it.budget.name in listOf("Gojek", "Gocar") }.all { it.used > 0 })
-                assertEquals(listOf("Perlengkapan bulan lalu", "Obat bulan lalu"), usage.filter { it.budget.finished }.map { it.budget.name })
+                assertEquals(listOf("Perlengkapan bulan lalu"), usage.filter { it.budget.finished }.map { it.budget.name })
+
+                assertEquals(1, db.subscriptionDao().getAll().size)
 
                 val again = runCatching { TestDataSeeder(db).seed(today) }
                 assertTrue(again.isFailure)
