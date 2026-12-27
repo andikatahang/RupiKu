@@ -3,6 +3,8 @@ package com.nucleus.rupiku.testdata
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.nucleus.rupiku.RupiKuApplication
 import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.db.entity.AssetEntity
 import com.nucleus.rupiku.domain.TransactionType
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -49,5 +52,12 @@ class TestDataSeederTest {
                 db.close()
             }
         }
+    }
+
+    /** Mengisi database aplikasi di perangkat; dilewati kecuali dijalankan dengan `-e isiData true`. */
+    @Test
+    fun fillAppDatabase() = runTest {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("isiData") == "true")
+        TestDataSeeder(ApplicationProvider.getApplicationContext<RupiKuApplication>().container.database).seed(LocalDate.now())
     }
 }
