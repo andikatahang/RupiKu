@@ -141,7 +141,6 @@ fun TransactionFormScreen(
                 EditTransactionPageBody(
                     state = state,
                     photo = photo,
-                    slideOffsetPx = slideOffsetPx,
                     onEvent = onEvent,
                 )
             } else {
@@ -257,8 +256,8 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                 color = RupiKuColors.HeaderText,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            // Draf baru saat pengeluaran tertunda akan menghilangkannya; tanpa aset hanya pemasukan manual.
-            if (state.expenseDraft == null && !state.needsAsset) {
+            // Draf baru saat pengeluaran tertunda akan menghilangkannya.
+            if (state.expenseDraft == null) {
                 GlassHeaderActionButton(
                     icon = Icons.Rounded.PhotoCamera,
                     contentDescription = "Foto atau pilih struk",
@@ -270,15 +269,6 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                     onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
                 )
             }
-        }
-        if (state.needsAsset) {
-            Text(
-                "Mulai dari pemasukan pertamamu. Pengeluaran dan pindah dana bisa dicatat setelah ada aset.",
-                style = RupiKuText.Label14,
-                color = RupiKuColors.GlassText,
-                modifier = Modifier.padding(top = RupiKuTokens.Space.Md),
-            )
-            return
         }
         SegmentedControl(
             options = TransactionType.entries.map { it.label },
@@ -500,7 +490,7 @@ private fun TransferPocketChip(
 
 /**
  * Redesign Opsi 2 halaman Ubah Transaksi:
- * kartu ringkasan nominal (dengan switcher jenis + tombol ikon pensil membuka kalkulator custom),
+ * kartu ringkasan nominal (dengan tombol ikon pensil membuka kalkulator custom),
  * kartu grup detail terpadu (Kategori, Sumber dana, Tanggal), kolom catatan pill, dan footer sejajar
  * tombol ikon hapus bulat + Simpan perubahan (morph loading → ceklis hijau).
  */
@@ -508,7 +498,6 @@ private fun TransferPocketChip(
 private fun EditTransactionPageBody(
     state: TransactionFormUiState,
     photo: ImageBitmap?,
-    slideOffsetPx: Int,
     onEvent: (TransactionFormEvent) -> Unit,
 ) {
     val receiptShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
@@ -550,7 +539,7 @@ private fun EditTransactionPageBody(
             photo?.let { ReceiptPhoto(it) }
             if (state.showsItems) ReceiptItems(state.receiptItems, state.amountValue) { onEvent(TransactionFormEvent.ItemClicked(it)) }
 
-            // 1. Receipt Summary Card: Type Switcher + Nominal + circular icon-only Edit button
+            // 1. Receipt Summary Card: Nominal + circular icon-only Edit button
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -560,19 +549,13 @@ private fun EditTransactionPageBody(
                     .padding(RupiKuTokens.Space.Lg),
                 verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
             ) {
-                SegmentedControl(
-                    options = TransactionType.entries.map { it.label },
-                    selectedIndex = state.type.ordinal,
-                    onSelect = { onEvent(TransactionFormEvent.TypeSelected(TransactionType.entries[it])) },
-                )
-
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Nominal transaksi", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
+                        Text("Nominal ${state.type.label.lowercase()}", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
                         AnimatedContent(
                             targetState = if (state.amountValue > 0) state.amountValue.toRupiah() else "Belum terisi",
                             transitionSpec = {
@@ -628,128 +611,114 @@ private fun EditTransactionPageBody(
                 }
             }
 
-            // 2. Grouped Detail Card (mengikuti transisi slide horizontal antar jenis transaksi)
-            AnimatedContent(
-                targetState = state.type,
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val enter = fadeIn(tween(durationMillis = 190, delayMillis = 45, easing = FastOutSlowInEasing)) +
-                        slideInHorizontally(tween(durationMillis = 220, delayMillis = 45, easing = FastOutSlowInEasing)) {
-                            if (forward) slideOffsetPx else -slideOffsetPx
+            // 2. Grouped Detail Card
+            Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .fadeUpReveal(1)
+                        .clip(groupShape)
+                        .background(RupiKuColors.White)
+                        .border(1.dp, RupiKuColors.Line, groupShape)
+                        .padding(horizontal = RupiKuTokens.Space.Lg),
+                ) {
+                    when (state.type) {
+                        TransactionType.EXPENSE -> {
+                            EditDetailRow(
+                                label = "Kategori",
+                                value = state.category?.label ?: "Pilih kategori",
+                                placeholder = state.category == null,
+                                leading = state.category?.let { { CategoryIcon(it, size = 22.dp) } },
+                                onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
+                            )
+                            EditDetailDivider()
+                            EditDetailRow(
+                                label = "Bajet",
+                                value = state.selectedBudget?.name ?: if (state.needsBudget) "Pilih bajet" else "-",
+                                supporting = state.selectedBudget?.remainingLabel,
+                                placeholder = state.needsBudget,
+                                onClick = { onEvent(TransactionFormEvent.BudgetClicked) }.takeIf { state.budgetOptions.isNotEmpty() },
+                            )
+                            EditDetailDivider()
+                            EditDetailRow(
+                                label = "Sumber dana",
+                                value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
+                                supporting = state.source?.let { state.assets.available(it).toRupiah() },
+                                placeholder = state.source == null,
+                                isError = state.source != null && !state.isSourceSufficient,
+                                onClick = { onEvent(TransactionFormEvent.SourceClicked) },
+                            )
+                            EditDetailDivider()
+                            EditDetailRow(
+                                label = "Tanggal",
+                                value = IndoDate.full(state.date),
+                                onClick = { onEvent(TransactionFormEvent.DateClicked) },
+                            )
                         }
-                    val exit = fadeOut(tween(durationMillis = 110))
-                    (enter togetherWith exit).using(SizeTransform(clip = false))
-                },
-                label = "edit_tx_grouped_details",
-            ) { type ->
-                Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .fadeUpReveal(1)
-                            .clip(groupShape)
-                            .background(RupiKuColors.White)
-                            .border(1.dp, RupiKuColors.Line, groupShape)
-                            .padding(horizontal = RupiKuTokens.Space.Lg),
-                    ) {
-                        when (type) {
-                            TransactionType.EXPENSE -> {
-                                EditDetailRow(
-                                    label = "Kategori",
-                                    value = state.category?.label ?: "Pilih kategori",
-                                    placeholder = state.category == null,
-                                    leading = state.category?.let { { CategoryIcon(it, size = 22.dp) } },
-                                    onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Bajet",
-                                    value = state.selectedBudget?.name ?: if (state.needsBudget) "Pilih bajet" else "-",
-                                    supporting = state.selectedBudget?.remainingLabel,
-                                    placeholder = state.needsBudget,
-                                    onClick = { onEvent(TransactionFormEvent.BudgetClicked) }.takeIf { state.budgetOptions.isNotEmpty() },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Sumber dana",
-                                    value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.source?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.source == null,
-                                    isError = state.source != null && !state.isSourceSufficient,
-                                    onClick = { onEvent(TransactionFormEvent.SourceClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Tanggal",
-                                    value = IndoDate.full(state.date),
-                                    onClick = { onEvent(TransactionFormEvent.DateClicked) },
-                                )
-                            }
 
-                            TransactionType.INCOME -> {
-                                EditDetailRow(
-                                    label = "Kategori",
-                                    value = state.category?.label ?: "Pilih kategori",
-                                    placeholder = state.category == null,
-                                    leading = state.category?.let { { CategoryIcon(it, size = 22.dp) } },
-                                    onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Masuk ke",
-                                    value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.source?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.source == null,
-                                    isError = state.source != null && !state.isSourceSufficient,
-                                    onClick = { onEvent(TransactionFormEvent.SourceClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Tanggal",
-                                    value = IndoDate.full(state.date),
-                                    onClick = { onEvent(TransactionFormEvent.DateClicked) },
-                                )
-                            }
+                        TransactionType.INCOME -> {
+                            EditDetailRow(
+                                label = "Kategori",
+                                value = state.category?.label ?: "Pilih kategori",
+                                placeholder = state.category == null,
+                                leading = state.category?.let { { CategoryIcon(it, size = 22.dp) } },
+                                onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
+                            )
+                            EditDetailDivider()
+                            EditDetailRow(
+                                label = "Masuk ke",
+                                value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
+                                supporting = state.source?.let { state.assets.available(it).toRupiah() },
+                                placeholder = state.source == null,
+                                isError = state.source != null && !state.isSourceSufficient,
+                                onClick = { onEvent(TransactionFormEvent.SourceClicked) },
+                            )
+                            EditDetailDivider()
+                            EditDetailRow(
+                                label = "Tanggal",
+                                value = IndoDate.full(state.date),
+                                onClick = { onEvent(TransactionFormEvent.DateClicked) },
+                            )
+                        }
 
-                            TransactionType.TRANSFER -> {
-                                EditDetailRow(
-                                    label = "Dari kantong",
-                                    value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.source?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.source == null,
-                                    isError = state.source != null && !state.isSourceSufficient,
-                                    onClick = { onEvent(TransactionFormEvent.SourceClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Ke kantong",
-                                    value = state.target?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.target?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.target == null,
-                                    isError = state.source != null && state.target == state.source,
-                                    onClick = { onEvent(TransactionFormEvent.TargetClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Tanggal",
-                                    value = IndoDate.full(state.date),
-                                    onClick = { onEvent(TransactionFormEvent.DateClicked) },
-                                )
-                            }
+                        TransactionType.TRANSFER -> {
+                            EditDetailRow(
+                                label = "Dari kantong",
+                                value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
+                                supporting = state.source?.let { state.assets.available(it).toRupiah() },
+                                placeholder = state.source == null,
+                                isError = state.source != null && !state.isSourceSufficient,
+                                onClick = { onEvent(TransactionFormEvent.SourceClicked) },
+                            )
+                            EditDetailDivider()
+                            EditDetailRow(
+                                label = "Ke kantong",
+                                value = state.target?.let(state.assets::labelOf) ?: "Pilih kantong",
+                                supporting = state.target?.let { state.assets.available(it).toRupiah() },
+                                placeholder = state.target == null,
+                                isError = state.source != null && state.target == state.source,
+                                onClick = { onEvent(TransactionFormEvent.TargetClicked) },
+                            )
+                            EditDetailDivider()
+                            EditDetailRow(
+                                label = "Tanggal",
+                                value = IndoDate.full(state.date),
+                                onClick = { onEvent(TransactionFormEvent.DateClicked) },
+                            )
                         }
                     }
+                }
 
-                    val selectedSource = state.source
-                    if (selectedSource != null && !state.isSourceSufficient) {
-                        NoticeBox(
-                            "Saldo ${state.assets.labelOf(selectedSource).replace(" · ", " ")} tidak cukup.",
-                            color = RupiKuColors.Error,
-                        )
-                    } else if (type == TransactionType.TRANSFER && state.source != null && state.target == state.source) {
-                        NoticeBox("Kantong asal dan tujuan harus berbeda.", color = RupiKuColors.Error)
-                    } else if (type == TransactionType.TRANSFER) {
-                        NoticeBox("Pindah dana tidak dihitung sebagai pengeluaran.", color = RupiKuColors.Secondary, icon = Icons.Rounded.Info)
-                    }
+                val selectedSource = state.source
+                if (selectedSource != null && !state.isSourceSufficient) {
+                    NoticeBox(
+                        "Saldo ${state.assets.labelOf(selectedSource).replace(" · ", " ")} tidak cukup.",
+                        color = RupiKuColors.Error,
+                    )
+                } else if (state.type == TransactionType.TRANSFER && state.source != null && state.target == state.source) {
+                    NoticeBox("Kantong asal dan tujuan harus berbeda.", color = RupiKuColors.Error)
+                } else if (state.type == TransactionType.TRANSFER) {
+                    NoticeBox("Pindah dana tidak dihitung sebagai pengeluaran.", color = RupiKuColors.Secondary, icon = Icons.Rounded.Info)
                 }
             }
 

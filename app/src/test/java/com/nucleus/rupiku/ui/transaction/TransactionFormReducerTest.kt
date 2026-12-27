@@ -24,10 +24,25 @@ class TransactionFormReducerTest {
     private fun TransactionFormUiState.type(vararg digits: Int) =
         digits.fold(this) { s, d -> s.reduce(TransactionFormEvent.KeypadPressed(KeypadKey.Digit(d))) }
 
-    @Test fun `category opens amount sheet and preselects budget source`() {
+    @Test fun `category with a budget asks for the budget before the amount`() {
         val s = base.reduce(TransactionFormEvent.CategorySelected(Category.MAKANAN))
-        assertEquals(TxSheet.AMOUNT, s.sheet)
-        assertEquals(SampleData.bcaUtama, s.source)
+        assertEquals(TxSheet.BUDGET, s.sheet)
+        assertTrue(s.closingDiscards)
+
+        val picked = s.reduce(TransactionFormEvent.BudgetSelected(1))
+        assertEquals(TxSheet.AMOUNT, picked.sheet)
+        assertEquals(SampleData.bcaUtama, picked.source)
+
+        val without = s.reduce(TransactionFormEvent.BudgetSelected(null))
+        assertEquals(TxSheet.AMOUNT, without.sheet)
+        assertNull(without.selectedBudget)
+        assertNull(without.source)
+    }
+
+    @Test fun `category without a budget goes straight to the amount`() {
+        assertEquals(TxSheet.AMOUNT, base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).sheet)
+        val income = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
+        assertEquals(TxSheet.AMOUNT, income.reduce(TransactionFormEvent.CategorySelected(Category.GAJI)).sheet)
     }
 
     @Test fun `category without budget source leaves source empty`() {
@@ -82,7 +97,7 @@ class TransactionFormReducerTest {
 
     @Test fun `amount done needs a positive amount`() {
         val s = base.reduce(TransactionFormEvent.CategorySelected(Category.MAKANAN))
-        assertEquals(TxSheet.AMOUNT, s.reduce(TransactionFormEvent.AmountDone).sheet)
+        assertEquals(s.sheet, s.reduce(TransactionFormEvent.AmountDone).sheet)
         assertEquals(TxSheet.SOURCE, s.type(5).reduce(TransactionFormEvent.AmountDone).sheet)
     }
 

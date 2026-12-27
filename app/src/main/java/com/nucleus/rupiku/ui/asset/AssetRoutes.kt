@@ -8,7 +8,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.nucleus.rupiku.nav.KEY_NEW_ASSET
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.closeScreen
 import com.nucleus.rupiku.nav.openTransferForm
@@ -27,9 +26,7 @@ fun NavGraphBuilder.addAssetDestination(navController: NavController) {
                     val savedId = state.savedAssetId.takeIf { event == AddAssetEvent.SaveSettled }
                     viewModel.onEvent(event)
                     if (savedId != null && navController.currentBackStackEntry?.id == entry.id) {
-                        val form = navController.previousBackStackEntry?.takeIf { it.destination.route == Routes.TRANSACTION_FORM }
-                        if (form != null) {
-                            form.savedStateHandle[KEY_NEW_ASSET] = savedId
+                        if (navController.previousBackStackEntry?.destination?.route == Routes.TRANSACTION_FORM) {
                             navController.popBackStack()
                         } else {
                             navController.navigate(Routes.asset(savedId)) {

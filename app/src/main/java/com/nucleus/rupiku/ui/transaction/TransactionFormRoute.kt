@@ -23,7 +23,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.KEY_INITIAL_TYPE
-import com.nucleus.rupiku.nav.KEY_NEW_ASSET
 import com.nucleus.rupiku.nav.Routes
 import com.nucleus.rupiku.nav.closeScreen
 import com.nucleus.rupiku.nav.transactionIdArg
@@ -80,13 +79,6 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val today by viewModel.today.collectAsStateWithLifecycle()
         LaunchedEffect(state.isClosed) { if (state.isClosed) navController.closeScreen(entry) }
-        val newAssetId by entry.savedStateHandle.getStateFlow(KEY_NEW_ASSET, Routes.NO_ID).collectAsStateWithLifecycle()
-        LaunchedEffect(newAssetId) {
-            if (newAssetId != Routes.NO_ID) {
-                viewModel.onEvent(TransactionFormEvent.AssetAdded(newAssetId))
-                entry.savedStateHandle[KEY_NEW_ASSET] = Routes.NO_ID
-            }
-        }
         val photoInput = rememberPhotoInput(viewModel)
         val voiceInput = rememberVoiceInput(viewModel, state)
         val photo by produceState<ImageBitmap?>(null, state.receiptUri) {
@@ -107,10 +99,14 @@ fun NavGraphBuilder.transactionFormDestination(navController: NavController) {
                     onEvent = { event ->
                         when (event) {
                             TransactionFormEvent.Back -> navController.closeScreen(entry)
-                            // Form tetap di bawahnya supaya isiannya utuh saat kembali.
-                            TransactionFormEvent.AddAssetClicked -> navController.navigate(Routes.ADD_ASSET)
+                            // Form tetap di bawahnya; setelah aset tersimpan pengguna kembali ke sini.
+                            TransactionFormEvent.AddAssetClicked -> {
+                                viewModel.onEvent(TransactionFormEvent.CloseSheet)
+                                navController.navigate(Routes.ADD_ASSET)
+                            }
                             // Lembar suara baru dibuka setelah izin mikrofon diberikan.
-                            TransactionFormEvent.VoiceClicked -> voiceInput(event)
+                            TransactionFormEvent.VoiceClicked ->
+                                if (state.needsAsset) viewModel.onEvent(event) else voiceInput(event)
                             else -> {
                                 viewModel.onEvent(event)
                                 photoInput(event)

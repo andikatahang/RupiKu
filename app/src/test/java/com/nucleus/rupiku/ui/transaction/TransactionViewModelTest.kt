@@ -158,29 +158,33 @@ class TransactionViewModelTest {
     }
 
     @Test
-    fun `tanpa aset pemasukan dilanjutkan setelah aset ditambahkan`() = runTest {
+    fun `tanpa aset setiap jenis transaksi meminta aset dulu`() = runTest {
         assertFalse(TransactionFormUiState(date = today, assets = emptyList()).needsAsset)
         assertFalse(TransactionFormUiState(date = today, assets = emptyList(), assetsLoaded = true, editingId = 1).needsAsset)
         assertFalse(viewModel().state.needsAsset)
         assets.assets.value = emptyList()
-        val vm = viewModel(initialType = TransactionType.TRANSFER)
-        assertTrue(vm.state.needsAsset)
-        assertEquals(TransactionType.INCOME, vm.state.type)
+        val vm = viewModel()
 
+        for ((type, event) in listOf(
+            TransactionType.EXPENSE to TransactionFormEvent.CategorySelected(Category.MAKANAN),
+            TransactionType.EXPENSE to TransactionFormEvent.CameraClicked,
+            TransactionType.EXPENSE to TransactionFormEvent.VoiceClicked,
+            TransactionType.INCOME to TransactionFormEvent.CategorySelected(Category.GAJI),
+            TransactionType.INCOME to TransactionFormEvent.NewCategoryClicked,
+            TransactionType.TRANSFER to TransactionFormEvent.SourceClicked,
+            TransactionType.TRANSFER to TransactionFormEvent.KeypadPressed(KeypadKey.Digit(5)),
+        )) {
+            vm.onEvent(TransactionFormEvent.TypeSelected(type))
+            vm.onEvent(event)
+            assertEquals("$event", TxSheet.NEEDS_ASSET, vm.state.sheet)
+            vm.onEvent(TransactionFormEvent.CloseSheet)
+            assertEquals(listOf(null, null, 0L, type), listOf(vm.state.sheet, vm.state.category, vm.state.amountValue, vm.state.type))
+        }
+
+        assets.addAsset("Dompet", "", "CASH", 0)
+        vm.onEvent(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
         vm.onEvent(TransactionFormEvent.CategorySelected(Category.GAJI))
-        vm.type("500000")
-        vm.onEvent(TransactionFormEvent.AmountDone)
-        assertEquals(TxSheet.SOURCE, vm.state.sheet)
-        assertFalse(vm.state.canSave)
-
-        val id = assets.addAsset("Dompet", "", "CASH", 0)
-        vm.onEvent(TransactionFormEvent.AssetAdded(id))
-        assertEquals(TxSheet.SOURCE, vm.state.sheet)
-        assertEquals(500_000L, vm.state.amountValue)
-        vm.onEvent(TransactionFormEvent.ReviewClicked)
-        vm.onEvent(TransactionFormEvent.SaveClicked)
-        val saved = transactions.added.single()
-        assertEquals(listOf(TransactionType.INCOME, 500_000L, id), listOf(saved.type, saved.amount, saved.assetId))
+        assertEquals(TxSheet.AMOUNT, vm.state.sheet)
     }
 
     private fun TransactionViewModel.type(number: String) =

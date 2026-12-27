@@ -25,7 +25,7 @@ enum class DraftField { AMOUNT, CATEGORY, NOTE, ITEM_NAME, SOURCE, DATE }
 const val NO_BUDGET = 0L
 
 /** Lembar bawah yang sedang terbuka. CATEGORY dan BUDGET dipakai halaman rincian (ubah dan konfirmasi); NEW_CATEGORY dari kartu "+ Baru". */
-enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, BUDGET, ITEM, NEW_CATEGORY, VOICE, CAMERA }
+enum class TxSheet { AMOUNT, SOURCE, TARGET, CATEGORY, BUDGET, NEEDS_ASSET, ITEM, NEW_CATEGORY, VOICE, CAMERA }
 
 /** Isian lembar barang; angka disimpan sebagai teks karena bisa kosong saat diketik. [index] null = barang baru. */
 data class ItemForm(val index: Int? = null, val name: String = "", val quantity: String = "1", val unitPrice: String = "") {
@@ -92,7 +92,7 @@ data class TransactionFormUiState(
 ) {
     val isEditing: Boolean get() = editingId != null
 
-    /** Tanpa aset hanya pemasukan yang bisa dicatat. Baru benar setelah aset selesai dimuat. */
+    /** Tanpa aset, memulai pencatatan jenis apa pun membuka lembar tambah aset. Baru benar setelah aset selesai dimuat. */
     val needsAsset: Boolean get() = assetsLoaded && assets.isEmpty() && !isEditing
 
     /** Ubah transaksi dan periksa draf memakai halaman yang sama: pop-up selalu kembali ke halaman itu. */
@@ -112,7 +112,7 @@ data class TransactionFormUiState(
     /** X di langkah pencatatan baru membuang isian; di halaman rincian dan pindah dana hanya menutup lembar. */
     val closingDiscards: Boolean
         get() = !isDetailPage && type != TransactionType.TRANSFER &&
-            sheet in setOf(TxSheet.AMOUNT, TxSheet.SOURCE, TxSheet.VOICE, TxSheet.CAMERA)
+            sheet in setOf(TxSheet.BUDGET, TxSheet.AMOUNT, TxSheet.SOURCE, TxSheet.VOICE, TxSheet.CAMERA)
 
     /** Data wajib yang masih kosong, untuk pemberitahuan di halaman konfirmasi. */
     val missingFields: List<String>
@@ -185,7 +185,6 @@ sealed interface TransactionFormEvent {
     data object Back : TransactionFormEvent
     /** Ditangani route: membuka halaman tambah aset di atas form. */
     data object AddAssetClicked : TransactionFormEvent
-    data class AssetAdded(val id: Long) : TransactionFormEvent
     data class TypeSelected(val type: TransactionType) : TransactionFormEvent
     data class CategorySelected(val category: Category) : TransactionFormEvent
     data object NewCategoryClicked : TransactionFormEvent
@@ -247,7 +246,16 @@ sealed interface TransactionFormEvent {
     data object MessageShown : TransactionFormEvent
 }
 
-fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState = when (event) {
+private val TransactionFormEvent.startsEntry: Boolean
+    get() = this is TransactionFormEvent.CategorySelected || this is TransactionFormEvent.KeypadPressed ||
+        this == TransactionFormEvent.NewCategoryClicked || this == TransactionFormEvent.SourceClicked ||
+        this == TransactionFormEvent.TargetClicked || this == TransactionFormEvent.VoiceClicked ||
+        this == TransactionFormEvent.CameraClicked
+
+fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormUiState =
+    if (needsAsset && event.startsEntry) copy(sheet = TxSheet.NEEDS_ASSET) else reduceEntry(event)
+
+private fun TransactionFormUiState.reduceEntry(event: TransactionFormEvent): TransactionFormUiState = when (event) {
     is TransactionFormEvent.TypeSelected -> if (
         expenseDraft != null && type != TransactionType.EXPENSE && event.type == TransactionType.EXPENSE
     ) {
@@ -255,9 +263,7 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     } else {
         val allowed = Category.forType(event.type, customCategories)
         val keptCategory = category?.takeIf { it in allowed }
-        // Di konfirmasi, salah jenis cukup diganti tabnya; kantong Utama tetap dipakai untuk pemasukan.
-        val dropAutoSource = !isEditing && isAutoSource &&
-            (event.type == TransactionType.TRANSFER || event.type == TransactionType.INCOME && !isReviewing)
+        val dropAutoSource = !isEditing && isAutoSource && event.type != TransactionType.EXPENSE
         copy(
             type = event.type,
             sheet = null,
@@ -281,7 +287,11 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
             drafted = drafted - DraftField.CATEGORY -
                 listOfNotNull(DraftField.SOURCE.takeIf { picked != source }).toSet(),
             source = picked,
-            sheet = if (isDetailPage) null else TxSheet.AMOUNT,
+            sheet = when {
+                isDetailPage -> null
+                next.budgetOptions.isNotEmpty() -> TxSheet.BUDGET
+                else -> TxSheet.AMOUNT
+            },
         )
     }
     TransactionFormEvent.NewCategoryClicked -> copy(sheet = TxSheet.NEW_CATEGORY, newCategoryName = "", newCategoryIcon = null)
@@ -354,11 +364,13 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
     TransactionFormEvent.SourceClicked -> copy(sheet = TxSheet.SOURCE)
     TransactionFormEvent.BudgetClicked -> copy(sheet = TxSheet.BUDGET)
     is TransactionFormEvent.BudgetSelected -> {
-        val next = copy(budgetId = event.id ?: NO_BUDGET, sheet = null)
+        val next = copy(budgetId = event.id ?: NO_BUDGET, sheet = if (isDetailPage) null else TxSheet.AMOUNT)
         val fromBudget = next.selectedBudget?.source
         when {
             isEditing || source != null && !isAutoSource -> next
             fromBudget != null -> next.copy(source = fromBudget, isAutoSource = true)
+            // Alur manual masih punya langkah sumber dana sendiri.
+            !isDetailPage -> next.copy(source = null, isAutoSource = false)
             // Isian otomatis dari bajet sebelumnya tidak berlaku lagi.
             else -> next.copy(source = null).withDefaultSource()
         }
@@ -371,7 +383,6 @@ fun TransactionFormUiState.reduce(event: TransactionFormEvent): TransactionFormU
         drafted = drafted - DraftField.SOURCE,
         sheet = if (type == TransactionType.TRANSFER || isDetailPage) null else sheet,
     )
-    is TransactionFormEvent.AssetAdded -> copy(source = FundSource(event.id, null), isAutoSource = false)
     is TransactionFormEvent.TargetSelected -> copy(target = event.target, sheet = null)
     TransactionFormEvent.SwapTransferSources -> copy(source = target, target = source, isAutoSource = false, drafted = drafted - DraftField.SOURCE)
     // Mode ubah diabaikan: transaksi lama tidak boleh berubah menjadi pindah dana.

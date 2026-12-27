@@ -100,7 +100,7 @@ internal fun TransactionFormSheets(
                 onPrimary = { onEvent(TransactionFormEvent.AmountDone) },
                 titleLeading = sheetCategory?.let { { CategoryIcon(it, size = 24.dp) } },
                 // Draf baru saat pengeluaran tertunda akan menghilangkannya.
-                amountLeading = if (state.isDetailPage || state.expenseDraft != null || state.needsAsset) {
+                amountLeading = if (state.isDetailPage || state.expenseDraft != null) {
                     null
                 } else {
                     {
@@ -155,20 +155,6 @@ internal fun TransactionFormSheets(
                 )
             }
 
-            state.needsAsset -> StepBottomSheet(
-                title = "Belum ada aset",
-                onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-                primaryLabel = "Tambah aset",
-                onPrimary = { onEvent(TransactionFormEvent.AddAssetClicked) },
-            ) {
-                Text(
-                    "Pemasukan ${state.amountValue.toRupiah()} butuh tempat simpan. Tambahkan bank, dompet digital, atau uang " +
-                        "tunai, lalu kamu kembali ke sini untuk melanjutkan. Biarkan saldonya Rp0 supaya uang ini tidak terhitung dua kali.",
-                    style = RupiKuText.Body15,
-                    color = RupiKuColors.Secondary,
-                )
-            }
-
             else -> StepSourceSelectionSheet(state, dateLabel, onEvent)
         }
 
@@ -207,6 +193,26 @@ internal fun TransactionFormSheets(
         ) {
             val dismissSheet = LocalSheetDismiss.current
             BudgetPicker(state) { id -> dismissSheet { onEvent(TransactionFormEvent.BudgetSelected(id)) } }
+        }
+
+        TxSheet.NEEDS_ASSET -> StepBottomSheet(
+            title = "Belum ada aset",
+            onClose = { onEvent(TransactionFormEvent.CloseSheet) },
+            primaryLabel = "Tambah aset",
+            onPrimary = { onEvent(TransactionFormEvent.AddAssetClicked) },
+        ) {
+            Text(
+                "Tambahkan dulu bank, dompet digital, atau uang tunai, lalu kamu kembali ke sini untuk mencatat transaksi.",
+                style = RupiKuText.Body15,
+                color = RupiKuColors.Secondary,
+            )
+            if (state.type == TransactionType.INCOME) {
+                Text(
+                    "Isi saldonya sebelum pemasukan ini, atau biarkan Rp0, supaya uangnya tidak terhitung dua kali.",
+                    style = RupiKuText.Caption13,
+                    color = RupiKuColors.Secondary,
+                )
+            }
         }
 
         TxSheet.ITEM -> ReceiptItemSheet(state.itemForm, onEvent)

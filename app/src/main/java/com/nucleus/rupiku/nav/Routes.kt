@@ -8,9 +8,6 @@ import com.nucleus.rupiku.domain.TransactionType
 const val KEY_INITIAL_TYPE = "initialType"
 const val KEY_INITIAL_CATEGORY = "initialCategory"
 
-/** Id aset yang baru dibuat, dikirim kembali ke form transaksi yang memintanya. */
-const val KEY_NEW_ASSET = "newAssetId"
-
 /** Tab awal form dikirim di luar route, karena tabel route di lembar kerja tidak memuatnya. */
 fun NavController.openTransferForm() {
     navigate(Routes.transactionForm())
