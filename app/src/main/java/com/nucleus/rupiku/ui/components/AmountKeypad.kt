@@ -46,10 +46,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.toRupiah
@@ -200,7 +198,7 @@ private fun RowScope.KeyCell(onClick: () -> Unit, label: String, content: @Compo
 @Composable
 private fun RowScope.TextKey(text: String, onClick: () -> Unit) {
     KeyCell(onClick, text) { contentColor ->
-        Text(text, style = RupiKuText.Button16.copy(fontSize = 18.sp), color = contentColor)
+        Text(text, style = RupiKuText.Key18, color = contentColor)
     }
 }
 

@@ -349,8 +349,7 @@ private fun TabItem(
         )
         Text(
             tab.label,
-            style = RupiKuText.Small12.copy(
-                fontSize = 10.sp,
+            style = RupiKuText.Micro10.copy(
                 lineHeight = 12.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             ),

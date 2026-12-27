@@ -322,12 +322,12 @@ private fun MoreStreakStrip(streak: StreakUi, onClick: () -> Unit) {
     val warmGlassBrush = Brush.linearGradient(
         colors = if (isDark) {
             listOf(
-                Color.White.copy(alpha = 0.08f),
+                RupiKuColors.WhiteStatic.copy(alpha = 0.08f),
                 tier.glowColor.copy(alpha = 0.18f),
             )
         } else {
             listOf(
-                Color.White.copy(alpha = 0.78f),
+                RupiKuColors.WhiteStatic.copy(alpha = 0.78f),
                 tier.glowColor.copy(alpha = 0.16f),
             )
         },
@@ -338,7 +338,7 @@ private fun MoreStreakStrip(streak: StreakUi, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(stripShape)
             .background(warmGlassBrush)
-            .border(1.2.dp, Color.White.copy(alpha = if (isDark) 0.16f else 0.92f), stripShape)
+            .border(1.2.dp, RupiKuColors.WhiteStatic.copy(alpha = if (isDark) 0.16f else 0.92f), stripShape)
             .squishyClickable(onClick = onClick),
     ) {
         // Kilau shimmer cahaya lembut melintas periodik
@@ -350,7 +350,7 @@ private fun MoreStreakStrip(streak: StreakUi, onClick: () -> Unit) {
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = if (isDark) 0.18f else 0.52f),
+                            RupiKuColors.WhiteStatic.copy(alpha = if (isDark) 0.18f else 0.52f),
                             Color.Transparent,
                         ),
                         start = Offset(centerX - bandWidth, 0f),
@@ -426,7 +426,7 @@ private fun MoreStreakStrip(streak: StreakUi, onClick: () -> Unit) {
                     )
                     Text(
                         if (streak.inGraceDay) "Toleransi" else "Aktif",
-                        style = RupiKuText.Small12.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        style = RupiKuText.Micro10.copy(fontWeight = FontWeight.Bold),
                         color = if (isDark) tier.pillTextDark else tier.pillTextLight,
                         modifier = Modifier
                             .clip(CircleShape)
@@ -437,7 +437,7 @@ private fun MoreStreakStrip(streak: StreakUi, onClick: () -> Unit) {
                 Text(
                     appreciationText,
                     style = RupiKuText.Caption13,
-                    color = if (isDark) Color(0xFFCFCFC8) else Color(0xFF4A4A46),
+                    color = RupiKuColors.AppreciationText,
                 )
             }
 

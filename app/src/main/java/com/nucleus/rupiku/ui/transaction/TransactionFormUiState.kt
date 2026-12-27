@@ -126,6 +126,8 @@ data class TransactionFormUiState(
 
     val showsItems: Boolean get() = type == TransactionType.EXPENSE && (receiptItems.isNotEmpty() || receiptUri != null)
 
+    val isSamePocket: Boolean get() = source != null && target == source
+
     val isListening: Boolean get() = sheet == TxSheet.VOICE && voiceStage == VoiceCaptureStage.LISTENING
 
     /** Kategori yang tampil di grid untuk jenis transaksi saat ini, termasuk kategori kustom. */

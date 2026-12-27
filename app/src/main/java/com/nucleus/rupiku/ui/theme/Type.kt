@@ -25,18 +25,23 @@ object RupiKuText {
         fontFeatureSettings = "tnum",
     )
 
+    val Display42 = style(36, FontWeight.ExtraBold, 1.2f).copy(fontSize = 42.sp)
     val Display36 = style(36, FontWeight.Bold, 1.2f)
     val Display28 = style(28, FontWeight.Bold, 1.2f)
     val Title24 = style(24, FontWeight.Bold, 1.25f)
     val Title20 = style(20, FontWeight.Bold, 1.3f)
     val Title18 = style(18, FontWeight.Bold, 1.3f)
     val Title16 = style(16, FontWeight.Bold)
+    val Title14 = Title16.copy(fontSize = 14.sp)
     val Button16 = style(16, FontWeight.SemiBold)
+    val Key18 = Button16.copy(fontSize = 18.sp)
     val Body15 = style(15)
     val Label14 = style(14)
     val LabelStrong14 = style(14, FontWeight.SemiBold)
     val Caption13 = style(13, lineHeight = 1.5f)
     val Small12 = style(12)
+    val Micro11 = Small12.copy(fontSize = 11.sp)
+    val Micro10 = Small12.copy(fontSize = 10.sp)
 }
 
 val RupiKuTypography = Typography(

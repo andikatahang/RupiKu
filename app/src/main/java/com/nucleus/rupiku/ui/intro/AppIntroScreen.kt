@@ -38,13 +38,11 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nucleus.rupiku.ui.components.IntroCardBoundsTransform
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
 import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
@@ -121,7 +119,7 @@ fun AppIntroScreen(
             // Stage 1: Bold "RupiKu" wordmark that morphs into the 3 cards
             Text(
                 text = "RupiKu",
-                style = RupiKuText.Display36.copy(fontSize = 42.sp, fontWeight = FontWeight.ExtraBold),
+                style = RupiKuText.Display42,
                 color = RupiKuColors.BrandText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -256,7 +254,7 @@ private fun IntroCardStack(
                 .shadow(18.dp, shape, ambientColor = RupiKuColors.BlueDark.copy(alpha = 0.28f), spotColor = RupiKuColors.BlueDark.copy(alpha = 0.28f))
                 .clip(shape)
                 .background(RupiKuColors.BlueDark)
-                .border(1.dp, Color.White.copy(alpha = 0.18f), shape)
+                .border(1.dp, RupiKuColors.WhiteStatic.copy(alpha = 0.18f), shape)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -265,7 +263,7 @@ private fun IntroCardStack(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Total aset", style = RupiKuText.Small12, color = Color.White.copy(alpha = 0.72f))
+                Text("Total aset", style = RupiKuText.Small12, color = RupiKuColors.WhiteStatic.copy(alpha = 0.72f))
                 Row(
                     Modifier
                         .clip(CircleShape)
@@ -274,8 +272,8 @@ private fun IntroCardStack(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFF8FD3A8)))
-                    Text("RupiKu", style = RupiKuText.Small12.copy(fontSize = 10.sp), color = RupiKuColors.WhiteStatic)
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(RupiKuColors.StatusDot))
+                    Text("RupiKu", style = RupiKuText.Micro10, color = RupiKuColors.WhiteStatic)
                 }
             }
             Text("Rp3.090.000", style = RupiKuText.Title18, color = RupiKuColors.WhiteStatic)
