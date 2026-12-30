@@ -66,7 +66,7 @@ class BudgetDetailViewModel(
                         budget = row.toUi(custom, day),
                         assets = assetList.map { it.toUi() },
                         transactions = history
-                            .filter { it.type == TransactionType.EXPENSE && it.category == row.budget.category }
+                            .filter { it.type == TransactionType.EXPENSE && it.budgetId == budgetId }
                             .map { it.toUi(custom) },
                         loadStatus = DataLoadStatus.CONTENT,
                         isMissing = false,

@@ -135,14 +135,16 @@ class HomeViewModelTest {
         assertNull(viewModel.uiState.value.message)
     }
 
-    @Test fun `income to BCA becomes the only income slice`() {
+    @Test fun `income by category becomes the only income slice`() {
         assets.assets.value = listOf(AssetWithPockets(AssetEntity(1, "BCA", "BCA", "BANK", 2_000_000), emptyList()))
-        transactions.transactions.value = listOf(tx(1, TransactionType.INCOME, 2_000_000, today.value))
+        transactions.transactions.value = listOf(
+            tx(1, TransactionType.INCOME, 2_000_000, today.value).copy(category = "gaji"),
+        )
 
         val state = viewModel().uiState.value
 
         val slice = buildHomeReportDataset(state, HomeReportTab.EARNING).slices.single()
-        assertEquals("BCA", slice.label)
+        assertEquals("Gaji", slice.label)
         assertEquals(100, slice.percent)
         assertEquals(2_000_000L, slice.amount)
         // Arus kas tidak menggambar irisan bernilai 0.

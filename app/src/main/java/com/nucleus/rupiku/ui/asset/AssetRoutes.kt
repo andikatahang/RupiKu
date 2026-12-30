@@ -26,8 +26,12 @@ fun NavGraphBuilder.addAssetDestination(navController: NavController) {
                     val savedId = state.savedAssetId.takeIf { event == AddAssetEvent.SaveSettled }
                     viewModel.onEvent(event)
                     if (savedId != null && navController.currentBackStackEntry?.id == entry.id) {
-                        navController.navigate(Routes.asset(savedId)) {
-                            popUpTo(Routes.ADD_ASSET) { inclusive = true }
+                        if (navController.previousBackStackEntry?.destination?.route == Routes.TRANSACTION_FORM) {
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate(Routes.asset(savedId)) {
+                                popUpTo(Routes.ADD_ASSET) { inclusive = true }
+                            }
                         }
                     }
                 }

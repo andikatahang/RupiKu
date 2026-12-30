@@ -94,7 +94,7 @@ fun ChatMessageEntity.toUi(zone: ZoneId): ChatMessageUi {
     )
 }
 
-fun AuthUser?.toUi(): UserUi = UserUi(this?.name.orEmpty(), this?.email.orEmpty())
+fun AuthUser?.toUi(): UserUi = if (this == null) UserUi("Tamu", "") else UserUi(name, email)
 
 /** Tujuh kotak: lima hari lalu, hari ini, dan besok. */
 fun streakUi(recorded: List<LocalDate>, earned: Set<Int>, today: LocalDate): StreakUi {

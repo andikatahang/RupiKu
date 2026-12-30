@@ -74,12 +74,14 @@ Mengikuti ERD lembar kerja, dengan kolom dan tabel tambahan (ditandai **baru**).
 | ----- | ----- |
 | `assets` | id, name, provider (BCA, GoPay, …, Lainnya), source (BANK/EWALLET/CASH), balance |
 | `pockets` | id, asset_id (FK, cascade), name, balance |
-| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, **recorded_at** (epoch millis saat sistem menyimpan), note, category (kunci kategori, null hanya untuk pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri?, **input_source** (MANUAL/VOICE/RECEIPT) |
+| `transactions` | id, type (EXPENSE/INCOME/TRANSFER), amount, date, **recorded_at** (epoch millis saat sistem menyimpan), note, category (kunci kategori, null hanya untuk pindah dana), asset_id, pocket_id?, to_asset_id?, to_pocket_id?, receipt_uri?, **input_source** (MANUAL/VOICE/RECEIPT), **budget_id**? (FK `budgets`, set null) |
+| **`transaction_items`** (**baru**, versi 2) | id, transaction_id (FK, cascade), name, quantity, unit_price |
 | `budgets` | id, **name**, category, source_asset_id?, source_pocket_id?, limit_type (RUPIAH/VALUE), limit_value, **limit_amount**, period (WEEKLY/MONTHLY/YEARLY), repeat, daily_mode, finished, start_date, end_date |
 | `subscriptions` | id, name, amount, period (MONTHLY/YEARLY), **due_day**, next_due_date, category, asset_id, pocket_id? |
 | `chat_messages` | id, role (USER/ASSISTANT), text, created_at |
 | **`custom_categories`** (**baru**) | id, name, icon_key (kunci kategori bawaan pemilik ikon), type (EXPENSE/INCOME), created_at |
 
+- Database versi 2 (26 Des 2026) menambah `transactions.budget_id` dan tabel `transaction_items` lewat `MIGRATION_1_2`; data lama dipertahankan. Pengeluaran lama hanya diberi bajet jika kategorinya punya tepat satu bajet.
 - `recorded_at` (di `transactions`): epoch millis waktu sistem saat pengguna menekan Simpan (terpisah dari `date` yang bisa diubah lewat date picker). `StreakCalculator` menghitung streak **hanya dari tanggal lokal `recorded_at`**: hari ke-1 belum menyala (`0`), hari ke-2 berturut-turut mulai menyala dengan angka **`1`**, tersedia **toleransi 1 hari** (jika terlewat 1 hari penuh, mencatat pada hari berikutnya otomatis melanjutkan streak), dan baru reset ke `0` jika terlewat ≥ 2 hari penuh.
 - `input_source` (di `transactions`): mencatat asal pencatatan transaksi (`MANUAL`, `VOICE`, atau `RECEIPT`, nilai bawaan `MANUAL`) untuk analitik penggunaan, riwayat ekspor (FR-021), dan debugging alur input pintar. `receipt_uri` terisi otomatis saat transaksi dicatat lewat mode Kamera/Galeri.
 - `custom_categories`: kategori kustom (DECISIONS §8). Kolom `category` di `transactions`, `budgets`, dan `subscriptions` menyimpan `custom_<id>` untuk kategori kustom; `icon_key` disimpan sebagai kunci (bukan id drawable) agar tetap valid antar-build.
@@ -215,12 +217,12 @@ Header kanan halaman `Catat transaksi` (saat mode tambah baru) menampilkan tombo
 2. **Mode Voice (`TxSheet.VOICE`):**
    - Meminta izin `RECORD_AUDIO` saat pertama dipakai, lalu memakai Android `SpeechRecognizer` (`RecognizerIntent.EXTRA_LANGUAGE = "id-ID"`, `EXTRA_PARTIAL_RESULTS = true`) untuk transkripsi real-time tanpa mengunggah audio mentah.
    - Saat selesai bicara, teks transkrip dikirim ke `GeminiTransactionParser` (Firebase AI Logic, `responseSchema` JSON `{type, categoryKey, amount, note, date, sourceHint}`). Jika offline, gagal, atau kuota harian `smart_input_count` (30/hari) habis, otomatis jatuh ke `OfflineTransactionParser` (regex nominal seperti `"28 ribu"` / `"1,5jt"`, kata kunci kategori, dan pencocokan nama aset/kantong secara lokal).
-   - Hasil ditampilkan di kartu **Review Draft** agar pengguna bisa langsung **Simpan** (saldo tetap divalidasi `BalanceLedger`) atau mengetuk **Ubah detail** untuk masuk ke form/keypad yang sudah terisi otomatis.
+   - Hasil dibuka di halaman konfirmasi (DECISIONS §9); saldo tetap divalidasi `BalanceLedger`.
 3. **Mode Kamera / Galeri (`TxSheet.CAMERA`):**
    - Menyediakan dua aksi: **Ambil foto struk** (`TakePicture` ke `filesDir/receipts`, meminta izin `CAMERA`) dan **Pilih gambar dari galeri** (`PickVisualMedia`, tanpa izin tambahan, disalin ke `filesDir/receipts`).
    - Foto dikompresi di memori (sisi terpanjang maks 1024 px, JPEG kualitas 80%) lalu dikirim ke `GeminiTransactionParser.parseReceipt(...)` (multimodal `generateContent` dengan `responseSchema` yang sama) untuk mengekstrak total belanja, nama merchant/catatan, kategori, dan tanggal.
    - Jika offline, gagal, atau kuota habis, foto struk **tetap dilampirkan** (`receipt_uri`) dan form membuka input manual dengan pesan pemberitahuan bahwa pembacaan otomatis membutuhkan internet.
-   - Hasil scan ditampilkan di kartu **Review Draft** bersama badge lampiran struk dan sumber dana otomatis dari bajet kategori terkait (jika ada), dengan opsi **Simpan** atau **Ubah detail**.
+   - Hasil scan dibuka di halaman konfirmasi (DECISIONS §9) bersama foto struk, nominal per barang, dan sumber dana otomatis dari bajet kategori terkait (jika ada).
 4. **Privasi (UU PDP):** hanya teks transkrip atau gambar struk yang sedang dipindai yang dikirim ke Gemini (tanpa email, saldo, atau daftar aset lengkap; pencocokan `sourceHint` ke `FundSource` dilakukan lokal di perangkat). Gambar struk hanya disimpan lokal di `filesDir/receipts` dan ikut terhapus saat `Hapus semua data`.
 
 ## 8. Notifikasi dan pekerjaan latar

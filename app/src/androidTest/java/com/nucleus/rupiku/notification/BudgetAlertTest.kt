@@ -55,6 +55,7 @@ class BudgetAlertTest {
     private lateinit var transactions: RoomTransactionRepository
     private lateinit var check: BudgetAlertCheck
     private var bca = 0L
+    private var budget = 0L
 
     @Before
     fun setUp() = runBlocking {
@@ -65,7 +66,7 @@ class BudgetAlertTest {
         val budgets = RoomBudgetRepository(db, assets)
         transactions = RoomTransactionRepository(db, ledger, clock)
         bca = assets.addAsset("BCA", "BCA", AssetEntity.SOURCE_BANK, 5_000_000)
-        budgets.add(
+        budget = budgets.add(
             BudgetInput(
                 name = "Makan",
                 category = "makanan",
@@ -101,6 +102,7 @@ class BudgetAlertTest {
                 note = "",
                 category = category,
                 assetId = bca,
+                budgetId = budget.takeIf { category == "makanan" },
             ),
         )
     }

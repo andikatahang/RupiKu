@@ -19,9 +19,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.LocalDate
 
 class MoreViewModel(
@@ -57,6 +59,10 @@ class MoreViewModel(
             apply
         }
         collectInto(data, onError = { show("Data belum bisa dimuat. Coba lagi.") }) { _uiState.update(it) }
+        // Tab yang dipulihkan memakai ViewModel lama, jadi akunnya harus mengikuti sesi.
+        collectInto(auth.session, onError = { show("Data belum bisa dimuat. Coba lagi.") }) { user ->
+            _uiState.update { it.copy(user = user.toUi()) }
+        }
     }
 
     fun onEvent(event: MoreEvent) {
@@ -94,7 +100,18 @@ class MoreViewModel(
 
     private suspend fun signOut(failureMessage: String) {
         // Pindah ke Login ditangani RupiKuNavHost yang mengamati sesi.
-        attempt(failureMessage) { auth.signOut() }
+        attempt(failureMessage) {
+            // Tanda tamu bisa tertinggal jika gagal dihapus saat login; keluar tidak boleh jatuh ke mode tamu.
+            // Gagal membaca dianggap bukan tamu, supaya preferensi rusak tidak menahan pengguna di akunnya.
+            val isGuest = try {
+                prefs.preferences.first().guestMode
+            } catch (e: IOException) {
+                logFailure(e)
+                false
+            }
+            if (isGuest) prefs.setGuestMode(false)
+            auth.signOut()
+        }
     }
 
     private fun exclusive(block: suspend () -> Unit) {

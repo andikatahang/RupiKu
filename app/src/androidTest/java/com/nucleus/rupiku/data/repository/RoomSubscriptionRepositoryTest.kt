@@ -8,6 +8,10 @@ import com.nucleus.rupiku.data.balance.BalanceLedger
 import com.nucleus.rupiku.data.balance.InsufficientBalanceException
 import com.nucleus.rupiku.data.db.RupiKuDatabase
 import com.nucleus.rupiku.data.db.entity.AssetEntity
+import com.nucleus.rupiku.data.db.entity.BudgetEntity
+import com.nucleus.rupiku.domain.budget.BudgetPeriodType
+import com.nucleus.rupiku.domain.budget.LimitType
+import java.math.BigDecimal
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.SubscriptionEntity
 import com.nucleus.rupiku.domain.FundSource
@@ -106,6 +110,36 @@ class RoomSubscriptionRepositoryTest {
         assertEquals(listOf<Long?>(945_000L, 445_000L, 100_000L), balances())
         assertEquals(date(2027, 1, 20), bill(id).nextDueDate)
     }
+
+    @Test
+    fun payUsesTheOnlyBudgetOrTheOneNamedLikeTheBill() = runTest {
+        suspend fun paidBudget() =
+            db.transactionDao().getById(repository.pay(add(dueDate = TODAY), FundSource(bca, null), TODAY))!!.budgetId
+        val streaming = budget("Streaming")
+        assertEquals(streaming, paidBudget())
+
+        val spotify = budget("spotify")
+        assertEquals(spotify, paidBudget())
+
+        db.budgetDao().delete(db.budgetDao().getById(spotify)!!)
+        budget("Lain")
+        assertEquals(null, paidBudget())
+    }
+
+    private suspend fun budget(name: String) = db.budgetDao().insert(
+        BudgetEntity(
+            name = name,
+            category = "langganan",
+            limitType = LimitType.RUPIAH,
+            limitValue = BigDecimal(100_000),
+            limitAmount = 100_000,
+            period = BudgetPeriodType.MONTHLY,
+            repeat = true,
+            dailyMode = false,
+            startDate = TODAY.withDayOfMonth(1),
+            endDate = TODAY.withDayOfMonth(TODAY.lengthOfMonth()),
+        ),
+    )
 
     @Test
     fun payFromOtherSourceKeepsDefaultSource() = runTest {

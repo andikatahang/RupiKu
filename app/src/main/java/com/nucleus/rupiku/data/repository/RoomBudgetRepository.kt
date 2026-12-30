@@ -37,7 +37,7 @@ class RoomBudgetRepository(
                 startDate = period.start(today),
                 endDate = period.end(today),
             )
-            dao.insert(budget.copy(limitAmount = positiveLimitOf(budget)))
+            dao.insert(budget.copy(limitAmount = positiveLimitOf(budget))).also { adoptExpenses(it) }
         }
     }
 
@@ -45,7 +45,7 @@ class RoomBudgetRepository(
         validate(input)
         db.withTransaction {
             val old = checkNotNull(dao.getById(id)) { "Bajet $id tidak ada" }
-            val newDates = old.finished || input.period != old.period
+            val newDates = input.period != old.period
             val newLimit = newDates ||
                 input.limitType != old.limitType ||
                 input.limitValue.compareTo(old.limitValue) != 0 ||
@@ -67,6 +67,9 @@ class RoomBudgetRepository(
                 endDate = if (newDates) period.end(today) else old.endDate,
             )
             dao.update(if (newLimit) edited.copy(limitAmount = positiveLimitOf(edited)) else edited)
+            val newCategory = input.category != old.category
+            if (newCategory) db.transactionDao().clearBudget(id)
+            if (newCategory || newDates) adoptExpenses(id)
         }
     }
 
@@ -76,20 +79,25 @@ class RoomBudgetRepository(
 
     override suspend fun refreshPeriods(today: LocalDate) = db.withTransaction {
         dao.getActive().filter { today > it.endDate }.forEach { budget ->
-            val renewed = if (budget.repeat) {
-                val period = budget.period.toPeriod()
-                budget.copy(startDate = period.start(today), endDate = period.end(today), limitAmount = limitOf(budget))
-            } else {
-                budget.copy(finished = true)
-            }
+            val period = budget.period.toPeriod()
+            val renewed = budget.copy(
+                startDate = period.start(today),
+                endDate = period.end(today),
+                limitAmount = limitOf(budget),
+                repeat = true,
+                finished = false,
+            )
             dao.update(renewed)
+            adoptExpenses(budget.id)
         }
     }
 
-    override suspend fun sourceForCategory(category: String): FundSource? =
-        dao.getActiveByCategory(category).firstNotNullOfOrNull { budget ->
-            budget.sourceAssetId?.let { FundSource(it, budget.sourcePocketId) }
-        }
+    /** Dua bajet aktif di kategori yang sama tidak bisa ditebak, jadi pengeluarannya dibiarkan tanpa bajet. */
+    private suspend fun adoptExpenses(id: Long) {
+        val budget = checkNotNull(dao.getById(id))
+        if (dao.getActiveByCategory(budget.category).singleOrNull()?.id != id) return
+        db.transactionDao().assignBudget(id, budget.category, budget.startDate, budget.endDate)
+    }
 
     private fun validate(input: BudgetInput) {
         require(input.name.isNotBlank()) { "Nama bajet kosong" }

@@ -14,16 +14,20 @@ import com.nucleus.rupiku.ui.components.ProvideAnimatedVisibilityScope
 fun NavGraphBuilder.loginDestination(navController: NavController) {
     composable(Routes.LOGIN) {
         val activity = checkNotNull(LocalActivity.current)
-        val viewModel = appViewModel { AuthViewModel(it.auth) }
+        val viewModel = appViewModel { AuthViewModel(it.auth, it.userPreferences) }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         LaunchedEffect(state.isSignedIn) {
             if (state.isSignedIn) {
-                navController.navigate(Routes.HOME) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                navController.navigate(Routes.HOME) { popUpTo(0) { inclusive = true } }
             }
         }
         ProvideAnimatedVisibilityScope(this) {
             LoginScreen(state, onEvent = { event ->
-                if (event == LoginEvent.SignInClicked) viewModel.signIn(activity)
+                when (event) {
+                    LoginEvent.SignInClicked -> viewModel.signIn(activity)
+                    LoginEvent.GuestClicked -> viewModel.continueAsGuest()
+                    else -> Unit
+                }
             })
         }
     }

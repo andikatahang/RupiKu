@@ -22,7 +22,9 @@ data class MoreUiState(
     val confirmDelete: Boolean = false,
     val confirmLogout: Boolean = false,
     val message: String? = null,
-)
+) {
+    val isGuest: Boolean get() = user.email.isEmpty()
+}
 
 /** Nama tersimpan yang kosong atau tidak dikenal berarti mengikuti sistem. */
 fun themeModeOf(name: String?): AppThemeMode =
@@ -47,6 +49,7 @@ sealed interface MoreEvent {
     data object DeleteDismissed : MoreEvent
     data object ExportFirstClicked : MoreEvent
     data object LogoutClicked : MoreEvent
+    data object SignInClicked : MoreEvent
     data object LogoutConfirmed : MoreEvent
     data object LogoutDismissed : MoreEvent
     data class NotificationsChecked(val allowed: Boolean) : MoreEvent
@@ -68,5 +71,5 @@ fun MoreUiState.reduce(event: MoreEvent): MoreUiState = when (event) {
     // Pengaturan baru berubah setelah tersimpan, lewat aliran preferensi.
     is MoreEvent.BudgetNearToggled, is MoreEvent.BudgetOverToggled, is MoreEvent.ReminderToggled,
     is MoreEvent.ThemeModeSelected, MoreEvent.StreakClicked, MoreEvent.AssistantClicked,
-    MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked, MoreEvent.ExportClicked -> this
+    MoreEvent.SubscriptionClicked, MoreEvent.CategoryClicked, MoreEvent.ExportClicked, MoreEvent.SignInClicked -> this
 }

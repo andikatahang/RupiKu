@@ -7,7 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +61,7 @@ import com.nucleus.rupiku.ui.components.IntroCardBoundsTransform
 import com.nucleus.rupiku.ui.components.LocalIntroVisibilityScope
 import com.nucleus.rupiku.ui.components.LocalSharedTransitionScope
 import com.nucleus.rupiku.ui.components.NoticeBox
+import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.RupiKuBackground
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
@@ -255,7 +254,7 @@ private fun AssetCardStack() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xFF8FD3A8)))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(RupiKuColors.StatusDot))
                     Text("3 sumber", style = RupiKuText.Small12, color = RupiKuColors.WhiteStatic)
                 }
             }
@@ -301,8 +300,20 @@ private fun SignInSheet(
             modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.width(RupiKuTokens.Space.Md))
-        Text(if (state.errorMessage == null) "Masuk dengan Google" else "Coba lagi", style = RupiKuText.Button16)
+        Text(if (state.googleFailed) "Coba lagi" else "Masuk dengan Google", style = RupiKuText.Button16)
     }
+    OutlineButton(
+        text = "Lanjut tanpa akun",
+        onClick = { onEvent(LoginEvent.GuestClicked) },
+        enabled = !state.isSigningIn,
+    )
+    Text(
+        "Tanpa akun, semua catatan hanya tersimpan di HP ini. Kamu bisa masuk kapan saja lewat menu Lainnya.",
+        style = RupiKuText.Small12.copy(lineHeight = 18.sp),
+        color = RupiKuColors.Secondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -22,7 +22,7 @@ class CategoryRepository(
     /** Melempar IllegalArgumentException jika Category.validateCustomName menolak nama. */
     suspend fun add(name: String, icon: Category, type: TransactionType): Category {
         require(type != TransactionType.TRANSFER) { "Pindah dana tidak punya kategori" }
-        val existing = Category.entries + dao.getAll().map { it.toCategory() }
+        val existing = Category.all(dao.getAll().map { it.toCategory() })
         val error = Category.validateCustomName(name, existing)
         require(error == null) { "Nama kategori ditolak: $error" }
         val entity = CustomCategoryEntity(name = name.trim(), iconKey = icon.key, type = type, createdAt = clock.millis())

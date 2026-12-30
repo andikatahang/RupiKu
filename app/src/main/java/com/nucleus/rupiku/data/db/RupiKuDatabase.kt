@@ -19,6 +19,7 @@ import com.nucleus.rupiku.data.db.entity.CustomCategoryEntity
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.SubscriptionEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 
 @Database(
     entities = [
@@ -29,8 +30,9 @@ import com.nucleus.rupiku.data.db.entity.TransactionEntity
         SubscriptionEntity::class,
         ChatMessageEntity::class,
         CustomCategoryEntity::class,
+        TransactionItemEntity::class,
     ],
-    version = 1,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -51,6 +53,6 @@ abstract class RupiKuDatabase : RoomDatabase() {
                 context.applicationContext,
                 RupiKuDatabase::class.java,
                 DATABASE_NAME,
-            ).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }

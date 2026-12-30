@@ -160,21 +160,21 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun budgetSourceWithoutPocketMeansUnallocated() = runTest {
-        budget("Gaya", limit = 430_000L, used = 0L, source = FundSource(bca, null))
-
-        repo.ask("Beli sepatu 100rb", TODAY)
-
-        assertSource("BCA · Tak dialokasikan", "Rp975.000 → Rp875.000", "Rp20.000")
-    }
-
-    @Test
-    fun budgetPocketSourceIsUsed() = runTest {
+    fun budgetSourceDoesNotNarrowTheAllowedAssets() = runTest {
         budget("Gaya", limit = 430_000L, used = 0L, source = FundSource(bca, utama))
 
         repo.ask("Beli sepatu 100rb", TODAY)
 
-        assertSource("BCA · Utama", "Rp1.000.000 → Rp900.000", "Rp10.000")
+        assertSource("Semua aset", "Rp2.075.000 → Rp1.975.000", "Rp35.000")
+    }
+
+    @Test
+    fun allowedAssetCountsAllItsPocketsAndUnallocatedBalance() = runTest {
+        prefs.setChatAssets(setOf(bca), changedAt = 0)
+
+        repo.ask("Beli sepatu 100rb", TODAY)
+
+        assertSource("Aset yang diizinkan", "Rp1.975.000 → Rp1.875.000", "Rp30.000")
     }
 
     @Test
@@ -387,7 +387,7 @@ class RoomChatRepositoryTest {
         source: FundSource? = null,
         finished: Boolean = false,
     ) {
-        db.budgetDao().insert(
+        val id = db.budgetDao().insert(
             BudgetEntity(
                 name = name,
                 category = "belanja",
@@ -415,6 +415,7 @@ class RoomChatRepositoryTest {
                     category = "belanja",
                     assetId = gopay,
                     pocketId = null,
+                    budgetId = id,
                 ),
             )
         }

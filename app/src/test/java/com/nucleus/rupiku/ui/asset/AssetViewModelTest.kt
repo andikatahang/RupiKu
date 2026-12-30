@@ -10,6 +10,7 @@ import com.nucleus.rupiku.data.db.entity.BudgetWithUsage
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
+import com.nucleus.rupiku.data.repository.AssetUsage
 import com.nucleus.rupiku.data.repository.CategoryRepository
 import com.nucleus.rupiku.data.repository.PocketInput
 import com.nucleus.rupiku.data.repository.TransactionRepository
@@ -23,6 +24,8 @@ import com.nucleus.rupiku.ui.testing.FakeBudgetRepository
 import com.nucleus.rupiku.ui.testing.FakeCustomCategoryDao
 import com.nucleus.rupiku.ui.testing.FakeTransactionRepository
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
+import java.math.BigDecimal
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -31,8 +34,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.math.BigDecimal
-import java.time.LocalDate
 
 class AssetViewModelTest {
     @get:Rule
@@ -93,12 +94,30 @@ class AssetViewModelTest {
         assertTrue(viewModel(id = 99).uiState.value.isMissing)
     }
 
-    @Test fun `edit asset is not available yet`() {
+    @Test fun `deleting warns first, reports a failure, then closes the screen`() {
+        val vm = viewModel()
+        vm.onEvent(AssetDetailEvent.DeleteClicked)
+        assertEquals(AssetUsage(2, 1), vm.uiState.value.deleteUsage)
+        vm.onEvent(AssetDetailEvent.DeleteDismissed)
+        assertNull(vm.uiState.value.deleteUsage)
+        assertTrue(assets.deleted.isEmpty())
+
+        assets.failure = IllegalStateException("rahasia")
+        vm.onEvent(AssetDetailEvent.DeleteConfirmed)
+        assertEquals("Aset gagal dihapus. Coba lagi.", vm.uiState.value.message)
+
+        assets.failure = null
+        vm.onEvent(AssetDetailEvent.DeleteConfirmed)
+        assertEquals(listOf(1L), assets.deleted)
+        assertTrue(vm.uiState.value.isMissing)
+    }
+
+    @Test fun `edit asset opens rename sheet and cancel closes it`() {
         val vm = viewModel()
         vm.onEvent(AssetDetailEvent.EditAssetClicked)
-        assertEquals("Ubah aset belum tersedia.", vm.uiState.value.message)
-        vm.onEvent(AssetDetailEvent.MessageShown)
-        assertNull(vm.uiState.value.message)
+        assertEquals("BCA", vm.uiState.value.editName)
+        vm.onEvent(AssetDetailEvent.CloseEditAsset)
+        assertNull(vm.uiState.value.editName)
     }
 
     @Test fun `opening the editor drops the leftover page message`() {
@@ -171,5 +190,44 @@ class AssetViewModelTest {
         fail = false
         vm.onEvent(AssetDetailEvent.RetryClicked)
         assertEquals(DataLoadStatus.CONTENT, vm.uiState.value.loadStatus)
+    }
+
+    @Test fun `edit asset renames and closes sheet after save settles`() {
+        val vm = viewModel()
+        vm.onEvent(AssetDetailEvent.EditAssetClicked)
+        assertEquals("BCA", vm.uiState.value.editName)
+
+        vm.onEvent(AssetDetailEvent.EditAssetNameChanged("BCA Tabungan"))
+        vm.onEvent(AssetDetailEvent.SaveAssetNameClicked)
+
+        assertEquals(listOf(1L to "BCA Tabungan"), assets.renamed)
+        assertEquals(SaveMorphStatus.SUCCESS, vm.uiState.value.saveStatus)
+        assertEquals("BCA Tabungan", vm.uiState.value.asset.name)
+
+        vm.onEvent(AssetDetailEvent.SaveSettled)
+        assertNull(vm.uiState.value.editName)
+        assertEquals(SaveMorphStatus.IDLE, vm.uiState.value.saveStatus)
+    }
+
+    @Test fun `edit asset rejects duplicate name of another asset`() {
+        assets.assets.value = listOf(
+            bca(1_000_000),
+            AssetWithPockets(AssetEntity(2, "GoPay", "GoPay", "EWALLET", 200_000), emptyList()),
+        )
+        val vm = viewModel()
+        vm.onEvent(AssetDetailEvent.EditAssetClicked)
+        vm.onEvent(AssetDetailEvent.EditAssetNameChanged("gopay"))
+
+        assertEquals("Nama ini sudah dipakai aset lain.", vm.uiState.value.editNameError)
+        assertTrue(!vm.uiState.value.canSaveEditName)
+    }
+
+    @Test fun `delete from edit closes edit sheet and opens delete confirmation`() {
+        val vm = viewModel()
+        vm.onEvent(AssetDetailEvent.EditAssetClicked)
+        vm.onEvent(AssetDetailEvent.DeleteFromEditClicked)
+
+        assertNull(vm.uiState.value.editName)
+        assertEquals(AssetUsage(transactions = 2, bills = 1), vm.uiState.value.deleteUsage)
     }
 }

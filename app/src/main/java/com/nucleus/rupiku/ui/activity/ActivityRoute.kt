@@ -3,6 +3,8 @@ package com.nucleus.rupiku.ui.activity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -20,7 +22,10 @@ import com.nucleus.rupiku.ui.components.isAddingTransactionRoute
 import com.nucleus.rupiku.ui.components.listZoomInPopEnter
 import com.nucleus.rupiku.ui.components.listZoomOutExit
 
-fun NavGraphBuilder.activityDestination(navController: NavController) {
+fun NavGraphBuilder.activityDestination(
+    navController: NavController,
+    onReportOpenChange: (Boolean) -> Unit = {},
+) {
     composable(
         route = Routes.ACTIVITY,
         arguments = listOf(tabArg()),
@@ -46,6 +51,12 @@ fun NavGraphBuilder.activityDestination(navController: NavController) {
             ActivityViewModel(tab, it.transactions, it.assets, it.categories, it.today)
         }
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        LaunchedEffect(state.tab) {
+            onReportOpenChange(state.tab == ActivityTab.REPORT)
+        }
+        DisposableEffect(Unit) {
+            onDispose { onReportOpenChange(false) }
+        }
         ProvideAnimatedVisibilityScope(this) {
             ActivityScreen(state, onEvent = { event ->
                 when (event) {

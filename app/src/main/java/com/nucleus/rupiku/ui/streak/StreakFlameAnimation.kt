@@ -259,7 +259,7 @@ fun StreakFlameAnimation(
         drawPath(
             path = corePath,
             brush = Brush.verticalGradient(
-                colors = listOf(Color.White.copy(alpha = 0.96f), tier.coreColor),
+                colors = listOf(RupiKuColors.WhiteStatic.copy(alpha = 0.96f), tier.coreColor),
                 startY = by - 78f * scale,
                 endY = by - 6f * scale,
             ),
@@ -368,7 +368,7 @@ private fun DrawScope.drawSparkleStar(
         close()
     }
     drawPath(path = path, color = color.copy(alpha = alpha))
-    drawCircle(color = Color.White.copy(alpha = alpha * 0.85f), radius = r * 0.22f, center = Offset(cx, cy))
+    drawCircle(color = RupiKuColors.WhiteStatic.copy(alpha = alpha * 0.85f), radius = r * 0.22f, center = Offset(cx, cy))
 }
 
 private fun DrawScope.drawRisingEmber(

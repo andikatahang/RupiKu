@@ -21,9 +21,42 @@ class OfflineTransactionParserTest {
         val text = "Beli kopi susu 28 ribu pakai GoPay"
 
         assertEquals(
-            TransactionDraft(EXPENSE, Category.MINUMAN, 28_000, text, today, "GoPay", null, InputSource.VOICE),
+            TransactionDraft(
+                EXPENSE, Category.MINUMAN, 28_000, "", null, "GoPay", null, InputSource.VOICE,
+                itemName = "Kopi susu",
+            ),
             voice(text),
         )
+    }
+
+    @Test
+    fun `purpose moves from the item name to the note`() {
+        mapOf(
+            "jadi tadi tuh aku beli kopi susu 20 ribu buat nugas" to ("Kopi susu" to "Buat nugas"),
+            "hadiah untuk ibu, 100rb via Dana" to ("Hadiah" to "Untuk ibu"),
+        ).forEach { (text, expected) -> assertEquals(text, expected, voice(text).let { it.itemName to it.note }) }
+        assertEquals(20_000L, voice("jadi tadi tuh aku beli kopi susu 20 ribu buat nugas").amount)
+    }
+
+    @Test
+    fun `item name keeps the gist and the note stays empty`() {
+        mapOf(
+            "tadi siang aku beli nasi goreng 2 porsi seharga Rp30.000 pakai BCA Utama" to "Nasi goreng 2 porsi",
+            "gaji 2 juta dari kantor pakai BCA" to "Gaji dari kantor",
+            "bayar kos 1 juta 500 ribu lewat BCA kemarin" to "Kos",
+            "makan malam 20rb" to "Makan malam",
+            "buat beli kopi 20rb" to "Kopi",
+            "eh jadi tuh tadi aku beli batagor nih dong 15rb" to "Batagor",
+            "nasi ayam geprek sambal matah level lima 20rb" to "Nasi ayam geprek sambal matah",
+            "15rb" to "",
+            "pindah 500rb dari BCA" to "",
+            "pakai gopay beli bensin 20rb" to "Bensin",
+            "bayar pakai BCA nasi goreng 20rb" to "Nasi goreng",
+            "makan pakai" to "Makan",
+        ).forEach { (text, name) ->
+            assertEquals(text, name, voice(text).itemName)
+            assertEquals(text, "", voice(text).note)
+        }
     }
 
     @Test
@@ -54,6 +87,12 @@ class OfflineTransactionParserTest {
     @Test
     fun `kemarin means yesterday`() {
         assertEquals(today.minusDays(1), voice("makan 15rb kemarin").date)
+    }
+
+    @Test
+    fun `date stays empty unless a day word is said`() {
+        assertNull(voice("makan 15rb").date)
+        listOf("hari ini", "tadi", "barusan").forEach { assertEquals(it, today, voice("makan 15rb $it").date) }
     }
 
     @Test

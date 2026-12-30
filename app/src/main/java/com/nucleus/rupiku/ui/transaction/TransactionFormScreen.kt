@@ -1,5 +1,6 @@
 package com.nucleus.rupiku.ui.transaction
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -7,8 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,23 +21,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -59,32 +51,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.IndoDate
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.toRupiah
-import com.nucleus.rupiku.ui.components.AmountDisplay
-import com.nucleus.rupiku.ui.components.AmountKeypad
-import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FabMorphMotion
 import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
-import com.nucleus.rupiku.ui.components.KeypadFunction
 import com.nucleus.rupiku.ui.components.MessageSnackbar
-import com.nucleus.rupiku.ui.components.NoticeBox
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuDatePicker
-import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.TopBar
-import com.nucleus.rupiku.ui.components.fadeUpReveal
-import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
-import com.nucleus.rupiku.ui.components.tiltLiftCard
-import com.nucleus.rupiku.ui.model.available
-import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -103,11 +85,16 @@ fun TransactionFormScreen(
     onEvent: (TransactionFormEvent) -> Unit,
     modifier: Modifier = Modifier,
     morphMotion: FabMorphMotion = FabMorphMotion.Settled,
+    photo: ImageBitmap? = null,
 ) {
+    // Selama menyimpan, ViewModel mengabaikan event ini sehingga tombol Kembali tidak berbuat apa-apa.
+    BackHandler(enabled = state.isReviewing && !state.isEditing) { onEvent(TransactionFormEvent.ReviewClosed) }
+
     val dateLabel = if (state.date == today) "Hari ini" else IndoDate.short(state.date)
     val slideOffsetPx = with(LocalDensity.current) { 18.dp.roundToPx() }
 
-    Box(modifier) {
+    // Lapisan sendiri: lapisan clip di FabRadialBloomContainer tidak digambar ulang saat form berganti ke halaman konfirmasi.
+    Box(modifier.graphicsLayer {}) {
         HeaderSheetLayout(
             headerModifier = Modifier.graphicsLayer {
                 alpha = morphMotion.headerAlpha
@@ -119,10 +106,10 @@ fun TransactionFormScreen(
             sharedSheetKey = null,
             header = { TransactionFormHeader(state, onEvent) },
         ) {
-            if (state.isEditing) {
-                EditTransactionPageBody(
+            if (state.isDetailPage) {
+                TransactionDetailPage(
                     state = state,
-                    slideOffsetPx = slideOffsetPx,
+                    photo = photo,
                     onEvent = onEvent,
                 )
             } else {
@@ -148,11 +135,9 @@ fun TransactionFormScreen(
                     label = "transaction_type_body",
                 ) { type ->
                     val tabPrimaryLabel = when (type) {
-                        TransactionType.TRANSFER -> "Pindahkan"
+                        TransactionType.TRANSFER -> "Lanjut"
                         TransactionType.EXPENSE, TransactionType.INCOME -> null
                     }
-                    val tabPrimaryEnabled = state.canSave
-                    val tabOnPrimary: () -> Unit = { onEvent(TransactionFormEvent.SaveClicked) }
 
                     Column(Modifier.fillMaxSize()) {
                         Column(
@@ -171,8 +156,7 @@ fun TransactionFormScreen(
                         ) {
                             when (type) {
                                 TransactionType.TRANSFER -> TransferKeypadBody(state, dateLabel, onEvent)
-                                TransactionType.EXPENSE -> ExpenseCategoryBody(state, onEvent)
-                                TransactionType.INCOME -> IncomeCategoryBody(state, onEvent)
+                                TransactionType.EXPENSE, TransactionType.INCOME -> CategoryBody(state, onEvent)
                             }
                             if (tabPrimaryLabel == null) Spacer(Modifier.height(RupiKuTokens.Space.Lg))
                         }
@@ -190,12 +174,8 @@ fun TransactionFormScreen(
                             ) {
                                 PrimaryButton(
                                     text = tabPrimaryLabel,
-                                    onClick = tabOnPrimary,
-                                    enabled = tabPrimaryEnabled,
-                                    morphOnClick = true,
-                                    morphStatus = state.saveStatus,
-                                    onMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
-                                    onMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
+                                    onClick = { onEvent(TransactionFormEvent.ReviewClicked) },
+                                    enabled = state.canSave,
                                 )
                             }
                         }
@@ -209,7 +189,7 @@ fun TransactionFormScreen(
             onShown = { onEvent(TransactionFormEvent.MessageShown) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = if (state.isEditing || state.type == TransactionType.TRANSFER) 64.dp else 0.dp),
+                .padding(bottom = if (state.isDetailPage || state.type == TransactionType.TRANSFER) 64.dp else 0.dp),
         )
     }
 
@@ -226,11 +206,96 @@ fun TransactionFormScreen(
 
 @Composable
 private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
-    if (state.isEditing) {
+    if (state.isDetailPage) {
+        val showRetakeVoice = state.isReviewing && !state.isEditing && state.inputSource == InputSource.VOICE
+        val showRetakePhoto = state.isReviewing && !state.isEditing && state.receiptUri != null
         TopBar(
-            title = "Ubah transaksi",
-            onBack = { onEvent(TransactionFormEvent.Back) },
+            title = if (state.isEditing) "Ubah transaksi" else "Konfirmasi transaksi",
+            onBack = { onEvent(if (state.isEditing) TransactionFormEvent.Back else TransactionFormEvent.ReviewClosed) },
+            actions = if (showRetakeVoice || showRetakePhoto) {
+                {
+                    if (showRetakePhoto) {
+                        GlassIconButton(
+                            icon = Icons.Rounded.PhotoCamera,
+                            contentDescription = "Ganti foto struk",
+                            onClick = { onEvent(TransactionFormEvent.CameraClicked) },
+                        )
+                    } else if (showRetakeVoice) {
+                        GlassIconButton(
+                            icon = Icons.Rounded.Mic,
+                            contentDescription = "Ulangi suara",
+                            onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
+                        )
+                    }
+                }
+            } else {
+                null
+            },
         )
+
+        val sourceLabel = when {
+            state.receiptUri != null -> "${state.type.label} · Scan struk"
+            state.inputSource == InputSource.VOICE -> "${state.type.label} · Suara"
+            else -> state.type.label
+        }
+        val editInteraction = remember { MutableInteractionSource() }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = RupiKuTokens.Space.Md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(RupiKuColors.GlassButton)
+                    .border(1.dp, RupiKuColors.GlassButtonBorder, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    sourceLabel,
+                    style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
+                    color = RupiKuColors.GlassButtonContent,
+                )
+            }
+            Row(
+                Modifier
+                    .squishyPress(editInteraction)
+                    .clickable(
+                        interactionSource = editInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = "Ubah nominal",
+                        onClick = { onEvent(TransactionFormEvent.AmountClicked) },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    if (state.amountValue > 0) state.amountValue.toRupiah() else "Belum terisi",
+                    style = RupiKuText.Display36,
+                    color = RupiKuColors.HeaderText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Box(
+                    Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(RupiKuColors.GlassButton)
+                        .border(1.dp, RupiKuColors.GlassButtonBorder, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Edit,
+                        contentDescription = "Ubah nominal",
+                        tint = RupiKuColors.GlassButtonContent,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+        }
     } else {
         Row(
             Modifier.fillMaxWidth(),
@@ -244,16 +309,19 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
                 color = RupiKuColors.HeaderText,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            GlassHeaderActionButton(
-                icon = Icons.Rounded.PhotoCamera,
-                contentDescription = "Foto atau pilih struk",
-                onClick = { onEvent(TransactionFormEvent.CameraClicked) },
-            )
-            GlassHeaderActionButton(
-                icon = Icons.Rounded.Mic,
-                contentDescription = "Catat dengan suara",
-                onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
-            )
+            // Draf baru saat pengeluaran tertunda akan menghilangkannya.
+            if (state.expenseDraft == null) {
+                GlassIconButton(
+                    icon = Icons.Rounded.PhotoCamera,
+                    contentDescription = "Foto atau pilih struk",
+                    onClick = { onEvent(TransactionFormEvent.CameraClicked) },
+                )
+                GlassIconButton(
+                    icon = Icons.Rounded.Mic,
+                    contentDescription = "Catat dengan suara",
+                    onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
+                )
+            }
         }
         SegmentedControl(
             options = TransactionType.entries.map { it.label },
@@ -266,47 +334,18 @@ private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (Trans
 }
 
 @Composable
-private fun GlassHeaderActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .size(RupiKuTokens.Size.MinTouch)
-            .squishyPress(interactionSource, isCircle = true)
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClickLabel = contentDescription,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        val isDark = RupiKuColors.isDark
-        Box(
-            Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (isDark) 0.10f else 0.45f))
-                .border(1.dp, Color.White.copy(alpha = if (isDark) 0.22f else 0.78f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                contentDescription = contentDescription,
-                tint = if (isDark) RupiKuColors.WhiteStatic else RupiKuColors.BlueDark,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
+private fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) = CircleIconButton(
+    icon = icon,
+    contentDescription = contentDescription,
+    onClick = onClick,
+    size = 38.dp,
+    containerColor = RupiKuColors.GlassButton,
+    contentColor = RupiKuColors.GlassButtonContent,
+    borderColor = RupiKuColors.GlassButtonBorder,
+)
 
 @Composable
-private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
+private fun CategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
     FieldLabel("Pilih kategori")
     CategoryTileGrid(
         categories = state.categoryChoices,
@@ -314,505 +353,6 @@ private fun ExpenseCategoryBody(state: TransactionFormUiState, onEvent: (Transac
         isSelected = { it == state.category },
         onAddNew = { onEvent(TransactionFormEvent.NewCategoryClicked) },
     )
-}
-
-@Composable
-private fun IncomeCategoryBody(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
-    FieldLabel("Pilih kategori")
-    CategoryTileGrid(
-        categories = state.categoryChoices,
-        onSelect = { onEvent(TransactionFormEvent.CategorySelected(it)) },
-        isSelected = { it == state.category },
-        onAddNew = { onEvent(TransactionFormEvent.NewCategoryClicked) },
-    )
-}
-
-@Composable
-private fun TransferKeypadBody(
-    state: TransactionFormUiState,
-    dateLabel: String,
-    onEvent: (TransactionFormEvent) -> Unit,
-) {
-    val sourceInsufficient = state.source != null && state.amountValue > 0 && !state.isSourceSufficient
-    val samePocket = state.source != null && state.target == state.source
-    val fromBalance = state.source?.let { state.assets.available(it).toRupiah() }
-    val toBalance = state.target?.let { state.assets.available(it).toRupiah() }
-
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        TransferPocketChip(
-            caption = if (fromBalance != null) "Dari · $fromBalance" else "Dari kantong",
-            label = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
-            placeholder = state.source == null,
-            isError = sourceInsufficient,
-            onClick = { onEvent(TransactionFormEvent.SourceClicked) },
-            modifier = Modifier.weight(1f),
-        )
-        val swapInteraction = remember { MutableInteractionSource() }
-        Box(
-            Modifier
-                .size(RupiKuTokens.Size.CloseButton)
-                .squishyPress(swapInteraction, isCircle = true)
-                .clip(CircleShape)
-                .background(RupiKuColors.Note)
-                .border(1.dp, RupiKuColors.TileBorder, CircleShape)
-                .clickable(
-                    interactionSource = swapInteraction,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = "Tukar kantong asal dan tujuan",
-                ) {
-                    onEvent(TransactionFormEvent.SwapTransferSources)
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Rounded.SwapHoriz,
-                contentDescription = "Tukar kantong",
-                tint = RupiKuColors.Ink,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        TransferPocketChip(
-            caption = if (toBalance != null) "Ke · $toBalance" else "Ke kantong",
-            label = state.target?.let(state.assets::labelOf) ?: "Pilih kantong",
-            placeholder = state.target == null,
-            isError = samePocket,
-            onClick = { onEvent(TransactionFormEvent.TargetClicked) },
-            modifier = Modifier.weight(1f),
-        )
-    }
-
-    val statusText = when {
-        sourceInsufficient -> "Saldo asal tidak cukup"
-        samePocket -> "Kantong tujuan harus beda"
-        else -> "Tidak dihitung pengeluaran"
-    }
-    AmountDisplay(
-        expression = state.amount,
-        isError = sourceInsufficient,
-        leading = {
-            Text(
-                statusText,
-                style = RupiKuText.Small12.copy(
-                    fontWeight = if (sourceInsufficient || samePocket) FontWeight.SemiBold else FontWeight.Normal,
-                ),
-                color = if (sourceInsufficient || samePocket) RupiKuColors.Error else RupiKuColors.Secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = RupiKuTokens.Space.Sm),
-            )
-        },
-    )
-    RupiKuTextField(
-        value = state.note,
-        onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
-        placeholder = "Catatan (opsional)",
-        trailingIcon = Icons.Rounded.Edit,
-        height = 44.dp,
-    )
-    AmountKeypad(
-        onKey = { onEvent(TransactionFormEvent.KeypadPressed(it)) },
-        function = KeypadFunction.Date(dateLabel) { onEvent(TransactionFormEvent.DateClicked) },
-    )
-}
-
-@Composable
-private fun TransferPocketChip(
-    caption: String,
-    label: String,
-    placeholder: Boolean,
-    isError: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
-    val bg = if (isError) RupiKuColors.ErrorTint else RupiKuColors.White
-    val borderColor = if (isError) RupiKuColors.Error else RupiKuColors.TileBorder
-    val interactionSource = remember { MutableInteractionSource() }
-    Column(
-        modifier
-            .tiltLiftCard(interactionSource = interactionSource, selected = false, shape = shape)
-            .clip(shape)
-            .background(bg)
-            .border(1.dp, borderColor, shape)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClickLabel = caption, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            caption,
-            style = RupiKuText.Small12,
-            color = if (isError) RupiKuColors.Error else RupiKuColors.Secondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                label,
-                style = RupiKuText.Caption13.copy(fontWeight = if (placeholder) FontWeight.Normal else FontWeight.Bold),
-                color = if (placeholder) RupiKuColors.Placeholder else RupiKuColors.Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                Icons.Rounded.ExpandMore,
-                contentDescription = null,
-                tint = RupiKuColors.Secondary,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-    }
-}
-
-/**
- * Redesign Opsi 2 halaman Ubah Transaksi:
- * kartu ringkasan nominal (dengan switcher jenis + tombol ikon pensil membuka kalkulator custom),
- * kartu grup detail terpadu (Kategori, Sumber dana, Tanggal), kolom catatan pill, dan footer sejajar
- * tombol ikon hapus bulat + Simpan perubahan (morph loading → ceklis hijau).
- */
-@Composable
-private fun EditTransactionPageBody(
-    state: TransactionFormUiState,
-    slideOffsetPx: Int,
-    onEvent: (TransactionFormEvent) -> Unit,
-) {
-    val receiptShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
-    val groupShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
-
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = RupiKuTokens.Space.Screen,
-                    end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Xxl,
-                    bottom = RupiKuTokens.Space.Md,
-                ),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-        ) {
-            // 1. Receipt Summary Card: Type Switcher + Nominal + circular icon-only Edit button
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .fadeUpReveal(0)
-                    .clip(receiptShape)
-                    .background(RupiKuColors.Note)
-                    .padding(RupiKuTokens.Space.Lg),
-                verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Lg),
-            ) {
-                SegmentedControl(
-                    options = TransactionType.entries.map { it.label },
-                    selectedIndex = state.type.ordinal,
-                    onSelect = { onEvent(TransactionFormEvent.TypeSelected(TransactionType.entries[it])) },
-                )
-
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Nominal transaksi", style = RupiKuText.Caption13, color = RupiKuColors.Secondary)
-                        AnimatedContent(
-                            targetState = state.amountValue.toRupiah(),
-                            transitionSpec = {
-                                (slideInVertically(tween(200, easing = FastOutSlowInEasing)) { 10 } + fadeIn(tween(180))) togetherWith
-                                    (slideOutVertically(tween(120)) { -10 } + fadeOut(tween(110)))
-                            },
-                            label = "edit_tx_nominal",
-                        ) { formatted ->
-                            Text(
-                                formatted,
-                                style = RupiKuText.Display28,
-                                color = RupiKuColors.Ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    val editInteraction = remember { MutableInteractionSource() }
-                    Box(
-                        Modifier
-                            .size(44.dp)
-                            .squishyPress(editInteraction, isCircle = true)
-                            .clip(CircleShape)
-                            .background(RupiKuColors.White)
-                            .border(1.dp, RupiKuColors.TileBorder, CircleShape)
-                            .clickable(
-                                interactionSource = editInteraction,
-                                indication = null,
-                                role = Role.Button,
-                                onClickLabel = "Ubah nominal",
-                                onClick = { onEvent(TransactionFormEvent.AmountClicked) },
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.Edit,
-                            contentDescription = "Ubah nominal",
-                            tint = RupiKuColors.Ink,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-
-            // 2. Grouped Detail Card (mengikuti transisi slide horizontal antar jenis transaksi)
-            AnimatedContent(
-                targetState = state.type,
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val enter = fadeIn(tween(durationMillis = 190, delayMillis = 45, easing = FastOutSlowInEasing)) +
-                        slideInHorizontally(tween(durationMillis = 220, delayMillis = 45, easing = FastOutSlowInEasing)) {
-                            if (forward) slideOffsetPx else -slideOffsetPx
-                        }
-                    val exit = fadeOut(tween(durationMillis = 110))
-                    (enter togetherWith exit).using(SizeTransform(clip = false))
-                },
-                label = "edit_tx_grouped_details",
-            ) { type ->
-                Column(verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .fadeUpReveal(1)
-                            .clip(groupShape)
-                            .background(RupiKuColors.White)
-                            .border(1.dp, RupiKuColors.Line, groupShape)
-                            .padding(horizontal = RupiKuTokens.Space.Lg),
-                    ) {
-                        when (type) {
-                            TransactionType.EXPENSE -> {
-                                EditDetailRow(
-                                    label = "Kategori",
-                                    value = state.category?.label ?: "Pilih kategori",
-                                    placeholder = state.category == null,
-                                    leading = state.category?.let { { CategoryIcon(it, size = 22.dp) } },
-                                    onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Sumber dana",
-                                    value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.source?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.source == null,
-                                    isError = state.source != null && !state.isSourceSufficient,
-                                    onClick = { onEvent(TransactionFormEvent.SourceClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Tanggal",
-                                    value = IndoDate.full(state.date),
-                                    onClick = { onEvent(TransactionFormEvent.DateClicked) },
-                                )
-                            }
-
-                            TransactionType.INCOME -> {
-                                EditDetailRow(
-                                    label = "Kategori",
-                                    value = state.category?.label ?: "Pilih kategori",
-                                    placeholder = state.category == null,
-                                    leading = state.category?.let { { CategoryIcon(it, size = 22.dp) } },
-                                    onClick = { onEvent(TransactionFormEvent.CategoryFieldClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Masuk ke",
-                                    value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.source?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.source == null,
-                                    isError = state.source != null && !state.isSourceSufficient,
-                                    onClick = { onEvent(TransactionFormEvent.SourceClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Tanggal",
-                                    value = IndoDate.full(state.date),
-                                    onClick = { onEvent(TransactionFormEvent.DateClicked) },
-                                )
-                            }
-
-                            TransactionType.TRANSFER -> {
-                                EditDetailRow(
-                                    label = "Dari kantong",
-                                    value = state.source?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.source?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.source == null,
-                                    isError = state.source != null && !state.isSourceSufficient,
-                                    onClick = { onEvent(TransactionFormEvent.SourceClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Ke kantong",
-                                    value = state.target?.let(state.assets::labelOf) ?: "Pilih kantong",
-                                    supporting = state.target?.let { state.assets.available(it).toRupiah() },
-                                    placeholder = state.target == null,
-                                    isError = state.source != null && state.target == state.source,
-                                    onClick = { onEvent(TransactionFormEvent.TargetClicked) },
-                                )
-                                EditDetailDivider()
-                                EditDetailRow(
-                                    label = "Tanggal",
-                                    value = IndoDate.full(state.date),
-                                    onClick = { onEvent(TransactionFormEvent.DateClicked) },
-                                )
-                            }
-                        }
-                    }
-
-                    val selectedSource = state.source
-                    if (selectedSource != null && !state.isSourceSufficient) {
-                        NoticeBox(
-                            "Saldo ${state.assets.labelOf(selectedSource).replace(" · ", " ")} tidak cukup.",
-                            color = RupiKuColors.Error,
-                        )
-                    } else if (type == TransactionType.TRANSFER && state.source != null && state.target == state.source) {
-                        NoticeBox("Kantong asal dan tujuan harus berbeda.", color = RupiKuColors.Error)
-                    } else if (type == TransactionType.TRANSFER) {
-                        NoticeBox("Pindah dana tidak dihitung sebagai pengeluaran.", color = RupiKuColors.Secondary, icon = Icons.Rounded.Info)
-                    }
-                }
-            }
-
-            // 3. Note Pill Field (seragam Full Pill Crisp Outline)
-            RupiKuTextField(
-                value = state.note,
-                onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
-                placeholder = "Catatan (opsional)",
-                trailingIcon = Icons.Rounded.Edit,
-                modifier = Modifier.fadeUpReveal(2),
-            )
-        }
-
-        // Split Bottom Footer: Icon-only Circular Delete + Morph Save Button
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(
-                    start = RupiKuTokens.Space.Screen,
-                    end = RupiKuTokens.Space.Screen,
-                    top = RupiKuTokens.Space.Sm,
-                    bottom = RupiKuTokens.Space.Md,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            val deleteInteraction = remember { MutableInteractionSource() }
-            Box(
-                Modifier
-                    .size(50.dp)
-                    .squishyPress(deleteInteraction, isCircle = true)
-                    .clip(CircleShape)
-                    .background(RupiKuColors.ErrorTint)
-                    .border(1.dp, RupiKuColors.Error.copy(alpha = 0.18f), CircleShape)
-                    .clickable(
-                        interactionSource = deleteInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClickLabel = "Hapus transaksi",
-                        onClick = { onEvent(TransactionFormEvent.DeleteClicked) },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Delete,
-                    contentDescription = "Hapus transaksi",
-                    tint = RupiKuColors.Error,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            PrimaryButton(
-                text = "Simpan perubahan",
-                onClick = { onEvent(TransactionFormEvent.SaveClicked) },
-                enabled = state.canSave,
-                morphOnClick = true,
-                morphStatus = state.saveStatus,
-                onMorphErrorSettled = { onEvent(TransactionFormEvent.SaveSettled) },
-                onMorphSuccessSettled = { onEvent(TransactionFormEvent.SaveSettled) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditDetailRow(
-    label: String,
-    value: String,
-    onClick: () -> Unit,
-    supporting: String? = null,
-    placeholder: Boolean = false,
-    isError: Boolean = false,
-    leading: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = RupiKuTokens.Size.RowSingle)
-            .squishyClickable(onClickLabel = "Ubah $label", onClick = onClick)
-            .padding(vertical = RupiKuTokens.Space.Md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-    ) {
-        Text(
-            label,
-            style = RupiKuText.Body15,
-            color = if (isError) RupiKuColors.Error else RupiKuColors.Secondary,
-        )
-        Row(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            leading?.invoke()
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    value,
-                    style = RupiKuText.Body15.copy(fontWeight = if (placeholder) FontWeight.Normal else FontWeight.SemiBold),
-                    color = when {
-                        isError -> RupiKuColors.Error
-                        placeholder -> RupiKuColors.Placeholder
-                        else -> RupiKuColors.Ink
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (supporting != null) {
-                    Text(
-                        supporting,
-                        style = RupiKuText.Small12,
-                        color = if (isError) RupiKuColors.Error else RupiKuColors.Secondary,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Icon(
-                Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = if (isError) RupiKuColors.Error else RupiKuColors.Secondary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditDetailDivider() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
@@ -822,7 +362,6 @@ private fun TransactionFormExpensePreview() = RupiKuTheme {
         TransactionFormUiState(
             date = SampleData.today,
             assets = SampleData.assets,
-            budgetSources = mapOf(Category.MAKANAN to SampleData.bcaUtama),
         ),
         today = SampleData.today,
         onEvent = {},

@@ -10,9 +10,7 @@ import com.nucleus.rupiku.ui.model.BudgetUi
 
 data class BudgetUiState(
     val budgets: List<BudgetUi>,
-    val finished: List<BudgetUi>,
-    val assets: List<AssetUi>,
-    val finishedOpen: Boolean = false,
+    val assets: List<AssetUi> = emptyList(),
     val categoryPickerOpen: Boolean = false,
     val categoryChoices: List<Category> = Category.forType(TransactionType.EXPENSE),
     val loadStatus: DataLoadStatus = DataLoadStatus.CONTENT,
@@ -24,7 +22,7 @@ data class BudgetUiState(
     val warningCount: Int get() = budgets.count { it.status != BudgetStatus.SAFE }
 
     companion object {
-        val LOADING = BudgetUiState(emptyList(), emptyList(), emptyList(), loadStatus = DataLoadStatus.LOADING)
+        val LOADING = BudgetUiState(emptyList(), emptyList(), loadStatus = DataLoadStatus.LOADING)
     }
 }
 
@@ -33,15 +31,11 @@ sealed interface BudgetEvent {
     data class CategoryPicked(val category: Category) : BudgetEvent
     data object CategoryPickerClosed : BudgetEvent
     data class BudgetClicked(val id: Long) : BudgetEvent
-    data object FinishedClicked : BudgetEvent
-    data object FinishedClosed : BudgetEvent
     data object RetryClicked : BudgetEvent
 }
 
 fun BudgetUiState.reduce(event: BudgetEvent): BudgetUiState = when (event) {
     BudgetEvent.AddClicked -> copy(categoryPickerOpen = true)
     BudgetEvent.CategoryPickerClosed, is BudgetEvent.CategoryPicked -> copy(categoryPickerOpen = false)
-    BudgetEvent.FinishedClicked -> copy(finishedOpen = true)
-    BudgetEvent.FinishedClosed -> copy(finishedOpen = false)
     is BudgetEvent.BudgetClicked, BudgetEvent.RetryClicked -> this
 }

@@ -5,6 +5,7 @@ import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.TransactionType
 import org.json.JSONException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -59,6 +60,30 @@ class GeminiMappingTest {
         assertEquals(
             PurchaseDecision.CAUTION,
             parseAdvice("""{"decision":"CAUTION","reasons":["ok"]}""", simulation(100_000)).decision,
+        )
+    }
+
+    @Test
+    fun `nama produk dan item struk dipetakan dan yang rusak dibuang`() {
+        val result = draft(
+            """{"type":"EXPENSE","itemName":" Belanja Indomaret ","items":[{"name":" Indomie ","quantity":2,"unitPrice":3500},{"name":"","unitPrice":5000},
+                {"name":"Diskon","unitPrice":-2000},{"name":"Teh"},null]}""",
+        )
+
+        assertEquals("Belanja Indomaret", result.itemName)
+        assertEquals(listOf(ReceiptItem("Indomie", 3_500, 2)), result.items)
+        assertFalse(result.isEmpty)
+        assertTrue(draft("""{"type":"EXPENSE"}""").isEmpty)
+    }
+
+    @Test
+    fun `nama produk dan item dibatasi 60 karakter`() {
+        val long = "a".repeat(70)
+
+        assertEquals(
+            listOf(60, 60),
+            draft("""{"type":"EXPENSE","itemName":"$long","items":[{"name":"$long","unitPrice":1}]}""")
+                .let { listOf(it.itemName.length, it.items.single().name.length) },
         )
     }
 
@@ -158,5 +183,11 @@ class GeminiMappingTest {
 
         assertEquals(1, prompt.split(">>>").size - 1)
         assertEquals(1, prompt.split("<<<").size - 1)
+    }
+
+    @Test
+    fun `keterangan dibatasi 100 karakter`() {
+        val result = draft("""{"type":"EXPENSE","note":"${"a".repeat(150)}"}""")
+        assertEquals("a".repeat(100), result.note)
     }
 }

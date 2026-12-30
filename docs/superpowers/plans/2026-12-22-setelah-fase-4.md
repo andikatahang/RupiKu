@@ -113,6 +113,8 @@ override suspend fun deleteAsset(assetId: Long) = db.withTransaction {
 
 ### Task 2: Foto struk di Ubah transaksi
 
+> **Sudah digantikan** (26 Des 2026) oleh [rencana Finishing 1](2026-12-26-finishing-1.md): foto struk tampil di halaman konfirmasi dan Ubah transaksi tanpa Coil. Jangan dikerjakan lagi.
+
 **Files:** Modify `gradle/libs.versions.toml`, `app/build.gradle.kts`, `ui/transaction/TransactionFormScreen.kt`. Create `ui/transaction/ReceiptPhoto.kt`.
 
 - [ ] **Step 1:** Tambah dependency Coil untuk Compose (cek versi stabil terbaru di dokumentasi resminya saat mengerjakan).

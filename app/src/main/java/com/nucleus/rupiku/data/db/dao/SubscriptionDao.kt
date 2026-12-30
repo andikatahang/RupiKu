@@ -23,6 +23,12 @@ interface SubscriptionDao {
     @Query("SELECT * FROM subscriptions WHERE id = :id")
     suspend fun getById(id: Long): SubscriptionEntity?
 
+    @Query("SELECT * FROM subscriptions WHERE asset_id = :assetId")
+    suspend fun getByAsset(assetId: Long): List<SubscriptionEntity>
+
+    @Delete
+    suspend fun delete(entities: List<SubscriptionEntity>)
+
     @Insert
     suspend fun insert(entity: SubscriptionEntity): Long
 

@@ -35,6 +35,7 @@ data class UserPreferences(
     val chatAssetsChangedAt: Long = 0,
     /** Izin notifikasi sudah pernah diminta di Beranda. */
     val notificationAsked: Boolean = false,
+    val guestMode: Boolean = false,
 )
 
 class UserPreferencesRepository(
@@ -60,6 +61,7 @@ class UserPreferencesRepository(
             chatAssetIds = prefs[Keys.CHAT_ASSET_IDS]?.mapNotNull(String::toLongOrNull)?.toSet(),
             chatAssetsChangedAt = prefs[Keys.CHAT_ASSETS_CHANGED_AT] ?: 0,
             notificationAsked = prefs[Keys.NOTIFICATION_ASKED] ?: false,
+            guestMode = prefs[Keys.GUEST_MODE] ?: false,
         )
     }
 
@@ -101,9 +103,24 @@ class UserPreferencesRepository(
         }
     }
 
+    /** Pengguna memilih memakai RupiKu tanpa akun Google. */
+    suspend fun setGuestMode(on: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.GUEST_MODE] = on
+        }
+    }
+
     suspend fun setThemeMode(name: String) {
         dataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = name
+        }
+    }
+
+    suspend fun removeChatAsset(id: Long, changedAt: Long = System.currentTimeMillis()) {
+        dataStore.edit { prefs ->
+            val ids = prefs[Keys.CHAT_ASSET_IDS] ?: return@edit
+            prefs[Keys.CHAT_ASSET_IDS] = ids - id.toString()
+            prefs[Keys.CHAT_ASSETS_CHANGED_AT] = changedAt
         }
     }
 
@@ -198,5 +215,6 @@ class UserPreferencesRepository(
         val CHAT_ASSET_IDS = stringSetPreferencesKey("chat_asset_ids")
         val CHAT_ASSETS_CHANGED_AT = longPreferencesKey("chat_assets_changed_at")
         val NOTIFICATION_ASKED = booleanPreferencesKey("notification_asked")
+        val GUEST_MODE = booleanPreferencesKey("guest_mode")
     }
 }

@@ -31,14 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nucleus.rupiku.domain.StreakCalculator
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
@@ -167,7 +165,7 @@ private fun StreakHeroHeader(
         ) {
             Text(
                 text = "${streak.days}",
-                style = RupiKuText.Display36.copy(fontSize = 42.sp, fontWeight = FontWeight.ExtraBold),
+                style = RupiKuText.Display42,
                 color = RupiKuColors.HeaderText,
             )
             Text(
@@ -285,12 +283,12 @@ private fun WeeklyActivityCard(
         ) {
             Text(
                 text = "7 Hari Terakhir",
-                style = RupiKuText.Title16.copy(fontSize = 14.sp),
+                style = RupiKuText.Title14,
                 color = RupiKuColors.Ink,
             )
             Text(
                 text = badgeText,
-                style = RupiKuText.Small12.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                style = RupiKuText.Micro11.copy(fontWeight = FontWeight.SemiBold),
                 color = badgeFg,
                 modifier = Modifier
                     .clip(CircleShape)
@@ -342,12 +340,12 @@ private fun WeeklyActivityCard(
                             isLit -> Icon(
                                 Icons.Rounded.Check,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = RupiKuColors.WhiteStatic,
                                 modifier = Modifier.size(16.dp),
                             )
                             isMissed -> Text(
                                 "1h",
-                                style = RupiKuText.Small12.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                style = RupiKuText.Micro10.copy(fontWeight = FontWeight.Bold),
                                 color = if (isDark) RupiKuColors.Yellow else RupiKuColors.Warning,
                             )
                             isGracePending -> Icon(
@@ -367,8 +365,7 @@ private fun WeeklyActivityCard(
 
                     Text(
                         text = item.label,
-                        style = RupiKuText.Small12.copy(
-                            fontSize = 11.sp,
+                        style = RupiKuText.Micro11.copy(
                             fontWeight = if (isToday || isGracePending) FontWeight.Bold else FontWeight.Medium,
                         ),
                         color = if (isToday || isGracePending) RupiKuColors.Ink else RupiKuColors.Secondary,
@@ -412,7 +409,7 @@ private fun FlameTierProgressCard(
         ) {
             Text(
                 text = "Tingkatan Api",
-                style = RupiKuText.Title16.copy(fontSize = 14.sp),
+                style = RupiKuText.Title14,
                 color = RupiKuColors.Ink,
             )
             Text(
@@ -480,7 +477,7 @@ private fun FlameTierProgressCard(
                     )
                     Text(
                         text = tier.shortRange,
-                        style = RupiKuText.Small12.copy(fontSize = 11.sp),
+                        style = RupiKuText.Micro11,
                         color = RupiKuColors.Secondary,
                     )
                 }

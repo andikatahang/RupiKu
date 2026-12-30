@@ -2,11 +2,9 @@ package com.nucleus.rupiku.ui.budget
 
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.KeypadExpression
-import com.nucleus.rupiku.domain.budget.LimitType
 import com.nucleus.rupiku.ui.sample.SampleData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,25 +31,11 @@ class BudgetFormReducerTest {
         assertTrue(unnamed.reduce(BudgetFormEvent.NameChanged("Makan enak")).canSave)
     }
 
-    @Test fun `value limit is unavailable without a source`() {
-        assertEquals(LimitType.RUPIAH, belanja.reduce(BudgetFormEvent.LimitTypeSelected(LimitType.VALUE)).limitType)
-    }
-
-    @Test fun `value limit is computed from source balance`() {
-        val s = belanja.reduce(BudgetFormEvent.SourceChosen(SampleData.bcaUtama))
-            .reduce(BudgetFormEvent.LimitTypeSelected(LimitType.VALUE))
-            .reduce(BudgetFormEvent.ValueChanged("0,10"))
-        assertEquals(197_500L, s.limitAmount)
+    @Test fun `rupiah limit computes daily preview from remaining period days`() {
+        val s = belanja.reduce(BudgetFormEvent.RupiahChanged("180.000"))
+        assertEquals(180_000L, s.limitAmount)
         assertTrue(s.canSave)
-        assertEquals(10_972L, s.dailyPreview)
-    }
-
-    @Test fun `removing the source switches back to rupiah`() {
-        val s = belanja.reduce(BudgetFormEvent.SourceChosen(SampleData.bcaUtama))
-            .reduce(BudgetFormEvent.LimitTypeSelected(LimitType.VALUE))
-            .reduce(BudgetFormEvent.SourceChosen(null))
-        assertNull(s.source)
-        assertEquals(LimitType.RUPIAH, s.limitType)
+        assertEquals(10_000L, s.dailyPreview)
     }
 
     @Test fun `rupiah limit must be above zero`() {

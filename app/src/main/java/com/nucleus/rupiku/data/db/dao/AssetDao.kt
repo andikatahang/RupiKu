@@ -38,6 +38,9 @@ interface AssetDao {
     @Query("UPDATE assets SET balance = :balance WHERE id = :id")
     suspend fun updateBalance(id: Long, balance: Long)
 
+    @Query("UPDATE assets SET name = :name WHERE id = :id")
+    suspend fun updateName(id: Long, name: String)
+
     @Delete
     suspend fun delete(entity: AssetEntity)
 

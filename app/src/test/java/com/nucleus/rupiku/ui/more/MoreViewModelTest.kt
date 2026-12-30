@@ -1,9 +1,6 @@
 package com.nucleus.rupiku.ui.more
 
 import android.net.Uri
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
 import com.nucleus.rupiku.data.prefs.UserPreferencesRepository
 import com.nucleus.rupiku.data.repository.AuthRepository
@@ -12,6 +9,7 @@ import com.nucleus.rupiku.data.repository.UserDataRepository
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.ui.assistant.accessLabel
 import com.nucleus.rupiku.ui.testing.FakeAssetRepository
+import com.nucleus.rupiku.ui.testing.FakePreferencesStore
 import com.nucleus.rupiku.ui.testing.FakeAuthRepository
 import com.nucleus.rupiku.ui.testing.FakeTransactionRepository
 import com.nucleus.rupiku.ui.testing.MainDispatcherRule
@@ -39,15 +37,7 @@ class MoreViewModelTest {
     private val transactions = FakeTransactionRepository()
     private val assets = FakeAssetRepository()
 
-    private val store = object : DataStore<Preferences> {
-        override val data = MutableStateFlow(emptyPreferences())
-        var failure: Exception? = null
-
-        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-            failure?.let { throw it }
-            return transform(data.value).also { data.value = it }
-        }
-    }
+    private val store = FakePreferencesStore()
     private val prefs = UserPreferencesRepository(store)
 
     private val userData = object : UserDataRepository {
@@ -251,6 +241,60 @@ class MoreViewModelTest {
 
         assertEquals(0, auth.signOutCount)
         assertEquals("Belum berhasil keluar. Coba lagi.", vm.state().message)
+    }
+
+    @Test
+    fun `keluar menghapus tanda tamu yang tertinggal`() = runBlocking {
+        prefs.setGuestMode(true)
+
+        viewModel().onEvent(MoreEvent.LogoutConfirmed)
+
+        assertFalse(prefs.preferences.first().guestMode)
+        assertEquals(1, auth.signOutCount)
+    }
+
+    @Test
+    fun `keluar dibatalkan jika tanda tamu tidak bisa dihapus`() = runBlocking<Unit> {
+        prefs.setGuestMode(true)
+        val vm = viewModel()
+        store.failure = IOException()
+
+        vm.onEvent(MoreEvent.LogoutConfirmed)
+
+        assertEquals(0, auth.signOutCount)
+        assertEquals("Belum berhasil keluar. Coba lagi.", vm.state().message)
+    }
+
+    @Test
+    fun `keluar tetap jalan saat preferensi gagal ditulis tanpa tanda tamu`() {
+        val vm = viewModel()
+        store.failure = IOException()
+
+        vm.onEvent(MoreEvent.LogoutConfirmed)
+
+        assertEquals(1, auth.signOutCount)
+    }
+
+    @Test
+    fun `keluar tetap jalan saat preferensi gagal dibaca`() {
+        val vm = viewModel()
+        store.readFailure = IOException()
+
+        vm.onEvent(MoreEvent.LogoutConfirmed)
+
+        assertEquals(1, auth.signOutCount)
+    }
+
+    @Test
+    fun `profil mengikuti sesi setelah layar dibuat`() {
+        auth.user.value = null
+        val vm = viewModel()
+        assertTrue(vm.state().isGuest)
+
+        auth.user.value = AuthUser("Sari", "sari@example.com")
+
+        assertFalse(vm.state().isGuest)
+        assertEquals("Sari", vm.state().user.name)
     }
 
     @Test

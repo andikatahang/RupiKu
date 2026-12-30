@@ -31,15 +31,16 @@ class BudgetDetailViewModelTest {
         type: TransactionType = TransactionType.EXPENSE,
         category: String = "makanan",
         date: LocalDate = TODAY,
+        budgetId: Long? = 1,
     ) = TransactionEntity(
         id = id, type = type, amount = 1_000, date = date, recordedAt = 0,
-        note = "", category = category, assetId = 1,
+        note = "", category = category, assetId = 1, budgetId = budgetId,
     )
 
-    @Test fun `shows only expenses of the category inside the period`() {
+    @Test fun `shows only expenses of the budget inside the period`() {
         transactions.transactions.value = listOf(
             tx(1),
-            tx(2, category = "minuman"),
+            tx(2, budgetId = 2),
             tx(3, date = TODAY.minusMonths(1)),
             tx(4, type = TransactionType.INCOME),
         )

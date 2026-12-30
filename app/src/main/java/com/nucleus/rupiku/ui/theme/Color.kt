@@ -47,6 +47,15 @@ object RupiKuColors {
     val PocketChip = Color(0x1AFFFFFF)
     val GoogleBlue = Color(0xFF4285F4)
     val Scrim = Color(0x800A0A0C)
+    val StatusDot = Color(0xFF8FD3A8)
+    val ViewfinderTop = Color(0xFF1F2430)
+    val ViewfinderBottom = Color(0xFF10131A)
+
+    // Palet diagram, bersama BlueLight dan Yellow
+    val ChartSky = Color(0xFF38BDF8)
+    val ChartGreen = Color(0xFF22C57E)
+    val ChartCoral = Color(0xFFFF6B7A)
+    val ChartAmber = Color(0xFFFF9F43)
 
     // Adaptive tokens
     val Ink: Color get() = pick(0xFF181818, 0xFFF5F5F3)
@@ -84,9 +93,15 @@ object RupiKuColors {
     val GlassSafe: Color get() = pick(0xFF1B6B40, 0xFF8FD3A8)
     val GlassWarning: Color get() = pick(0xFF9A5B00, 0xFFF9C23C)
     val GlassOver: Color get() = pick(0xFFB3261E, 0xFFFF8A80)
+    /** Tombol kaca di header biru. */
+    val GlassButton: Color get() = WhiteStatic.copy(alpha = if (isDark) 0.10f else 0.46f)
+    val GlassButtonBorder: Color get() = WhiteStatic.copy(alpha = if (isDark) 0.22f else 0.78f)
+    val GlassButtonContent: Color get() = if (isDark) WhiteStatic else BlueDark
     val DashedBorder: Color get() = pick(0xFFB9B9B2, 0xFF4D4D49)
     val EmptyCard: Color get() = pick(0xFFFAFAF8, 0xFF222220)
     val GoogleBadgeBg: Color get() = pick(0xFFF1F3F4, 0xFF2A2B2D)
+    val ErrorSurface: Color get() = pick(0xFFFFFDFD, 0xFF3D201E)
+    val AppreciationText: Color get() = pick(0xFF4A4A46, 0xFFCFCFC8)
     val SafeTint: Color get() = pick(0xFFE8F3EC, 0xFF1C3326)
     val ErrorTint: Color get() = pick(0xFFFCEDEC, 0xFF3D201E)
     val ChatCanvas: Color get() = pick(0xFFF4F6FA, 0xFF16171A)

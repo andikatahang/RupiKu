@@ -30,10 +30,10 @@ class FinanceSummaryBuilderTest {
         AssetWithPockets(AssetEntity(2, "Rahasia", "OVO", AssetEntity.SOURCE_EWALLET, 7_777), emptyList()),
     )
 
-    private fun tx(type: TransactionType, amount: Long, date: LocalDate, category: String?, assetId: Long) =
+    private fun tx(type: TransactionType, amount: Long, date: LocalDate, category: String?, assetId: Long, budgetId: Long? = null) =
         TransactionEntity(
             type = type, amount = amount, date = date, recordedAt = 0, note = "catatan pribadi",
-            category = category, assetId = assetId, pocketId = null,
+            category = category, assetId = assetId, pocketId = null, budgetId = budgetId,
         )
 
     private fun budget(id: Long, category: String, sourceAssetId: Long? = null) = BudgetWithUsage(
@@ -61,7 +61,7 @@ class FinanceSummaryBuilderTest {
             tx(TransactionType.EXPENSE, 9, today.minusMonths(1), "belanja", 1),
             tx(TransactionType.INCOME, 90, today, "gaji", 1),
             tx(TransactionType.TRANSFER, 44, today, null, 1),
-            tx(TransactionType.EXPENSE, 8_888, today, "belanja", 2),
+            tx(TransactionType.EXPENSE, 8_888, today, "belanja", 2, budgetId = 2),
         ),
         activeBudgets = listOf(budget(1, "makanan"), budget(2, "belanja"), budget(3, "hiburan", sourceAssetId = 2)),
         unpaidBills = listOf(bill(54, 1), bill(6_666, 2)),

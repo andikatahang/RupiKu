@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -57,8 +56,8 @@ import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** Status pemuatan data seragam untuk semua layar daftar (Fase 4 Room/Repository & panggilan async). */
 enum class DataLoadStatus { LOADING, ERROR, CONTENT }
@@ -166,7 +165,7 @@ fun SkeletonErrorMorph(
     )
     val heroBg by animateColorAsState(
         targetValue = if (isError) {
-            if (RupiKuColors.isDark) RupiKuColors.ErrorTint else Color(0xFFFFFDFD)
+            RupiKuColors.ErrorSurface
         } else {
             RupiKuColors.White
         },

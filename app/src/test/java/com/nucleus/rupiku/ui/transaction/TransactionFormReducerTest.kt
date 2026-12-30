@@ -5,6 +5,7 @@ import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.KeypadKey
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.budget.BudgetChoice
 import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.model.available
@@ -17,25 +18,86 @@ import org.junit.Test
 class TransactionFormReducerTest {
     private val base = TransactionFormUiState(
         date = SampleData.today, assets = SampleData.assets,
-        budgetSources = mapOf(Category.MAKANAN to SampleData.bcaUtama),
+        budgets = listOf(BudgetChoice(1, "Makan", Category.MAKANAN, SampleData.bcaUtama, SampleData.today.minusDays(30), SampleData.today, 100_000)),
     )
 
     private fun TransactionFormUiState.type(vararg digits: Int) =
         digits.fold(this) { s, d -> s.reduce(TransactionFormEvent.KeypadPressed(KeypadKey.Digit(d))) }
 
-    @Test fun `category opens amount sheet and preselects budget source`() {
+    @Test fun `category with a budget asks for the budget before the amount`() {
         val s = base.reduce(TransactionFormEvent.CategorySelected(Category.MAKANAN))
-        assertEquals(TxSheet.AMOUNT, s.sheet)
-        assertEquals(SampleData.bcaUtama, s.source)
+        assertEquals(TxSheet.BUDGET, s.sheet)
+        assertTrue(s.closingDiscards)
+
+        val picked = s.reduce(TransactionFormEvent.BudgetSelected(1))
+        assertEquals(TxSheet.AMOUNT, picked.sheet)
+        assertEquals(SampleData.bcaUtama, picked.source)
+
+        val without = s.reduce(TransactionFormEvent.BudgetSelected(null))
+        assertEquals(TxSheet.AMOUNT, without.sheet)
+        assertNull(without.selectedBudget)
+        assertNull(without.source)
+    }
+
+    @Test fun `category without a budget goes straight to the amount`() {
+        assertEquals(TxSheet.AMOUNT, base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).sheet)
+        val income = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
+        assertEquals(TxSheet.AMOUNT, income.reduce(TransactionFormEvent.CategorySelected(Category.GAJI)).sheet)
     }
 
     @Test fun `category without budget source leaves source empty`() {
         assertNull(base.reduce(TransactionFormEvent.CategorySelected(Category.BELANJA)).source)
     }
 
+    private val gocar = BudgetChoice(2, "Gocar", Category.TRANSPORTASI, null, SampleData.today, SampleData.today, 50_000)
+    private val gojek = gocar.copy(id = 3, name = "Gojek", source = SampleData.gopayUtama)
+
+    private fun reviewTransport() = base.copy(budgets = base.budgets + gocar + gojek)
+        .reduce(TransactionFormEvent.CategorySelected(Category.TRANSPORTASI)).type(9, 0, 0)
+        .copy(source = SampleData.bcaUtama)
+        .reduce(TransactionFormEvent.ReviewClicked)
+
+    @Test fun `two budgets in a category must be chosen on the review page`() {
+        val s = reviewTransport()
+        assertTrue(s.isReviewing)
+        assertNull(s.selectedBudget)
+        assertFalse(s.canSave)
+        assertEquals(listOf("bajet"), s.missingFields)
+
+        val picked = s.reduce(TransactionFormEvent.BudgetClicked).reduce(TransactionFormEvent.BudgetSelected(gojek.id))
+        assertEquals(gojek, picked.selectedBudget)
+        assertNull(picked.sheet)
+        assertTrue(picked.canSave)
+
+        val without = s.reduce(TransactionFormEvent.BudgetSelected(null))
+        assertNull(without.selectedBudget)
+        assertTrue(without.canSave)
+    }
+
+    @Test fun `picked budget only replaces a source the user did not choose`() {
+        val s = reviewTransport()
+        assertEquals(SampleData.bcaUtama, s.reduce(TransactionFormEvent.BudgetSelected(gojek.id)).source)
+        assertEquals(SampleData.gopayUtama, s.copy(isAutoSource = true).reduce(TransactionFormEvent.BudgetSelected(gojek.id)).source)
+
+        // Bajet atau kategori baru tanpa sumber: isian otomatis kembali ke Utama, pilihan pengguna bertahan.
+        val auto = s.copy(source = SampleData.gopayUtama, isAutoSource = true, isReviewing = true, budgets = listOf(gocar.copy(source = null)))
+        assertEquals(SampleData.bcaUtama, auto.reduce(TransactionFormEvent.BudgetSelected(gocar.id)).source)
+        assertEquals(SampleData.bcaUtama, auto.reduce(TransactionFormEvent.CategorySelected(Category.HIBURAN)).source)
+        val chosen = auto.copy(isAutoSource = false)
+        assertEquals(SampleData.gopayUtama, chosen.reduce(TransactionFormEvent.BudgetSelected(gocar.id)).source)
+        assertEquals(SampleData.gopayUtama, chosen.reduce(TransactionFormEvent.CategorySelected(Category.HIBURAN)).source)
+    }
+
+    @Test fun `category, date, and type changes recompute the budget`() {
+        val s = reviewTransport().reduce(TransactionFormEvent.BudgetSelected(gojek.id))
+        assertEquals("Makan", s.reduce(TransactionFormEvent.CategorySelected(Category.MAKANAN)).selectedBudget?.name)
+        assertNull(s.reduce(TransactionFormEvent.DatePicked(SampleData.today.minusDays(1))).selectedBudget)
+        assertTrue(s.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME)).budgetOptions.isEmpty())
+    }
+
     @Test fun `amount done needs a positive amount`() {
         val s = base.reduce(TransactionFormEvent.CategorySelected(Category.MAKANAN))
-        assertEquals(TxSheet.AMOUNT, s.reduce(TransactionFormEvent.AmountDone).sheet)
+        assertEquals(s.sheet, s.reduce(TransactionFormEvent.AmountDone).sheet)
         assertEquals(TxSheet.SOURCE, s.type(5).reduce(TransactionFormEvent.AmountDone).sheet)
     }
 
@@ -46,7 +108,7 @@ class TransactionFormReducerTest {
         assertFalse(s.canSave)
     }
 
-    @Test fun `income follows category then amount then source and closing source returns to amount`() {
+    @Test fun `income follows category then amount then source`() {
         val s = base.reduce(TransactionFormEvent.TypeSelected(TransactionType.INCOME))
         assertNull(s.sheet)
         val picked = s.reduce(TransactionFormEvent.CategorySelected(Category.GAJI))
@@ -55,7 +117,7 @@ class TransactionFormReducerTest {
         assertNull(picked.source)
         val src = picked.type(1).reduce(TransactionFormEvent.AmountDone)
         assertEquals(TxSheet.SOURCE, src.sheet)
-        assertEquals(TxSheet.AMOUNT, src.reduce(TransactionFormEvent.CloseSheet).sheet)
+        assertTrue(src.closingDiscards)
     }
 
     @Test fun `transfer first fills the shortfall and keeps the expense`() {

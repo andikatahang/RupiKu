@@ -79,23 +79,59 @@ class RoomBudgetRepositoryTest {
     }
 
     @Test
+    fun oneExpenseUsesOnlyItsOwnBudgetWhenTwoShareACategory() = runTest {
+        val gocar = repository.add(rupiahInput(name = "Gocar"), today)
+        val gojek = repository.add(rupiahInput(name = "Gojek"), today)
+        spend(20_000L, today, budgetId = gojek)
+        spend(5_000L, today)
+
+        assertEquals(mapOf(gocar to 0L, gojek to 20_000L), usage())
+    }
+
+    @Test
+    fun firstBudgetOfACategoryAdoptsEarlierExpensesButTheSecondDoesNot() = runTest {
+        spend(10_000L, date(12, 2))
+        spend(40_000L, today, category = "hiburan")
+        val first = repository.add(rupiahInput(), today)
+        spend(7_000L, today)
+        val second = repository.add(rupiahInput(), today)
+
+        assertEquals(mapOf(first to 10_000L, second to 0L), usage())
+
+        repository.delete(first)
+        assertEquals(listOf(null), db.transactionDao().getAll().filter { it.amount == 10_000L }.map { it.budgetId })
+    }
+
+    @Test
+    fun changingBudgetCategoryReleasesItsExpenses() = runTest {
+        spend(10_000L, today)
+        spend(3_000L, today, category = "minuman")
+        val id = repository.add(valueInput(), today)
+
+        repository.update(id, valueInput(category = "minuman"), today)
+
+        assertEquals(mapOf(id to 3_000L), usage())
+        assertEquals(null, db.transactionDao().getAll().single { it.amount == 10_000L }.budgetId)
+    }
+
+    @Test
     fun usageIsCountedPerPeriodRangeFromAnySource() = runTest {
         val weekly = repository.add(rupiahInput(period = BudgetPeriodType.WEEKLY), today)
         val monthly = repository.add(rupiahInput(), today)
-        spend(10_000L, date(12, 15), pocketId = utama)
-        spend(20_000L, date(12, 2), pocketId = null)
-        spend(40_000L, date(12, 15), category = "hiburan")
+        spend(10_000L, date(12, 15), pocketId = utama, budgetId = weekly)
+        spend(20_000L, date(12, 2), pocketId = null, budgetId = monthly)
+        spend(30_000L, date(12, 2), budgetId = weekly)
 
-        assertEquals(mapOf(weekly to 10_000L, monthly to 30_000L), usage())
+        assertEquals(mapOf(weekly to 10_000L, monthly to 20_000L), usage())
     }
 
     @Test
     fun expensesOnBothPeriodEdgesCountButNotOneDayOutside() = runTest {
         val id = repository.add(rupiahInput(), today)
-        spend(1L, date(11, 30))
-        spend(10L, date(12, 1))
-        spend(100L, date(12, 31))
-        spend(1_000L, LocalDate.of(2027, 1, 1))
+        spend(1L, date(11, 30), budgetId = id)
+        spend(10L, date(12, 1), budgetId = id)
+        spend(100L, date(12, 31), budgetId = id)
+        spend(1_000L, LocalDate.of(2027, 1, 1), budgetId = id)
 
         assertEquals(mapOf(id to 110L), usage())
     }
@@ -111,11 +147,11 @@ class RoomBudgetRepositoryTest {
 
     @Test
     fun observeBudgetsEmitsAgainWhenTransactionsChange() = runTest {
-        repository.add(rupiahInput(), today)
+        val id = repository.add(rupiahInput(), today)
         val emissions = repository.observeBudgets().produceIn(backgroundScope)
         assertEquals(0L, emissions.receive().single().used)
 
-        spend(25_000L, today)
+        spend(25_000L, today, budgetId = id)
 
         assertEquals(25_000L, emissions.receive().single().used)
     }
@@ -123,7 +159,7 @@ class RoomBudgetRepositoryTest {
     @Test
     fun refreshStartsNewPeriodAndRecalculatesValueLimit() = runTest {
         val id = repository.add(valueInput(), today)
-        spend(100_000L, today)
+        spend(100_000L, today, budgetId = id)
         setPocketBalance(1_000_000L)
 
         repository.refreshPeriods(january)
@@ -147,7 +183,7 @@ class RoomBudgetRepositoryTest {
     }
 
     @Test
-    fun refreshFinishesNonRepeatingBudgetAndKeepsItsDates() = runTest {
+    fun refreshRenewsEvenABudgetSavedAsNonRepeating() = runTest {
         val id = repository.add(rupiahInput(repeat = false), today)
         val before = budget(id)
 
@@ -155,7 +191,10 @@ class RoomBudgetRepositoryTest {
         assertEquals(before, budget(id))
 
         repository.refreshPeriods(january)
-        assertEquals(before.copy(finished = true), budget(id))
+        assertEquals(
+            before.copy(repeat = true, startDate = LocalDate.of(2027, 1, 1), endDate = LocalDate.of(2027, 1, 31)),
+            budget(id),
+        )
     }
 
     @Test
@@ -232,21 +271,6 @@ class RoomBudgetRepositoryTest {
     }
 
     @Test
-    fun editingFinishedBudgetReactivatesIt() = runTest {
-        val id = repository.add(valueInput(repeat = false), today)
-        repository.refreshPeriods(january)
-        setPocketBalance(1_000_000L)
-
-        repository.update(id, valueInput(repeat = false), january)
-
-        val edited = budget(id)
-        assertEquals(false, edited.finished)
-        assertEquals(LocalDate.of(2027, 1, 1), edited.startDate)
-        assertEquals(LocalDate.of(2027, 1, 31), edited.endDate)
-        assertEquals(250_000L, edited.limitAmount)
-    }
-
-    @Test
     fun invalidInputIsRejectedByAddAndUpdate() = runTest {
         val id = repository.add(rupiahInput(), today)
         val before = db.budgetDao().getAll()
@@ -279,21 +303,6 @@ class RoomBudgetRepositoryTest {
         repository.delete(999L)
 
         assertEquals(listOf(second), db.budgetDao().getAll().map { it.id })
-    }
-
-    @Test
-    fun sourceForCategoryUsesFirstActiveBudgetThatHasASource() = runTest {
-        assertEquals(null, repository.sourceForCategory("makanan"))
-        repository.add(valueInput(repeat = false), today)
-        repository.refreshPeriods(january)
-        repository.add(rupiahInput(), january)
-        assertEquals(null, repository.sourceForCategory("makanan"))
-
-        repository.add(rupiahInput(source = FundSource(bca, null)), january)
-        repository.add(valueInput(), january)
-
-        assertEquals(FundSource(bca, null), repository.sourceForCategory("makanan"))
-        assertEquals(null, repository.sourceForCategory("hiburan"))
     }
 
     private fun date(month: Int, day: Int) = LocalDate.of(2026, month, day)
@@ -329,6 +338,7 @@ class RoomBudgetRepositoryTest {
         type: TransactionType = TransactionType.EXPENSE,
         category: String? = "makanan",
         pocketId: Long? = null,
+        budgetId: Long? = null,
     ) {
         db.transactionDao().insert(
             TransactionEntity(
@@ -340,6 +350,7 @@ class RoomBudgetRepositoryTest {
                 category = category,
                 assetId = bca,
                 pocketId = pocketId,
+                budgetId = budgetId,
             ),
         )
     }

@@ -126,6 +126,43 @@ class RoomAssetRepositoryTest {
     }
 
     @Test
+    fun deletingAssetRemovesItsRecordsButKeepsOtherAssetsAndBudgets() = runTest {
+        val deleted = mutableListOf<Pair<Long, List<String>>>()
+        val repository = RoomAssetRepository(db, BalanceLedger(db)) { id, photos -> deleted += id to photos }
+        val refs = insertReferences()
+        val gopay = repository.addAsset("GoPay", "GoPay", AssetEntity.SOURCE_EWALLET, 300_000L)
+        val template = db.transactionDao().getById(refs.transaction)!!
+        // Pindah dana masuk ke BCA ikut terhapus; pengeluaran GoPay tetap.
+        db.transactionDao().insert(
+            template.copy(id = 0, assetId = gopay, pocketId = null, toAssetId = bca, toPocketId = jajan, receiptUri = "receipts/a.jpg"),
+        )
+        val kept = db.transactionDao().insert(
+            template.copy(
+                id = 0, type = TransactionType.EXPENSE, category = "makanan",
+                assetId = gopay, pocketId = null, toAssetId = null, toPocketId = null,
+            ),
+        )
+        db.budgetDao().update(
+            db.budgetDao().getById(refs.budget)!!.copy(limitType = LimitType.VALUE, limitValue = BigDecimal("0.5"), limitAmount = 70_000L),
+        )
+        assertEquals(AssetUsage(transactions = 2, bills = 1), repository.usageOf(bca))
+
+        repository.deleteAsset(bca)
+
+        assertEquals(listOf(gopay to 300_000L), db.assetDao().getAll().map { it.id to it.balance })
+        assertTrue(db.pocketDao().getAll().isEmpty())
+        assertEquals(listOf(kept), db.transactionDao().getAll().map { it.id })
+        assertTrue(db.subscriptionDao().getAll().isEmpty())
+        val budget = db.budgetDao().getById(refs.budget)!!
+        assertEquals(listOf(null, null, LimitType.RUPIAH, 70_000L), listOf(budget.sourceAssetId, budget.sourcePocketId, budget.limitType, budget.limitAmount))
+        assertEquals(0, budget.limitValue.compareTo(BigDecimal(70_000)))
+        assertEquals(listOf(bca to listOf("receipts/a.jpg")), deleted)
+
+        repository.deleteAsset(bca)
+        assertEquals(1, deleted.size)
+    }
+
+    @Test
     fun pocketTotalOverAssetBalanceChangesNothing() = runTest {
         assertRejected<InsufficientBalanceException>(
             listOf(PocketInput(utama, "Harian", 4_000_000L), PocketInput(null, "Baru", 1_000_001L)),

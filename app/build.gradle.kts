@@ -1,9 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
 }
+
+// Rahasia: hanya di local.properties, tidak pernah di repo. Kosong = tiap HP membuat tokennya sendiri.
+val appCheckDebugToken: String = rootProject.file("local.properties").takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.reader().use(::load) } }
+    ?.getProperty("appCheckDebugToken").orEmpty().trim()
 
 android {
     namespace = "com.nucleus.rupiku"
@@ -22,6 +29,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "APP_CHECK_DEBUG_TOKEN", "\"$appCheckDebugToken\"")
+        }
         release {
             optimization {
                 enable = true
@@ -36,6 +46,7 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
     buildFeatures {
         compose = true
         buildConfig = true

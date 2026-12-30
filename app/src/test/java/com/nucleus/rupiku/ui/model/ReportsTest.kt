@@ -65,20 +65,16 @@ class ReportsTest {
     }
 
     @Test
-    fun `pemasukan dikelompokkan per aset dan terbesar dulu`() {
-        val assets = listOf(
-            AssetUi(1, "BCA", AssetSource.BANK, 0, emptyList()),
-            AssetUi(2, "GoPay", AssetSource.EWALLET, 0, emptyList()),
-        )
+    fun `pemasukan dikelompokkan per kategori dan terbesar dulu`() {
         val report = incomeReport(
             listOf(
-                tx(dec(3), 100_000, TransactionType.INCOME, 1),
-                tx(dec(4), 200_000, TransactionType.INCOME, 2),
-                tx(dec(5), 100_000, TransactionType.INCOME, 2),
-                tx(nov(4), 50_000, TransactionType.INCOME, 1),
+                tx(dec(3), 100_000, TransactionType.INCOME, 1, Category.INVESTASI),
+                tx(dec(4), 200_000, TransactionType.INCOME, 2, Category.GAJI),
+                tx(dec(5), 100_000, TransactionType.INCOME, 1, Category.GAJI),
+                tx(nov(4), 50_000, TransactionType.INCOME, 1, Category.GAJI),
                 tx(dec(6), 9_000),
             ),
-            assets, ReportRange.MONTHLY, december, today,
+            emptyList(), ReportRange.MONTHLY, december, today,
         )
         assertEquals(
             IncomeReportUi(
@@ -86,8 +82,8 @@ class ReportsTest {
                 previousLabel = "November",
                 previousTotal = 50_000,
                 items = listOf(
-                    IncomeItemUi(2, "GoPay", AssetSource.EWALLET, 300_000, 75),
-                    IncomeItemUi(1, "BCA", AssetSource.BANK, 100_000, 25),
+                    IncomeItemUi(Category.GAJI, 300_000, 75),
+                    IncomeItemUi(Category.INVESTASI, 100_000, 25),
                 ),
             ),
             report,

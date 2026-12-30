@@ -1,6 +1,9 @@
 package com.nucleus.rupiku.ui.testing
 
 import android.app.Activity
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import com.nucleus.rupiku.data.db.dao.CustomCategoryDao
 import com.nucleus.rupiku.data.db.entity.AssetEntity
 import com.nucleus.rupiku.data.db.entity.AssetWithPockets
@@ -10,7 +13,9 @@ import com.nucleus.rupiku.data.db.entity.CustomCategoryEntity
 import com.nucleus.rupiku.data.db.entity.PocketEntity
 import com.nucleus.rupiku.data.db.entity.SubscriptionEntity
 import com.nucleus.rupiku.data.db.entity.TransactionEntity
+import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
 import com.nucleus.rupiku.data.repository.AssetRepository
+import com.nucleus.rupiku.data.repository.AssetUsage
 import com.nucleus.rupiku.data.repository.AuthRepository
 import com.nucleus.rupiku.data.repository.AuthUser
 import com.nucleus.rupiku.data.repository.BudgetInput
@@ -23,13 +28,13 @@ import com.nucleus.rupiku.data.repository.SubscriptionRepository
 import com.nucleus.rupiku.data.repository.TransactionRepository
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.subscription.BillingPeriod
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
 
 /*
  * Repository palsu untuk test ViewModel. Isi [MutableStateFlow]-nya untuk menyiapkan data, baca daftar
@@ -53,6 +58,19 @@ class FakeAssetRepository : AssetRepository {
         return asset.id
     }
 
+    val renamed = mutableListOf<Pair<Long, String>>()
+
+    override suspend fun renameAsset(assetId: Long, name: String) {
+        failure?.let { throw it }
+        val trimmed = name.trim()
+        renamed += assetId to trimmed
+        assets.update { list ->
+            list.map { item ->
+                if (item.asset.id != assetId) item else item.copy(asset = item.asset.copy(name = trimmed))
+            }
+        }
+    }
+
     override suspend fun savePockets(assetId: Long, pockets: List<PocketInput>) {
         failure?.let { throw it }
         savedPockets += assetId to pockets
@@ -63,6 +81,16 @@ class FakeAssetRepository : AssetRepository {
                 item.copy(pockets = pockets.map { PocketEntity(it.id ?: newId++, assetId, it.name, it.balance) })
             }
         }
+    }
+
+    val deleted = mutableListOf<Long>()
+
+    override suspend fun usageOf(assetId: Long) = AssetUsage(transactions = 2, bills = 1)
+
+    override suspend fun deleteAsset(assetId: Long) {
+        failure?.let { throw it }
+        deleted += assetId
+        assets.update { list -> list.filterNot { it.asset.id == assetId } }
     }
 
     override suspend fun balanceOf(source: FundSource): Long {
@@ -99,19 +127,25 @@ class FakeTransactionRepository(
 
     override suspend fun getById(id: Long): TransactionEntity? = transactions.value.firstOrNull { it.id == id }
 
-    override suspend fun add(transaction: TransactionEntity): Long {
+    val items = mutableMapOf<Long, List<TransactionItemEntity>>()
+
+    override suspend fun getItems(transactionId: Long) = items[transactionId].orEmpty()
+
+    override suspend fun add(transaction: TransactionEntity, items: List<TransactionItemEntity>): Long {
         failure?.let { throw it }
         val saved = transaction.copy(id = nextId(transactions.value.map { it.id }), recordedAt = clock.millis())
         added += saved
+        this.items[saved.id] = items
         transactions.update { it + saved }
         return saved.id
     }
 
-    override suspend fun update(transaction: TransactionEntity) {
+    override suspend fun update(transaction: TransactionEntity, items: List<TransactionItemEntity>?) {
         failure?.let { throw it }
         val old = checkNotNull(getById(transaction.id)) { "Transaksi ${transaction.id} tidak ada" }
         val saved = transaction.copy(recordedAt = old.recordedAt, inputSource = old.inputSource)
         updated += saved
+        if (items != null) this.items[saved.id] = items
         transactions.update { list -> list.map { if (it.id == saved.id) saved else it } }
     }
 
@@ -124,7 +158,6 @@ class FakeTransactionRepository(
 
 class FakeBudgetRepository : BudgetRepository {
     val budgets = MutableStateFlow<List<BudgetWithUsage>>(emptyList())
-    val categorySources = mutableMapOf<String, FundSource>()
     val added = mutableListOf<Pair<BudgetInput, LocalDate>>()
     val updated = mutableListOf<Triple<Long, BudgetInput, LocalDate>>()
     val deleted = mutableListOf<Long>()
@@ -155,7 +188,6 @@ class FakeBudgetRepository : BudgetRepository {
         refreshed += today
     }
 
-    override suspend fun sourceForCategory(category: String): FundSource? = categorySources[category]
 }
 
 data class AddedSubscription(
@@ -244,6 +276,18 @@ class FakeAuthRepository : AuthRepository {
         failure?.let { throw it }
         signOutCount++
         user.value = null
+    }
+}
+
+class FakePreferencesStore : DataStore<Preferences> {
+    private val state = MutableStateFlow(emptyPreferences())
+    var failure: Exception? = null
+    var readFailure: Exception? = null
+    override val data: Flow<Preferences> = state.map { saved -> readFailure?.let { throw it } ?: saved }
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+        failure?.let { throw it }
+        return transform(state.value).also { state.value = it }
     }
 }
 

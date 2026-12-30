@@ -176,4 +176,35 @@ class ActivityViewModelTest {
         assertEquals(DataLoadStatus.CONTENT, vm.uiState.value.loadStatus)
         assertEquals(30_000L, vm.uiState.value.report.total)
     }
+
+    @Test fun `opening report tab caps period to previous month (H-1 month)`() {
+        seed()
+        val vm = viewModel()
+        assertEquals(YearMonth.of(2026, 12), vm.uiState.value.selectedPeriod)
+
+        vm.onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT))
+        assertEquals(november, vm.uiState.value.selectedPeriod)
+
+        // Memilih bulan berjalan di Laporan ditahan di H-1 bulan (November).
+        vm.onEvent(ActivityEvent.PeriodSelected(YearMonth.of(2026, 12)))
+        assertEquals(november, vm.uiState.value.selectedPeriod)
+    }
+
+    @Test fun `trend line chart tracks expense and income, and hides on transfer`() {
+        seed()
+        val vm = viewModel()
+
+        val expenseTrend = buildActivityTrend(vm.uiState.value)!!
+        assertEquals(TransactionType.EXPENSE, expenseTrend.type)
+        assertEquals(30_000L, expenseTrend.displayTotal)
+        assertEquals(50_000L, expenseTrend.previousSeries.last())
+
+        vm.onEvent(ActivityEvent.QuickTypeSelected(TransactionType.INCOME))
+        val incomeTrend = buildActivityTrend(vm.uiState.value)!!
+        assertEquals(TransactionType.INCOME, incomeTrend.type)
+        assertEquals(70_000L, incomeTrend.displayTotal)
+
+        vm.onEvent(ActivityEvent.QuickTypeSelected(TransactionType.TRANSFER))
+        assertEquals(null, buildActivityTrend(vm.uiState.value))
+    }
 }

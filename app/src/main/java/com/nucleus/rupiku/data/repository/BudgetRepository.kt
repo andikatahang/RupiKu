@@ -29,7 +29,4 @@ interface BudgetRepository {
     suspend fun delete(id: Long)
 
     suspend fun refreshPeriods(today: LocalDate)
-
-    /** Sumber dana bajet aktif pertama di kategori itu yang punya sumber (FR-006). */
-    suspend fun sourceForCategory(category: String): FundSource?
 }
