@@ -5,6 +5,7 @@ import com.nucleus.rupiku.ai.MAX_AMOUNT
 import com.nucleus.rupiku.ai.MAX_ITEM_NAME
 import com.nucleus.rupiku.ai.MAX_QUANTITY
 import com.nucleus.rupiku.ai.ReceiptItem
+import com.nucleus.rupiku.ai.clampNoteWords
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.InputSource
@@ -33,7 +34,7 @@ data class ItemForm(val index: Int? = null, val name: String = "", val quantity:
         get() = ReceiptItem(name.trim(), unitPrice.toLongOrNull() ?: 0, quantity.toIntOrNull() ?: 0).takeIf { it.isValid }
 }
 
-enum class VoiceCaptureStage { LISTENING, PROCESSING }
+enum class VoiceCaptureStage { LISTENING, PROCESSING, SUCCESS, ERROR }
 
 enum class CameraCaptureStage { CAPTURE, SCANNING }
 
@@ -303,7 +304,7 @@ private fun TransactionFormUiState.reduceEntry(event: TransactionFormEvent): Tra
         copy(customCategories = (customCategories + event.category).distinctBy { it.key }, newCategoryName = "", newCategoryIcon = null)
             .reduce(TransactionFormEvent.CategorySelected(event.category))
     is TransactionFormEvent.KeypadPressed -> copy(amount = amount.press(event.key), drafted = drafted - DraftField.AMOUNT)
-    is TransactionFormEvent.NoteChanged -> copy(note = event.note, drafted = drafted - DraftField.NOTE)
+    is TransactionFormEvent.NoteChanged -> copy(note = clampNoteWords(event.note), drafted = drafted - DraftField.NOTE)
     is TransactionFormEvent.ItemNameChanged -> copy(itemName = event.name, drafted = drafted - DraftField.ITEM_NAME)
     is TransactionFormEvent.ItemClicked -> copy(
         sheet = TxSheet.ITEM,

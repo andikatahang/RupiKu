@@ -34,7 +34,12 @@ class ActivityViewModel(
     private val today: StateFlow<LocalDate>,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
-        ActivityUiState(tab = tab, today = today.value, loadStatus = DataLoadStatus.LOADING),
+        ActivityUiState(
+            tab = tab,
+            today = today.value,
+            selectedPeriod = if (tab == ActivityTab.REPORT) YearMonth.from(today.value).minusMonths(1) else YearMonth.from(today.value),
+            loadStatus = DataLoadStatus.LOADING,
+        ),
     )
     val uiState: StateFlow<ActivityUiState> = _uiState.asStateFlow()
 
@@ -47,8 +52,25 @@ class ActivityViewModel(
     }
 
     fun onEvent(event: ActivityEvent) {
+        val currentMonth = YearMonth.from(today.value)
+        val prevMonth = currentMonth.minusMonths(1)
         when (event) {
-            is ActivityEvent.PeriodSelected -> period.value = event.period
+            is ActivityEvent.TabSelected -> {
+                _uiState.update { it.reduce(event) }
+                if (event.tab == ActivityTab.REPORT) {
+                    if (period.value > prevMonth) period.value = prevMonth
+                } else {
+                    if (period.value < prevMonth || period.value > currentMonth) period.value = currentMonth
+                }
+            }
+            is ActivityEvent.PeriodSelected -> {
+                val target = if (_uiState.value.tab == ActivityTab.REPORT && event.period > prevMonth) {
+                    prevMonth
+                } else {
+                    event.period
+                }
+                period.value = target
+            }
             ActivityEvent.RetryClicked -> load()
             is ActivityEvent.ReportRangeSelected -> _uiState.update { it.reduce(event).withReports() }
             else -> _uiState.update { it.reduce(event) }
@@ -77,7 +99,7 @@ class ActivityViewModel(
                     transactions = list.map { it.toUi(custom) },
                     assets = assetList.map { it.toUi() },
                     categoryChoices = Category.orderable(custom).sortedByOrder(order),
-                    years = (years + day.year).distinct().sortedDescending(),
+                    years = (years + day.year + YearMonth.from(day).minusMonths(1).year).distinct().sortedDescending(),
                     loadStatus = DataLoadStatus.CONTENT,
                 ).withReports()
             }
@@ -89,11 +111,13 @@ class ActivityViewModel(
         ) { apply -> _uiState.update(apply) }
     }
 
-    /** Bulan dan minggu terpilih beserta pembandingnya, sehingga ganti mingguan/bulanan tidak perlu membaca ulang. */
+    /** Bulan dan minggu terpilih beserta pembandingnya + 2 bulan terbaru untuk line chart tren Aktivitas. */
     private fun observedRange(period: YearMonth, today: LocalDate): DateRange {
+        val currentMonth = YearMonth.from(today)
+        val prevMonth = currentMonth.minusMonths(1)
         val ranges = ReportRange.entries.flatMap {
             listOf(reportDates(it, period, today), previousDates(it, period, today))
-        }
+        } + DateRange(prevMonth.atDay(1), currentMonth.atEndOfMonth())
         return DateRange(ranges.minOf { it.start }, ranges.maxOf { it.end })
     }
 }

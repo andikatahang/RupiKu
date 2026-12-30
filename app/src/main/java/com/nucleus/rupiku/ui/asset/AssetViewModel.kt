@@ -45,10 +45,12 @@ class AssetViewModel(
     fun onEvent(event: AssetDetailEvent) {
         when (event) {
             AssetDetailEvent.SavePocketsClicked -> savePockets()
+            AssetDetailEvent.SaveAssetNameClicked -> saveAssetName()
             AssetDetailEvent.RetryClicked -> load()
-            AssetDetailEvent.DeleteClicked -> runDelete("Aset gagal dimuat. Coba lagi.") {
-                val usage = assets.usageOf(assetId)
-                _uiState.update { it.copy(deleteUsage = usage, message = null) }
+            AssetDetailEvent.DeleteClicked -> openDeleteConfirm()
+            AssetDetailEvent.DeleteFromEditClicked -> {
+                _uiState.update { it.copy(editName = null, saveStatus = SaveMorphStatus.IDLE, message = null) }
+                openDeleteConfirm()
             }
             AssetDetailEvent.DeleteConfirmed -> {
                 _uiState.update { it.copy(deleteUsage = null) }
@@ -57,6 +59,11 @@ class AssetViewModel(
             }
             else -> _uiState.update { it.reduce(event) }
         }
+    }
+
+    private fun openDeleteConfirm() = runDelete("Aset gagal dimuat. Coba lagi.") {
+        val usage = assets.usageOf(assetId)
+        _uiState.update { it.copy(deleteUsage = usage, message = null) }
     }
 
     private fun load() {
@@ -123,6 +130,18 @@ class AssetViewModel(
             onStatus = { status, message -> _uiState.update { it.copy(saveStatus = status, message = message) } },
         ) {
             assets.savePockets(assetId, editor.map { PocketInput(it.id, it.name.trim(), it.amount) })
+        }
+    }
+
+    private fun saveAssetName() {
+        val state = _uiState.value
+        val name = state.editName?.trim() ?: return
+        if (state.saveStatus != SaveMorphStatus.IDLE || !state.canSaveEditName) return
+        launchSave(
+            errorMessage = { "Nama aset gagal diubah. Coba lagi." },
+            onStatus = { status, message -> _uiState.update { it.copy(saveStatus = status, message = message) } },
+        ) {
+            assets.renameAsset(assetId, name)
         }
     }
 }

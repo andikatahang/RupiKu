@@ -7,17 +7,19 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,19 +29,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.nucleus.rupiku.ui.components.OutlineButton
+import com.nucleus.rupiku.R
+import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.StepBottomSheet
+import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
@@ -48,74 +55,76 @@ import com.nucleus.rupiku.ui.theme.RupiKuTokens
 internal fun CameraInputSheet(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
     val isCapture = state.cameraStage == CameraCaptureStage.CAPTURE
     StepBottomSheet(
-        title = "Foto / pilih struk",
+        title = if (isCapture) "Scan struk" else "Memindai struk",
         onClose = { onEvent(TransactionFormEvent.CloseSheet) },
-        primaryLabel = if (isCapture) "Ambil foto struk" else null,
-        dismissOnPrimary = false,
         message = state.message,
-        onPrimary = { onEvent(TransactionFormEvent.TakePhotoClicked) },
-        secondary = if (isCapture) {
-            {
-                OutlineButton(
-                    text = "Pilih gambar dari galeri",
-                    onClick = { onEvent(TransactionFormEvent.PickPhotoClicked) },
-                    leading = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                )
-            }
-        } else {
-            null
-        },
     ) {
-        if (isCapture) CameraViewfinderBody() else ReceiptScanningBody()
+        if (isCapture) CameraCaptureBody(onEvent) else ReceiptScanningBody()
     }
 }
 
 @Composable
-private fun CameraViewfinderBody() {
-    val frameShape = RoundedCornerShape(RupiKuTokens.Radius.Lg)
-    Box(
+private fun CameraCaptureBody(onEvent: (TransactionFormEvent) -> Unit) {
+    Column(
         Modifier
             .fillMaxWidth()
-            .height(216.dp)
-            .clip(frameShape)
-            .background(Brush.linearGradient(listOf(RupiKuColors.ViewfinderTop, RupiKuColors.ViewfinderBottom))),
-        contentAlignment = Alignment.Center,
+            .padding(top = RupiKuTokens.Space.Xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Image(
+            painter = painterResource(R.drawable.ic_scan_struk),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(94.dp),
+        )
         Column(
+            Modifier.padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                "Foto atau pilih gambar struk",
+                style = RupiKuText.Title16,
+                color = RupiKuColors.Ink,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                "Pastikan total dan daftar barang terlihat jelas. Foto akan otomatis dilampirkan ke transaksi.",
+                style = RupiKuText.Caption13,
+                color = RupiKuColors.Secondary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(top = 2.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.size(168.dp, 144.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawRoundRect(
-                        color = RupiKuColors.GlowLight.copy(alpha = 0.55f),
-                        cornerRadius = CornerRadius(14.dp.toPx()),
-                        style = Stroke(
-                            width = 1.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
-                        ),
-                    )
-                }
-                Column(
-                    Modifier.padding(horizontal = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(Icons.Rounded.PhotoCamera, contentDescription = null, tint = RupiKuColors.GlowLight, modifier = Modifier.size(26.dp))
-                    Text("Arahkan ke struk", style = RupiKuText.LabelStrong14, color = RupiKuColors.GlowLight)
-                    Text(
-                        "Nominal, kategori & tanggal terisi otomatis",
-                        style = RupiKuText.Small12,
-                        color = RupiKuColors.WhiteStatic.copy(alpha = 0.72f),
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-            Text(
-                "Foto struk otomatis dilampirkan ke transaksi",
-                style = RupiKuText.Small12,
-                color = RupiKuColors.WhiteStatic.copy(alpha = 0.74f),
+            PrimaryButton(
+                text = "Ambil foto struk",
+                onClick = { onEvent(TransactionFormEvent.TakePhotoClicked) },
+                icon = Icons.Rounded.PhotoCamera,
             )
+            val galleryInteraction = remember { MutableInteractionSource() }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .squishyPress(galleryInteraction)
+                    .clip(CircleShape)
+                    .background(RupiKuColors.Note)
+                    .clickable(
+                        interactionSource = galleryInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = { onEvent(TransactionFormEvent.PickPhotoClicked) },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            ) {
+                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(20.dp))
+                Text("Pilih gambar dari galeri", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
+            }
         }
     }
 }
@@ -124,9 +133,9 @@ private fun CameraViewfinderBody() {
 private fun ReceiptScanningBody() {
     val infinite = rememberInfiniteTransition(label = "receipt_scan")
     val beamProgress by infinite.animateFloat(
-        initialValue = 0.12f,
-        targetValue = 0.86f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        initialValue = 0.14f,
+        targetValue = 0.84f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "scan_beam",
     )
 
@@ -135,40 +144,62 @@ private fun ReceiptScanningBody() {
             .fillMaxWidth()
             .padding(vertical = RupiKuTokens.Space.Md),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(
             Modifier
-                .size(176.dp, 192.dp)
-                .clip(RoundedCornerShape(RupiKuTokens.Radius.Lg))
-                .background(RupiKuColors.EmptyCard)
-                .border(1.dp, RupiKuColors.TileBorder, RoundedCornerShape(RupiKuTokens.Radius.Lg)),
+                .size(164.dp, 180.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(RupiKuColors.Note),
         ) {
             Column(
-                Modifier.fillMaxSize().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxSize().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
-                listOf(0.6f, 0.4f, 1f, 0.85f, 0.7f, 0.9f, 0.55f, 0.8f).forEach { width ->
-                    Box(Modifier.fillMaxWidth(width).height(10.dp).clip(CircleShape).background(RupiKuColors.Line))
+                Box(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .fillMaxWidth(0.54f)
+                        .height(8.dp)
+                        .clip(CircleShape)
+                        .background(RupiKuColors.TileBorder),
+                )
+                listOf(1f, 0.80f, 0.90f).forEach { w ->
+                    Box(Modifier.fillMaxWidth(w).height(7.dp).clip(CircleShape).background(RupiKuColors.Line))
                 }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.TileBorder))
+                Box(Modifier.fillMaxWidth(0.68f).height(9.dp).clip(CircleShape).background(RupiKuColors.Ink.copy(alpha = 0.18f)))
+                Box(Modifier.fillMaxWidth(0.46f).height(7.dp).clip(CircleShape).background(RupiKuColors.Line))
             }
             Canvas(Modifier.fillMaxSize()) {
                 val y = size.height * beamProgress
+                val trailH = 26.dp.toPx()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, RupiKuColors.BlueLight.copy(alpha = 0.22f)),
+                        startY = (y - trailH).coerceAtLeast(0f),
+                        endY = y,
+                    ),
+                    topLeft = Offset(0f, (y - trailH).coerceAtLeast(0f)),
+                    size = Size(size.width, trailH.coerceAtMost(y)),
+                )
                 drawLine(
                     color = RupiKuColors.BlueLight,
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
-                    strokeWidth = 2.5.dp.toPx(),
+                    strokeWidth = 2.4.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
         }
-        Text("Memindai struk…", style = RupiKuText.Title16, color = RupiKuColors.Ink)
-        Text(
-            "Membaca total, kategori, dan tanggal transaksi",
-            style = RupiKuText.Caption13,
-            color = RupiKuColors.Secondary,
-            textAlign = TextAlign.Center,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Membaca isi struk…", style = RupiKuText.Title16, color = RupiKuColors.Ink)
+            Text(
+                "Mengekstrak total, barang, kategori & tanggal",
+                style = RupiKuText.Caption13,
+                color = RupiKuColors.Secondary,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.nucleus.rupiku.ui.activity
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
+import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.sample.SampleData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -62,5 +63,24 @@ class ActivityReducerTest {
         val switched = picked.reduce(ActivityEvent.ReportChartKindSelected(ReportChartKind.INCOME))
         assertEquals(ReportChartKind.INCOME, switched.reportChartKind)
         assertNull(switched.selectedReportSliceKey)
+    }
+
+    @Test fun `asset source filter keeps matching asset types and clear removes it`() {
+        val applied = state.reduce(ActivityEvent.FilterClicked)
+            .reduce(ActivityEvent.FilterAssetSourceToggled(AssetSource.EWALLET))
+            .reduce(ActivityEvent.FilterApplied)
+        val ewalletAssetIds = SampleData.assets.filter { it.source == AssetSource.EWALLET }.map { it.id }.toSet()
+        val matched = applied.history.flatMap { it.items }
+        assertEquals(1, applied.detailFilterCount)
+        assertEquals("E-Wallet", applied.detailFilterSummary)
+        assertEquals(true, matched.isNotEmpty())
+        assertEquals(
+            true,
+            matched.all { it.source.assetId in ewalletAssetIds || it.target?.assetId in ewalletAssetIds },
+        )
+
+        val cleared = applied.reduce(ActivityEvent.ClearDetailFilters)
+        assertEquals(0, cleared.detailFilterCount)
+        assertEquals(30, cleared.ids().size)
     }
 }

@@ -14,7 +14,7 @@ class OfflineTransactionParser : TransactionDraftParser {
             type = type,
             category = CategoryKeywords.find(transcript, type),
             amount = AmountText.parse(transcript),
-            note = purpose,
+            note = clampNoteWords(purpose).trim(),
             date = dateOf(transcript, today),
             sourceHint = sourceHint(transcript),
             receiptUri = null,

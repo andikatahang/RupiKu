@@ -52,7 +52,7 @@ private fun TransactionFormUiState.fill(draft: TransactionDraft, spoken: String)
         type = draft.type,
         category = detected ?: category.takeIf { draft.type == type },
         amount = amountRead?.let(KeypadExpression::of) ?: amount,
-        note = if (keepNote) note else draft.note.ifBlank { note },
+        note = if (keepNote) note else com.nucleus.rupiku.ai.clampNoteWords(draft.note).trim().ifBlank { note },
         itemName = if (keepNote) "" else draft.itemName.ifBlank { itemName },
         drafted = buildSet {
             if (amountRead != null) add(DraftField.AMOUNT)

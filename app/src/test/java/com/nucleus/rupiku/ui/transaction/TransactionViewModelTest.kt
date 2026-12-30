@@ -1179,4 +1179,15 @@ class TransactionViewModelTest {
         assertEquals("Nongkrong", vm.state.category?.label)
         assertEquals(bcaUtama, vm.state.source)
     }
+
+    @Test
+    fun `keterangan transaksi dibatasi maksimal 8 kata`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(TransactionFormEvent.NoteChanged("satu dua tiga empat lima enam tujuh delapan sembilan sepuluh"))
+        assertEquals("satu dua tiga empat lima enam tujuh delapan", vm.state.note)
+
+        // Spasi di akhir sebelum batas 8 kata tetap dipertahankan agar mengetik lancar.
+        vm.onEvent(TransactionFormEvent.NoteChanged("beli kopi "))
+        assertEquals("beli kopi ", vm.state.note)
+    }
 }

@@ -22,16 +22,20 @@ import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.domain.budget.BudgetChoice
+import com.nucleus.rupiku.ui.common.awaitMinDuration
 import com.nucleus.rupiku.ui.common.collectInto
 import com.nucleus.rupiku.ui.common.launchSave
 import com.nucleus.rupiku.ui.common.logFailure
 import com.nucleus.rupiku.ui.common.saveErrorMessage
+import com.nucleus.rupiku.ui.common.voiceErrorHoldMs
+import com.nucleus.rupiku.ui.common.voiceSuccessHoldMs
 import com.nucleus.rupiku.ui.components.SaveMorphStatus
 import com.nucleus.rupiku.ui.model.toUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -231,6 +235,7 @@ class TransactionViewModel(
             apply(TransactionFormEvent.VoiceFailed(VOICE_NOT_HEARD))
             return
         }
+        val startNanos = System.nanoTime()
         _uiState.update {
             it.copy(voiceTranscript = text, voiceError = null, voiceStage = VoiceCaptureStage.PROCESSING)
         }
@@ -243,11 +248,20 @@ class TransactionViewModel(
                 logFailure(e)
                 null
             }
+            awaitMinDuration(startNanos)
             ensureActive()
-            _uiState.update { state ->
-                if (draft != null) {
+            if (draft != null) {
+                _uiState.update { it.copy(voiceStage = VoiceCaptureStage.SUCCESS) }
+                if (voiceSuccessHoldMs > 0L) delay(voiceSuccessHoldMs)
+                ensureActive()
+                _uiState.update { state ->
                     state.withDraft(draft, today.value, text).copy(sheet = null, isReviewing = true)
-                } else {
+                }
+            } else {
+                _uiState.update { it.copy(voiceStage = VoiceCaptureStage.ERROR) }
+                if (voiceErrorHoldMs > 0L) delay(voiceErrorHoldMs)
+                ensureActive()
+                _uiState.update { state ->
                     state.copy(voiceStage = VoiceCaptureStage.LISTENING, voiceError = VOICE_UNREADABLE)
                 }
             }
@@ -258,7 +272,7 @@ class TransactionViewModel(
     private fun abandonDraft() {
         val state = _uiState.value
         val camera = state.sheet == TxSheet.CAMERA && state.cameraStage == CameraCaptureStage.SCANNING
-        val voice = state.sheet == TxSheet.VOICE && state.voiceStage == VoiceCaptureStage.PROCESSING
+        val voice = state.sheet == TxSheet.VOICE && state.voiceStage != VoiceCaptureStage.LISTENING
         if (!camera && !voice) return
         draftJob?.cancel()
         if (camera) {
@@ -409,6 +423,7 @@ class TransactionViewModel(
             start = budget.startDate,
             end = budget.endDate,
             remaining = budget.limitAmount - used,
+            limit = budget.limitAmount,
         )
     }
 

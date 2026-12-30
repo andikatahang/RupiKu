@@ -9,6 +9,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +25,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,14 +42,19 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.Category
 import com.nucleus.rupiku.domain.IndoDate
+import com.nucleus.rupiku.domain.InputSource
 import com.nucleus.rupiku.domain.KeypadExpression
 import com.nucleus.rupiku.domain.TransactionType
+import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.CircleIconButton
 import com.nucleus.rupiku.ui.components.FabMorphMotion
@@ -53,6 +66,7 @@ import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuDatePicker
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.TopBar
+import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -193,10 +207,95 @@ fun TransactionFormScreen(
 @Composable
 private fun TransactionFormHeader(state: TransactionFormUiState, onEvent: (TransactionFormEvent) -> Unit) {
     if (state.isDetailPage) {
+        val showRetakeVoice = state.isReviewing && !state.isEditing && state.inputSource == InputSource.VOICE
+        val showRetakePhoto = state.isReviewing && !state.isEditing && state.receiptUri != null
         TopBar(
             title = if (state.isEditing) "Ubah transaksi" else "Konfirmasi transaksi",
             onBack = { onEvent(if (state.isEditing) TransactionFormEvent.Back else TransactionFormEvent.ReviewClosed) },
+            actions = if (showRetakeVoice || showRetakePhoto) {
+                {
+                    if (showRetakePhoto) {
+                        GlassIconButton(
+                            icon = Icons.Rounded.PhotoCamera,
+                            contentDescription = "Ganti foto struk",
+                            onClick = { onEvent(TransactionFormEvent.CameraClicked) },
+                        )
+                    } else if (showRetakeVoice) {
+                        GlassIconButton(
+                            icon = Icons.Rounded.Mic,
+                            contentDescription = "Ulangi suara",
+                            onClick = { onEvent(TransactionFormEvent.VoiceClicked) },
+                        )
+                    }
+                }
+            } else {
+                null
+            },
         )
+
+        val sourceLabel = when {
+            state.receiptUri != null -> "${state.type.label} · Scan struk"
+            state.inputSource == InputSource.VOICE -> "${state.type.label} · Suara"
+            else -> state.type.label
+        }
+        val editInteraction = remember { MutableInteractionSource() }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = RupiKuTokens.Space.Md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(RupiKuColors.GlassButton)
+                    .border(1.dp, RupiKuColors.GlassButtonBorder, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    sourceLabel,
+                    style = RupiKuText.Small12.copy(fontWeight = FontWeight.SemiBold),
+                    color = RupiKuColors.GlassButtonContent,
+                )
+            }
+            Row(
+                Modifier
+                    .squishyPress(editInteraction)
+                    .clickable(
+                        interactionSource = editInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = "Ubah nominal",
+                        onClick = { onEvent(TransactionFormEvent.AmountClicked) },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    if (state.amountValue > 0) state.amountValue.toRupiah() else "Belum terisi",
+                    style = RupiKuText.Display36,
+                    color = RupiKuColors.HeaderText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Box(
+                    Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(RupiKuColors.GlassButton)
+                        .border(1.dp, RupiKuColors.GlassButtonBorder, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Edit,
+                        contentDescription = "Ubah nominal",
+                        tint = RupiKuColors.GlassButtonContent,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+        }
     } else {
         Row(
             Modifier.fillMaxWidth(),

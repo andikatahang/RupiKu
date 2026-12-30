@@ -125,7 +125,7 @@ internal fun TransferKeypadBody(
     RupiKuTextField(
         value = state.note,
         onValueChange = { onEvent(TransactionFormEvent.NoteChanged(it)) },
-        placeholder = "Catatan (opsional)",
+        placeholder = "Catatan (opsional, maks. ${com.nucleus.rupiku.ai.MAX_NOTE_WORDS} kata)",
         trailingIcon = Icons.Rounded.Edit,
         height = 44.dp,
     )

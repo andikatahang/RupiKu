@@ -13,6 +13,7 @@ data class BudgetChoice(
     val start: LocalDate,
     val end: LocalDate,
     val remaining: Long,
+    val limit: Long = 0L,
 )
 
 /** Mencari bajet yang disebut di ucapan atau struk. Berjalan di HP; nama bajet tidak dikirim ke Gemini (FR-034). */

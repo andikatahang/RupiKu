@@ -1,39 +1,40 @@
 package com.nucleus.rupiku.ui.activity
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -46,26 +47,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.nucleus.rupiku.R
 import com.nucleus.rupiku.domain.IndoDate
 import com.nucleus.rupiku.domain.TransactionType
 import com.nucleus.rupiku.nav.ActivityTab
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.DataLoadContainer
-import com.nucleus.rupiku.ui.components.FieldLabel
 import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
-import com.nucleus.rupiku.ui.components.OutlineButton
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
@@ -73,9 +72,8 @@ import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.components.tiltLiftCard
-import com.nucleus.rupiku.ui.components.tiltLiftIcon
+import com.nucleus.rupiku.ui.model.AssetSource
 import com.nucleus.rupiku.ui.model.ReportRange
-import com.nucleus.rupiku.ui.model.fundSourceOptions
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -83,7 +81,7 @@ import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 import java.time.YearMonth
 
-/** Layar Aktivitas dengan tab Riwayat, Laporan, Filter, dan Bayar tagihan (papan RiwayatF, FilterRiwayatF, LaporanF, BayarTagihanF). */
+/** Layar Aktivitas dengan tab Riwayat, Laporan (dari pil kaca di header), dan Filter bersih. */
 @Composable
 fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, modifier: Modifier = Modifier) {
     BackHandler(enabled = state.tab == ActivityTab.REPORT) {
@@ -107,17 +105,17 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
                 if (state.tab == ActivityTab.HISTORY) {
                     item(key = "history_actions") {
                         HistoryPanelActions(
-                            period = state.selectedPeriod,
-                            availableYears = state.years,
-                            filterActive = state.filter != HistoryFilter(),
+                            currentMonth = YearMonth.from(state.today),
+                            selectedPeriod = state.selectedPeriod,
+                            filterCount = state.detailFilterCount,
                             onPeriodSelected = { onEvent(ActivityEvent.PeriodSelected(it)) },
-                            onReport = { onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT)) },
                             onFilter = { onEvent(ActivityEvent.FilterClicked) },
                         )
                     }
                     historyTabItems(state, onEvent)
                 } else {
                     item(key = "report_top_controls") {
+                        val maxReportPeriod = YearMonth.from(state.today).minusMonths(1)
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -135,7 +133,8 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
                             )
                             MonthYearDropdownChip(
                                 period = state.selectedPeriod,
-                                availableYears = state.years,
+                                availableYears = state.years.filter { it <= maxReportPeriod.year }.ifEmpty { listOf(maxReportPeriod.year) },
+                                maxPeriod = maxReportPeriod,
                                 onPeriodSelected = { onEvent(ActivityEvent.PeriodSelected(it)) },
                             )
                         }
@@ -174,36 +173,149 @@ private fun ActivityHeader(state: ActivityUiState, onEvent: (ActivityEvent) -> U
             color = RupiKuColors.HeaderText,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
+        if (!isReport) {
+            val interaction = remember { MutableInteractionSource() }
+            Row(
+                Modifier
+                    .height(38.dp)
+                    .squishyPress(interaction)
+                    .clip(CircleShape)
+                    .background(RupiKuColors.GlassButton)
+                    .border(1.dp, RupiKuColors.GlassButtonBorder, CircleShape)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = { onEvent(ActivityEvent.TabSelected(ActivityTab.REPORT)) },
+                    )
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.BarChart,
+                    contentDescription = null,
+                    tint = RupiKuColors.GlassButtonContent,
+                    modifier = Modifier.size(17.dp),
+                )
+                Text(
+                    "Laporan",
+                    style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Bold),
+                    color = RupiKuColors.GlassButtonContent,
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun HistoryPanelActions(
-    period: YearMonth,
-    availableYears: List<Int>,
-    filterActive: Boolean,
+    currentMonth: YearMonth,
+    selectedPeriod: YearMonth,
+    filterCount: Int,
     onPeriodSelected: (YearMonth) -> Unit,
-    onReport: () -> Unit,
     onFilter: () -> Unit,
 ) {
+    val active = filterCount > 0
+    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        MonthYearDropdownChip(period, availableYears, onPeriodSelected)
-        Spacer(Modifier.weight(1f))
-        PanelIconButton(
-            icon = Icons.Rounded.BarChart,
-            contentDescription = "Laporan",
-            onClick = onReport,
+        TwoMonthSwitcher(
+            currentMonth = currentMonth,
+            selectedPeriod = selectedPeriod,
+            onSelect = onPeriodSelected,
         )
-        PanelIconButton(
-            icon = Icons.Rounded.Tune,
-            contentDescription = "Filter",
-            active = filterActive,
-            onClick = onFilter,
+        Row(
+            Modifier
+                .height(38.dp)
+                .squishyPress(interaction)
+                .clip(CircleShape)
+                .background(if (active) RupiKuColors.Ink else RupiKuColors.Note)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onFilter,
+                )
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                Icons.Rounded.Tune,
+                contentDescription = null,
+                tint = if (active) RupiKuColors.White else RupiKuColors.Ink,
+                modifier = Modifier.size(17.dp),
+            )
+            Text(
+                if (active) "Filter ($filterCount)" else "Filter",
+                style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold),
+                color = if (active) RupiKuColors.White else RupiKuColors.Ink,
+            )
+        }
+    }
+}
+
+/** Pemilih 2 bulan (bulan berjalan & 1 bulan sebelumnya) dengan transisi morph geser untuk Aktivitas. */
+@Composable
+private fun TwoMonthSwitcher(
+    currentMonth: YearMonth,
+    selectedPeriod: YearMonth,
+    onSelect: (YearMonth) -> Unit,
+) {
+    val prevMonth = currentMonth.minusMonths(1)
+    val options = listOf(currentMonth, prevMonth)
+    val selectedIndex = if (selectedPeriod == prevMonth) 1 else 0
+    BoxWithConstraints(
+        Modifier
+            .width(196.dp)
+            .height(38.dp)
+            .clip(CircleShape)
+            .background(RupiKuColors.Note)
+            .padding(3.dp),
+    ) {
+        val pillWidth = maxWidth / 2
+        val pillOffset by animateDpAsState(
+            targetValue = pillWidth * selectedIndex,
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+            label = "two_month_pill_offset",
         )
+        Box(
+            Modifier
+                .offset(x = pillOffset)
+                .width(pillWidth)
+                .height(32.dp)
+                .clip(CircleShape)
+                .background(RupiKuColors.Ink),
+        )
+        Row(Modifier.fillMaxSize()) {
+            options.forEachIndexed { idx, ym ->
+                val active = idx == selectedIndex
+                val textColor by animateColorAsState(
+                    targetValue = if (active) RupiKuColors.White else RupiKuColors.Secondary,
+                    animationSpec = tween(180),
+                    label = "two_month_text",
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(32.dp)
+                        .clip(CircleShape)
+                        .squishyClickable { onSelect(ym) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${IndoDate.shortMonth(ym.monthValue)} ${ym.year}",
+                        style = RupiKuText.Small12.copy(fontWeight = FontWeight.Bold),
+                        color = textColor,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -211,21 +323,22 @@ private fun HistoryPanelActions(
 private fun MonthYearDropdownChip(
     period: YearMonth,
     availableYears: List<Int>,
+    maxPeriod: YearMonth,
     onPeriodSelected: (YearMonth) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(
             Modifier
-                .height(RupiKuTokens.Size.IconButton)
+                .height(38.dp)
                 .clip(CircleShape)
-                .background(RupiKuColors.IconBg)
+                .background(RupiKuColors.Note)
                 .squishyClickable(onClickLabel = "Pilih bulan dan tahun") { expanded = true }
-                .padding(horizontal = RupiKuTokens.Space.Lg),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
         ) {
-            Text(IndoDate.monthYear(period), style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
+            Text(IndoDate.monthYear(period), style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Ink)
             Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = RupiKuColors.Ink, modifier = Modifier.size(18.dp))
         }
 
@@ -252,7 +365,8 @@ private fun MonthYearDropdownChip(
                                 .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
                                 .background(if (selected) RupiKuColors.Ink else RupiKuColors.IconBg)
                                 .squishyClickable {
-                                    onPeriodSelected(period.withYear(year))
+                                    val candidate = period.withYear(year)
+                                    onPeriodSelected(if (candidate > maxPeriod) maxPeriod else candidate)
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -269,23 +383,41 @@ private fun MonthYearDropdownChip(
                 (1..12).chunked(4).forEach { rowMonths ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs)) {
                         rowMonths.forEach { month ->
+                            val candidate = period.withMonth(month)
+                            val allowed = candidate <= maxPeriod
                             val selected = month == period.monthValue
                             Box(
                                 Modifier
                                     .weight(1f)
                                     .height(36.dp)
                                     .clip(RoundedCornerShape(RupiKuTokens.Radius.Sm))
-                                    .background(if (selected) RupiKuColors.Ink else RupiKuColors.Note)
-                                    .squishyClickable {
-                                        onPeriodSelected(period.withMonth(month))
-                                        expanded = false
-                                    },
+                                    .background(
+                                        when {
+                                            selected -> RupiKuColors.Ink
+                                            allowed -> RupiKuColors.Note
+                                            else -> RupiKuColors.Note.copy(alpha = 0.45f)
+                                        },
+                                    )
+                                    .then(
+                                        if (allowed) {
+                                            Modifier.squishyClickable {
+                                                onPeriodSelected(candidate)
+                                                expanded = false
+                                            }
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     IndoDate.shortMonth(month),
                                     style = if (selected) RupiKuText.LabelStrong14 else RupiKuText.Label14,
-                                    color = if (selected) RupiKuColors.White else RupiKuColors.Ink,
+                                    color = when {
+                                        selected -> RupiKuColors.White
+                                        allowed -> RupiKuColors.Ink
+                                        else -> RupiKuColors.Placeholder
+                                    },
                                 )
                             }
                         }
@@ -297,162 +429,197 @@ private fun MonthYearDropdownChip(
 }
 
 @Composable
-private fun PanelIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    active: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .size(RupiKuTokens.Size.IconButton)
-            .squishyPress(interactionSource, isCircle = true)
-            .clip(CircleShape)
-            .background(if (active) RupiKuColors.Ink else RupiKuColors.IconBg)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon,
-            contentDescription = contentDescription,
-            tint = if (active) RupiKuColors.White else RupiKuColors.Ink,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 private fun FilterHistorySheet(state: ActivityUiState, draft: HistoryFilter, onEvent: (ActivityEvent) -> Unit) {
+    val selectedType = draft.types.singleOrNull()
+    val visibleCategories = when (selectedType) {
+        TransactionType.EXPENSE -> state.categoryChoices.filter { it.forExpense }
+        TransactionType.INCOME -> state.categoryChoices.filter { it.forIncome }
+        TransactionType.TRANSFER -> emptyList()
+        null -> state.categoryChoices
+    }
+
     StepBottomSheet(
-        title = "Filter riwayat",
+        title = "Filter",
         onClose = { onEvent(ActivityEvent.FilterClosed) },
         secondary = {
             val dismissSheet = LocalSheetDismiss.current
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md)) {
-                OutlineButton("Reset", { onEvent(ActivityEvent.FilterReset) }, Modifier.weight(1f))
-                PrimaryButton("Terapkan", { dismissSheet { onEvent(ActivityEvent.FilterApplied) } }, Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val resetInteraction = remember { MutableInteractionSource() }
+                Box(
+                    Modifier
+                        .weight(0.42f)
+                        .height(50.dp)
+                        .squishyPress(resetInteraction)
+                        .clip(CircleShape)
+                        .background(RupiKuColors.Note)
+                        .clickable(
+                            interactionSource = resetInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = { onEvent(ActivityEvent.FilterReset) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Reset", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
+                }
+                PrimaryButton(
+                    "Terapkan",
+                    { dismissSheet { onEvent(ActivityEvent.FilterApplied) } },
+                    Modifier.weight(1f),
+                )
             }
         },
     ) {
-        FieldLabel("Jenis")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm)) {
-            TypeChip(null, "Semua", Icons.Rounded.Apps, draft.types.isEmpty(), Modifier.weight(1f)) {
-                onEvent(ActivityEvent.FilterTypeToggled(null))
-            }
-            TypeChip(TransactionType.EXPENSE, TransactionType.EXPENSE.label, Icons.Rounded.Remove, TransactionType.EXPENSE in draft.types, Modifier.weight(1f)) {
-                onEvent(ActivityEvent.FilterTypeToggled(TransactionType.EXPENSE))
-            }
-            TypeChip(TransactionType.INCOME, TransactionType.INCOME.label, Icons.Rounded.Add, TransactionType.INCOME in draft.types, Modifier.weight(1f)) {
-                onEvent(ActivityEvent.FilterTypeToggled(TransactionType.INCOME))
-            }
-            TypeChip(TransactionType.TRANSFER, TransactionType.TRANSFER.label, Icons.Rounded.SwapHoriz, TransactionType.TRANSFER in draft.types, Modifier.weight(1f)) {
-                onEvent(ActivityEvent.FilterTypeToggled(TransactionType.TRANSFER))
+        // Jenis: 1 baris segmen rapi dengan transisi morph geser (Semua · Keluar · Masuk · Pindah)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Jenis", style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Secondary)
+            val types = listOf(
+                null to "Semua",
+                TransactionType.EXPENSE to "Keluar",
+                TransactionType.INCOME to "Masuk",
+                TransactionType.TRANSFER to "Pindah",
+            )
+            val selectedIndex = types.indexOfFirst { it.first == selectedType }.coerceAtLeast(0)
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(RupiKuColors.Note)
+                    .padding(4.dp),
+            ) {
+                val segmentWidth = maxWidth / types.size
+                val pillOffset by animateDpAsState(
+                    targetValue = segmentWidth * selectedIndex,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+                    label = "filter_type_pill_offset",
+                )
+                Box(
+                    Modifier
+                        .offset(x = pillOffset)
+                        .width(segmentWidth)
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(RupiKuColors.Ink),
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    types.forEach { (type, label) ->
+                        val active = selectedType == type
+                        val textColor by animateColorAsState(
+                            targetValue = if (active) RupiKuColors.White else RupiKuColors.Secondary,
+                            animationSpec = tween(180),
+                            label = "filter_type_text",
+                        )
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .squishyClickable { onEvent(ActivityEvent.FilterTypeToggled(type)) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                label,
+                                style = RupiKuText.Caption13.copy(fontWeight = FontWeight.SemiBold),
+                                color = textColor,
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        FieldLabel("Kategori")
-        CategoryTileGrid(
-            categories = state.categoryChoices,
-            onSelect = { onEvent(ActivityEvent.FilterCategoryToggled(it)) },
-            isSelected = { it in draft.categories },
-        )
+        // Kategori: kotak persegi 4 kolom seperti Pilih kategori, otomatis menyesuaikan jenis transaksi
+        if (visibleCategories.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Kategori", style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Secondary)
+                CategoryTileGrid(
+                    categories = visibleCategories,
+                    onSelect = { onEvent(ActivityEvent.FilterCategoryToggled(it)) },
+                    isSelected = { it in draft.categories },
+                )
+            }
+        }
 
-        FieldLabel("Kantong")
-        val sourceOptions = state.assets.flatMap { asset -> asset.fundSourceOptions().map { asset to it } }
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-            verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Sm),
-        ) {
-            sourceOptions.forEach { (asset, option) ->
-                val selected = option.source in draft.sources
-                val shape = CircleShape
-                val fg = if (selected) RupiKuColors.White else RupiKuColors.Ink
-                val chipInteraction = remember { MutableInteractionSource() }
-                val chipPressed by chipInteraction.collectIsPressedAsState()
-                Row(
-                    Modifier
-                        .heightIn(min = RupiKuTokens.Size.MinTouch)
-                        .tiltLiftCard(interactionSource = chipInteraction, selected = selected, shape = shape)
-                        .clip(shape)
-                        .background(if (selected) RupiKuColors.Ink else RupiKuColors.White)
-                        .border(1.5.dp, if (selected) RupiKuColors.Ink else RupiKuColors.TileBorder, shape)
-                        .toggleable(
-                            value = selected,
-                            interactionSource = chipInteraction,
-                            indication = null,
-                            role = Role.Checkbox,
-                        ) {
-                            onEvent(ActivityEvent.FilterSourceToggled(option.source))
-                        }
-                        .padding(horizontal = RupiKuTokens.Space.Md, vertical = RupiKuTokens.Space.Sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs),
-                ) {
-                    Icon(
-                        asset.source.icon,
-                        contentDescription = null,
-                        tint = fg,
-                        modifier = Modifier.size(18.dp).tiltLiftIcon(selected = selected, pressed = chipPressed),
-                    )
-                    Text(
-                        "${asset.name} · ${option.name}",
-                        style = RupiKuText.Label14.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-                        color = fg,
-                    )
-                }
+        // Jenis aset: 3 kotak persegi 1:1 (Bank, E-Wallet, Tunai) dalam grid 4 kolom seragam dengan Kategori
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Jenis aset", style = RupiKuText.Caption13.copy(fontWeight = FontWeight.Bold), color = RupiKuColors.Secondary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AssetSourceFilterTile(
+                    label = "Bank",
+                    iconRes = R.drawable.ic_aset_bank,
+                    selected = AssetSource.BANK in draft.assetSources,
+                    modifier = Modifier.weight(1f),
+                    onToggle = { onEvent(ActivityEvent.FilterAssetSourceToggled(AssetSource.BANK)) },
+                )
+                AssetSourceFilterTile(
+                    label = "E-Wallet",
+                    iconRes = R.drawable.ic_aset_ewallet,
+                    selected = AssetSource.EWALLET in draft.assetSources,
+                    modifier = Modifier.weight(1f),
+                    onToggle = { onEvent(ActivityEvent.FilterAssetSourceToggled(AssetSource.EWALLET)) },
+                )
+                AssetSourceFilterTile(
+                    label = "Tunai",
+                    iconRes = R.drawable.ic_belum_ada_aset,
+                    selected = AssetSource.CASH in draft.assetSources,
+                    modifier = Modifier.weight(1f),
+                    onToggle = { onEvent(ActivityEvent.FilterAssetSourceToggled(AssetSource.CASH)) },
+                )
+                Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun TypeChip(
-    type: TransactionType?,
+private fun AssetSourceFilterTile(
     label: String,
-    icon: ImageVector,
+    iconRes: Int,
     selected: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    onToggle: () -> Unit,
 ) {
     val shape = RoundedCornerShape(RupiKuTokens.Radius.Md)
-    val fg = if (selected) RupiKuColors.White else RupiKuColors.Ink
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    Column(
+    Box(
         modifier
-            .heightIn(min = RupiKuTokens.Size.RowDouble)
+            .aspectRatio(1f)
             .tiltLiftCard(interactionSource = interactionSource, selected = selected, shape = shape)
             .clip(shape)
             .background(if (selected) RupiKuColors.Ink else RupiKuColors.White)
             .border(1.5.dp, if (selected) RupiKuColors.Ink else RupiKuColors.TileBorder, shape)
-            .selectable(
-                selected = selected,
+            .toggleable(
+                value = selected,
                 interactionSource = interactionSource,
                 indication = null,
-                role = if (type == null) Role.RadioButton else Role.Checkbox,
-                onClick = onClick,
+                role = Role.Checkbox,
+                onValueChange = { onToggle() },
             )
-            .padding(horizontal = RupiKuTokens.Space.Xs, vertical = RupiKuTokens.Space.Sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Xs, Alignment.CenterVertically),
+            .padding(6.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = fg,
-            modifier = Modifier.size(20.dp).tiltLiftIcon(selected = selected, pressed = pressed),
-        )
-        Text(
-            label,
-            style = RupiKuText.Small12.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
-            color = fg,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)),
+            )
+            Text(
+                label,
+                style = RupiKuText.Small12.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+                color = if (selected) RupiKuColors.White else RupiKuColors.Ink,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
     }
 }
 

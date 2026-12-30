@@ -28,6 +28,12 @@ class RoomAssetRepository(
         )
     }
 
+    override suspend fun renameAsset(assetId: Long, name: String) {
+        val trimmed = name.trim()
+        require(trimmed.isNotBlank()) { "Nama aset kosong" }
+        db.assetDao().updateName(assetId, trimmed)
+    }
+
     override suspend fun savePockets(assetId: Long, pockets: List<PocketInput>) {
         require(pockets.all { it.name.isNotBlank() }) { "Nama kantong kosong" }
         require(pockets.all { it.balance >= 0 }) { "Saldo kantong minus" }

@@ -93,7 +93,7 @@ internal fun parseDraft(json: String, today: LocalDate, inputSource: InputSource
             }
         },
         amount = root.optLong("amount").takeIf { it in 1..MAX_AMOUNT },
-        note = text("note").orEmpty().take(MAX_NOTE),
+        note = clampNoteWords(text("note").orEmpty()).trim(),
         date = text("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.takeUnless { it.isAfter(today) },
         sourceHint = text("sourceHint"),
         receiptUri = null,

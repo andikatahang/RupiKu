@@ -58,6 +58,19 @@ class FakeAssetRepository : AssetRepository {
         return asset.id
     }
 
+    val renamed = mutableListOf<Pair<Long, String>>()
+
+    override suspend fun renameAsset(assetId: Long, name: String) {
+        failure?.let { throw it }
+        val trimmed = name.trim()
+        renamed += assetId to trimmed
+        assets.update { list ->
+            list.map { item ->
+                if (item.asset.id != assetId) item else item.copy(asset = item.asset.copy(name = trimmed))
+            }
+        }
+    }
+
     override suspend fun savePockets(assetId: Long, pockets: List<PocketInput>) {
         failure?.let { throw it }
         savedPockets += assetId to pockets

@@ -14,6 +14,9 @@ interface AssetRepository {
 
     suspend fun addAsset(name: String, provider: String, source: String, balance: Long): Long
 
+    /** Mengubah nama aset tanpa memengaruhi saldo, kantong, maupun riwayat transaksi. */
+    suspend fun renameAsset(assetId: Long, name: String)
+
     /** Menyimpan seluruh isi Atur kantong; kantong yang tidak ada di [pockets] dihapus. */
     suspend fun savePockets(assetId: Long, pockets: List<PocketInput>)
 
