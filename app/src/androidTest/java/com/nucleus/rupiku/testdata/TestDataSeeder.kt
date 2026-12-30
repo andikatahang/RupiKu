@@ -73,7 +73,7 @@ class TestDataSeeder(private val db: RupiKuDatabase) {
 
         // Dua bajet di satu kategori dibuat lebih dulu supaya pengeluarannya bisa langsung memilih.
         val rides = listOf("Gojek" to 400_000L, "Gocar" to 300_000L).associate { (name, limit) ->
-            name to addBudget(name, Category.TRANSPORTASI.key, limit, today, source = gopay)
+            name to addBudget(name, Category.TRANSPORTASI.key, limit, today)
         }
 
         var day = today.minusMonths(HISTORY_MONTHS).withDayOfMonth(1)
@@ -96,7 +96,7 @@ class TestDataSeeder(private val db: RupiKuDatabase) {
         }
         recordedOn = today
         expense(Category.HADIAH.key, 125_000, today, main, "Patungan kado ulang tahun Rani bareng teman satu kelas, sisanya dibayar minggu depan setelah kiriman masuk")
-        budgets(today, main)
+        budgets(today)
         bills.add("Spotify", 54_990, BillingPeriod.MONTHLY, today.plusDays(2), Category.LANGGANAN.key, main)
         added
     }
@@ -129,12 +129,12 @@ class TestDataSeeder(private val db: RupiKuDatabase) {
     }
 
     /** Batas dihitung dari pemakaian sebenarnya supaya setiap status bajet pasti ada. */
-    private suspend fun budgets(today: LocalDate, main: FundSource) {
-        budgetAt(45, "Makan harian", Category.MAKANAN.key, today, main, BudgetPeriodType.WEEKLY, daily = true)
+    private suspend fun budgets(today: LocalDate) {
+        budgetAt(45, "Makan harian", Category.MAKANAN.key, today, BudgetPeriodType.WEEKLY, daily = true)
         budgetAt(88, "Jajan minuman", Category.MINUMAN.key, today)
-        budgetAt(130, "Belanja bulanan", Category.BELANJA.key, today, main)
-        addBudget("Perlengkapan bulan lalu", Category.KEBUTUHAN_PRIBADI.key, 200_000, today.withDayOfMonth(1).minusMonths(1))
-        // Bajet tanpa pengulangan dari bulan lalu berpindah ke "Bajet selesai".
+        budgetAt(130, "Belanja bulanan", Category.BELANJA.key, today)
+        addBudget("Perlengkapan", Category.KEBUTUHAN_PRIBADI.key, 200_000, today.withDayOfMonth(1).minusMonths(1))
+        // Bajet dari bulan lalu di-reset ke bulan ini.
         budgets.refreshPeriods(today)
     }
 
@@ -143,7 +143,6 @@ class TestDataSeeder(private val db: RupiKuDatabase) {
         name: String,
         category: String,
         today: LocalDate,
-        source: FundSource? = null,
         period: BudgetPeriodType = BudgetPeriodType.MONTHLY,
         daily: Boolean = false,
     ) {
@@ -152,14 +151,14 @@ class TestDataSeeder(private val db: RupiKuDatabase) {
             .filter { it.type == TransactionType.EXPENSE && it.category == category && it.date in range }
             .sumOf { it.amount }
         budgets.add(
-            BudgetInput(name, category, source, LimitType.RUPIAH, BigDecimal(used * 100 / percent), period, repeat = true, dailyMode = daily),
+            BudgetInput(name, category, source = null, limitType = LimitType.RUPIAH, limitValue = BigDecimal(used * 100 / percent), period = period, repeat = true, dailyMode = daily),
             today,
         )
     }
 
-    private suspend fun addBudget(name: String, category: String, limit: Long, today: LocalDate, source: FundSource? = null) =
+    private suspend fun addBudget(name: String, category: String, limit: Long, today: LocalDate) =
         budgets.add(
-            BudgetInput(name, category, source, LimitType.RUPIAH, BigDecimal(limit), BudgetPeriodType.MONTHLY, repeat = false, dailyMode = false),
+            BudgetInput(name, category, source = null, limitType = LimitType.RUPIAH, limitValue = BigDecimal(limit), period = BudgetPeriodType.MONTHLY, repeat = true, dailyMode = false),
             today,
         )
 

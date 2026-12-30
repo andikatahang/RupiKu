@@ -45,7 +45,7 @@ class RoomBudgetRepository(
         validate(input)
         db.withTransaction {
             val old = checkNotNull(dao.getById(id)) { "Bajet $id tidak ada" }
-            val newDates = old.finished || input.period != old.period
+            val newDates = input.period != old.period
             val newLimit = newDates ||
                 input.limitType != old.limitType ||
                 input.limitValue.compareTo(old.limitValue) != 0 ||
@@ -98,8 +98,6 @@ class RoomBudgetRepository(
         if (dao.getActiveByCategory(budget.category).singleOrNull()?.id != id) return
         db.transactionDao().assignBudget(id, budget.category, budget.startDate, budget.endDate)
     }
-
-    override suspend fun sourceForCategory(category: String): FundSource? = null
 
     private fun validate(input: BudgetInput) {
         require(input.name.isNotBlank()) { "Nama bajet kosong" }

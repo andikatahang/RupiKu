@@ -158,7 +158,6 @@ class FakeTransactionRepository(
 
 class FakeBudgetRepository : BudgetRepository {
     val budgets = MutableStateFlow<List<BudgetWithUsage>>(emptyList())
-    val categorySources = mutableMapOf<String, FundSource>()
     val added = mutableListOf<Pair<BudgetInput, LocalDate>>()
     val updated = mutableListOf<Triple<Long, BudgetInput, LocalDate>>()
     val deleted = mutableListOf<Long>()
@@ -189,7 +188,6 @@ class FakeBudgetRepository : BudgetRepository {
         refreshed += today
     }
 
-    override suspend fun sourceForCategory(category: String): FundSource? = categorySources[category]
 }
 
 data class AddedSubscription(

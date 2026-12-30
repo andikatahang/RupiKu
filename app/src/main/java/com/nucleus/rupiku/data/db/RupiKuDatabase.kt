@@ -32,7 +32,7 @@ import com.nucleus.rupiku.data.db.entity.TransactionItemEntity
         CustomCategoryEntity::class,
         TransactionItemEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -53,6 +53,6 @@ abstract class RupiKuDatabase : RoomDatabase() {
                 context.applicationContext,
                 RupiKuDatabase::class.java,
                 DATABASE_NAME,
-            ).addMigrations(MIGRATION_1_2).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }

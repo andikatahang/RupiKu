@@ -30,3 +30,14 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/** Bajet tidak lagi terikat sumber dana dan tidak pernah selesai. Periode yang sudah lewat dimajukan oleh `refreshPeriods`. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Batas persentase butuh saldo sumber, jadi dibekukan menjadi Rupiah sebesar batas periode berjalan.
+        db.execSQL(
+            "UPDATE budgets SET limit_type = 'RUPIAH', limit_value = CAST(limit_amount AS TEXT) WHERE limit_type = 'VALUE'",
+        )
+        db.execSQL("UPDATE budgets SET source_asset_id = NULL, source_pocket_id = NULL, repeat = 1, finished = 0")
+    }
+}

@@ -183,7 +183,7 @@ class RoomBudgetRepositoryTest {
     }
 
     @Test
-    fun refreshFinishesNonRepeatingBudgetAndKeepsItsDates() = runTest {
+    fun refreshRenewsEvenABudgetSavedAsNonRepeating() = runTest {
         val id = repository.add(rupiahInput(repeat = false), today)
         val before = budget(id)
 
@@ -191,7 +191,10 @@ class RoomBudgetRepositoryTest {
         assertEquals(before, budget(id))
 
         repository.refreshPeriods(january)
-        assertEquals(before.copy(finished = true), budget(id))
+        assertEquals(
+            before.copy(repeat = true, startDate = LocalDate.of(2027, 1, 1), endDate = LocalDate.of(2027, 1, 31)),
+            budget(id),
+        )
     }
 
     @Test
@@ -268,21 +271,6 @@ class RoomBudgetRepositoryTest {
     }
 
     @Test
-    fun editingFinishedBudgetReactivatesIt() = runTest {
-        val id = repository.add(valueInput(repeat = false), today)
-        repository.refreshPeriods(january)
-        setPocketBalance(1_000_000L)
-
-        repository.update(id, valueInput(repeat = false), january)
-
-        val edited = budget(id)
-        assertEquals(false, edited.finished)
-        assertEquals(LocalDate.of(2027, 1, 1), edited.startDate)
-        assertEquals(LocalDate.of(2027, 1, 31), edited.endDate)
-        assertEquals(250_000L, edited.limitAmount)
-    }
-
-    @Test
     fun invalidInputIsRejectedByAddAndUpdate() = runTest {
         val id = repository.add(rupiahInput(), today)
         val before = db.budgetDao().getAll()
@@ -315,21 +303,6 @@ class RoomBudgetRepositoryTest {
         repository.delete(999L)
 
         assertEquals(listOf(second), db.budgetDao().getAll().map { it.id })
-    }
-
-    @Test
-    fun sourceForCategoryUsesFirstActiveBudgetThatHasASource() = runTest {
-        assertEquals(null, repository.sourceForCategory("makanan"))
-        repository.add(valueInput(repeat = false), today)
-        repository.refreshPeriods(january)
-        repository.add(rupiahInput(), january)
-        assertEquals(null, repository.sourceForCategory("makanan"))
-
-        repository.add(rupiahInput(source = FundSource(bca, null)), january)
-        repository.add(valueInput(), january)
-
-        assertEquals(FundSource(bca, null), repository.sourceForCategory("makanan"))
-        assertEquals(null, repository.sourceForCategory("hiburan"))
     }
 
     private fun date(month: Int, day: Int) = LocalDate.of(2026, month, day)

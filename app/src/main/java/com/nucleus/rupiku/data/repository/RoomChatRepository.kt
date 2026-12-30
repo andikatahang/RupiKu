@@ -160,7 +160,7 @@ class RoomChatRepository(
         val closedBudgets: Int,
     )
 
-    /** Sumber: disebut di pertanyaan, lalu sumber bajet kategori, lalu semua aset yang diizinkan. */
+    /** Sumber: disebut di pertanyaan, lalu semua aset yang diizinkan beserta semua kantongnya. */
     private suspend fun purchaseData(
         named: NamedSource?,
         query: PurchaseQuery,
@@ -170,8 +170,7 @@ class RoomChatRepository(
     ): PurchaseData {
         val open = assetList.filter { it.asset.id in allowed }
         val source = named?.source
-            ?: query.category?.let { budgets.sourceForCategory(it.key) }?.takeIf { it.assetId in allowed }
-        // Nama aset saja berarti seluruh aset; sumber bajet tanpa kantong berarti Tak dialokasikan.
+        // Nama aset saja berarti seluruh aset beserta semua kantongnya.
         val wholeAsset = named != null && named.pocketName == null
         val unpaid = subscriptions.observeUnpaid(today).first().filter {
             if (source == null) {

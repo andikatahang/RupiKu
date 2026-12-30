@@ -43,7 +43,7 @@ class TestDataSeederTest {
                 assertTrue("$today: $percent", percent.getValue("Jajan minuman") in 80.0..100.0)
                 assertTrue("$today: $percent", percent.getValue("Belanja bulanan") > 100)
                 assertTrue(usage.filter { it.budget.name in listOf("Gojek", "Gocar") }.all { it.used > 0 })
-                assertEquals(listOf("Perlengkapan bulan lalu"), usage.filter { it.budget.finished }.map { it.budget.name })
+                assertTrue("$today: $usage", usage.all { !it.budget.finished && today in it.budget.startDate..it.budget.endDate })
 
                 assertEquals(1, db.subscriptionDao().getAll().size)
 

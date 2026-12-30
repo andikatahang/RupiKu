@@ -8,11 +8,17 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.nucleus.rupiku.data.balance.BalanceLedger
+import com.nucleus.rupiku.data.repository.RoomAssetRepository
+import com.nucleus.rupiku.data.repository.RoomBudgetRepository
+import com.nucleus.rupiku.domain.budget.LimitType
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 /** Tanpa MigrationTestHelper: versi kotlinx.serialization-nya bentrok dengan Firebase. Room sendiri memvalidasi skema saat dibuka. */
 @RunWith(AndroidJUnit4::class)
@@ -26,7 +32,7 @@ class MigrationTest {
 
     @Test
     fun migration1To2KeepsDataAndLinksOnlyUnambiguousBudgets() {
-        createVersion1 { db ->
+        createDatabase(version = 1) { db ->
             db.execSQL("INSERT INTO assets VALUES (1, 'BCA', 'BCA', 'BANK', 900000)")
             db.budget(1, "Gocar", "transportasi")
             db.budget(2, "Gojek", "transportasi")
@@ -38,7 +44,7 @@ class MigrationTest {
             db.expense(5, "makanan", "2026-12-05", type = "INCOME")
         }
 
-        val room = Room.databaseBuilder(context, RupiKuDatabase::class.java, NAME).addMigrations(MIGRATION_1_2).build()
+        val room = Room.databaseBuilder(context, RupiKuDatabase::class.java, NAME).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
         try {
             val db = room.openHelper.writableDatabase
             val links = db.query("SELECT id, budget_id, amount FROM transactions ORDER BY id").use { c ->
@@ -55,13 +61,41 @@ class MigrationTest {
         }
     }
 
-    /** Membuat database dari `schemas/1.json`, sama seperti yang terpasang di HP pengguna. */
-    private fun createVersion1(fill: (SupportSQLiteDatabase) -> Unit) {
+    @Test
+    fun migration2To3DetachesSourcesAndRevivesFinishedBudgets() {
+        createDatabase(version = 2) { db ->
+            db.execSQL("INSERT INTO assets VALUES (1, 'BCA', 'BCA', 'BANK', 900000)")
+            db.execSQL("INSERT INTO pockets (id, asset_id, name, balance) VALUES (1, 1, 'Utama', 500000)")
+            db.budget(1, "Lama", "makanan")
+            db.budget(2, "Persen", "minuman")
+            db.execSQL("UPDATE budgets SET finished = 1, repeat = 0, start_date = '2026-11-01', end_date = '2026-11-30' WHERE id = 1")
+            db.execSQL("UPDATE budgets SET source_asset_id = 1, source_pocket_id = 1, limit_type = 'VALUE', limit_value = '0.25' WHERE id = 2")
+        }
+
+        val room = Room.databaseBuilder(context, RupiKuDatabase::class.java, NAME).addMigrations(MIGRATION_2_3).build()
+        try {
+            val budgets = runBlocking {
+                RoomBudgetRepository(room, RoomAssetRepository(room, BalanceLedger(room))).refreshPeriods(LocalDate.of(2026, 12, 30))
+                room.budgetDao().getAll()
+            }
+            assertEquals(listOf("Lama", "Persen"), budgets.map { it.name })
+            budgets.forEach {
+                assertEquals(listOf(null, null, LimitType.RUPIAH, 100_000L), listOf(it.sourceAssetId, it.sourcePocketId, it.limitType, it.limitValue.toLong()))
+                assertEquals(listOf(true, false), listOf(it.repeat, it.finished))
+                assertEquals(LocalDate.of(2026, 12, 1)..LocalDate.of(2026, 12, 31), it.startDate..it.endDate)
+            }
+        } finally {
+            room.close()
+        }
+    }
+
+    /** Membuat database dari `schemas/<version>.json`, sama seperti yang terpasang di HP pengguna. */
+    private fun createDatabase(version: Int, fill: (SupportSQLiteDatabase) -> Unit) {
         context.deleteDatabase(NAME)
         val schema = InstrumentationRegistry.getInstrumentation().context.assets
-            .open("${RupiKuDatabase::class.java.name}/1.json").bufferedReader().use { JSONObject(it.readText()) }
+            .open("${RupiKuDatabase::class.java.name}/$version.json").bufferedReader().use { JSONObject(it.readText()) }
             .getJSONObject("database")
-        val callback = object : SupportSQLiteOpenHelper.Callback(1) {
+        val callback = object : SupportSQLiteOpenHelper.Callback(version) {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 val entities = schema.getJSONArray("entities")
                 for (i in 0 until entities.length()) {
