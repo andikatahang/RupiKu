@@ -251,16 +251,16 @@ internal fun buildHomeReportDataset(state: HomeUiState, tab: HomeReportTab): Hom
         HomeReportTab.EARNING -> {
             val rawSlices = state.monthlyIncome.items.mapIndexed { index, item ->
                 HomeDonutSlice(
-                    key = "home_ea_${item.assetId}",
-                    label = item.assetName,
+                    key = "home_ea_${item.category.key}",
+                    label = item.category.label,
                     amount = item.amount,
                     percent = item.percent,
                     color = DonutPalette.Income.colorAt(index),
-                    icon = DonutIcon.OfAsset(item.source),
+                    icon = DonutIcon.OfCategory(item.category),
                 )
             }
             val slices = rawSlices.groupSmallSlices { rest, amount, percent ->
-                othersSlice("home_ea_others", "${rest.size} aset", amount, percent, DonutPalette.Income)
+                othersSlice("home_ea_others", "${rest.size} kategori", amount, percent, DonutPalette.Income)
             }
             HomeReportDataset(
                 title = "Total Pemasukan",

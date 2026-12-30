@@ -48,11 +48,10 @@ class BudgetViewModel(
             categories.order,
             today,
         ) { budgetList, assetList, custom, order, day ->
-            val (finished, active) = budgetList.map { it.toUi(custom, day) }.partition { it.finished }
+            val active = budgetList.map { it.toUi(custom, day) }
             val apply: (BudgetUiState) -> BudgetUiState = { state ->
                 state.copy(
                     budgets = active,
-                    finished = finished,
                     assets = assetList.map { it.toUi() },
                     categoryChoices = Category.forType(TransactionType.EXPENSE, custom, order),
                     loadStatus = DataLoadStatus.CONTENT,

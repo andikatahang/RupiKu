@@ -1,14 +1,12 @@
 package com.nucleus.rupiku.ui.budget
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -21,45 +19,33 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.nucleus.rupiku.domain.Category
-import com.nucleus.rupiku.domain.budget.BudgetCalculator
 import com.nucleus.rupiku.domain.budget.BudgetPeriodType
-import com.nucleus.rupiku.domain.budget.LimitType
-import com.nucleus.rupiku.domain.formatPercent
 import com.nucleus.rupiku.domain.toGrouped
 import com.nucleus.rupiku.domain.toRupiah
 import com.nucleus.rupiku.ui.components.CategoryIcon
 import com.nucleus.rupiku.ui.components.CategoryTileGrid
 import com.nucleus.rupiku.ui.components.DataLoadContainer
 import com.nucleus.rupiku.ui.components.FieldLabel
-import com.nucleus.rupiku.ui.components.FundSourcePicker
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
-import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.MessageSnackbar
 import com.nucleus.rupiku.ui.components.PrimaryButton
 import com.nucleus.rupiku.ui.components.RupiKuTextField
 import com.nucleus.rupiku.ui.components.SegmentedControl
-import com.nucleus.rupiku.ui.components.SelectField
-import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.ToggleRow
 import com.nucleus.rupiku.ui.components.TopBar
-import com.nucleus.rupiku.ui.model.labelOf
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
 import com.nucleus.rupiku.ui.theme.RupiKuTheme
 import com.nucleus.rupiku.ui.theme.RupiKuTokens
 
-private val OptionsCardShape = RoundedCornerShape(RupiKuTokens.Radius.Xl)
-
 /**
- * Layar input buat/ubah bajet sebagai halaman penuh (setelah kategori dipilih dari pop-up di BudgetScreen).
- * Satu kategori boleh memiliki beberapa bajet aktif dengan nama tersendiri.
+ * Layar input buat/ubah bajet tanpa sumber dana: cukup nama, batas Rupiah, periode (reset otomatis), dan mode harian.
  */
 @Composable
 fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Unit, modifier: Modifier = Modifier) {
@@ -156,24 +142,6 @@ fun BudgetFormScreen(state: BudgetFormUiState, onEvent: (BudgetFormEvent) -> Uni
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         MessageSnackbar(state.message, { onEvent(BudgetFormEvent.MessageShown) })
     }
-
-    if (state.sheet == BudgetSheet.SOURCE) {
-        StepBottomSheet(
-            title = "Sumber dana bajet",
-            onClose = { onEvent(BudgetFormEvent.CloseSheet) },
-            primaryLabel = "Pilih",
-            onPrimary = { onEvent(BudgetFormEvent.SourceChosen(state.source)) },
-        ) {
-            val dismissSheet = LocalSheetDismiss.current
-            FundSourcePicker(
-                assets = state.assets,
-                selected = state.source,
-                onSelect = { source -> dismissSheet { onEvent(BudgetFormEvent.SourceChosen(source)) } },
-                noneLabel = "Tanpa sumber dana",
-                onSelectNone = { dismissSheet { onEvent(BudgetFormEvent.SourceChosen(null)) } },
-            )
-        }
-    }
 }
 
 @Composable
@@ -186,70 +154,14 @@ private fun BudgetInputFields(state: BudgetFormUiState, category: Category, onEv
         trailingIcon = Icons.Rounded.Edit,
     )
 
-    FieldLabel("Sumber dana (opsional)")
-    SelectField(
-        text = state.source?.let(state.assets::labelOf) ?: "Tanpa sumber dana",
-        onClick = { onEvent(BudgetFormEvent.SourceFieldClicked) },
-        supporting = state.sourceBalance?.let { "· ${it.toRupiah()}" },
+    FieldLabel("Batas bajet (Rp)")
+    RupiKuTextField(
+        value = state.rupiahInput.toLongOrNull()?.toGrouped().orEmpty(),
+        onValueChange = { onEvent(BudgetFormEvent.RupiahChanged(it)) },
+        placeholder = "Contoh: 1.000.000",
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        cursorAtEnd = true,
     )
-    if (state.source != null) {
-        Text(
-            "Dipakai otomatis saat mencatat ${category.label}.",
-            style = RupiKuText.Caption13,
-            color = RupiKuColors.Secondary,
-        )
-    }
-
-    FieldLabel("Batas")
-    SegmentedControl(
-        options = listOf("Rupiah", "Value"),
-        selectedIndex = state.limitType.ordinal,
-        onSelect = { onEvent(BudgetFormEvent.LimitTypeSelected(LimitType.entries[it])) },
-    )
-    if (state.source == null) {
-        Text(
-            "Value membutuhkan sumber dana untuk menghitung batas dari saldo.",
-            style = RupiKuText.Caption13,
-            color = RupiKuColors.Secondary,
-            modifier = Modifier.alpha(0.4f),
-        )
-    }
-
-    if (state.limitType == LimitType.RUPIAH) {
-        RupiKuTextField(
-            value = state.rupiahInput.toLongOrNull()?.toGrouped().orEmpty(),
-            onValueChange = { onEvent(BudgetFormEvent.RupiahChanged(it)) },
-            placeholder = "Rp0",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            cursorAtEnd = true,
-        )
-    } else {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RupiKuTokens.Space.Md),
-        ) {
-            RupiKuTextField(
-                value = state.valueInput,
-                onValueChange = { onEvent(BudgetFormEvent.ValueChanged(it)) },
-                placeholder = "0,10",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f),
-            )
-            state.limitAmount?.let { amount ->
-                Text("= ${amount.toRupiah()}", style = RupiKuText.LabelStrong14, color = RupiKuColors.Ink)
-            }
-        }
-        val parsedValue = BudgetCalculator.parseValue(state.valueInput)
-        val source = state.source
-        if (parsedValue != null && source != null) {
-            Text(
-                "${formatPercent(parsedValue.toDouble() * 100)} dari saldo ${state.assets.labelOf(source)}.",
-                style = RupiKuText.Caption13,
-                color = RupiKuColors.Secondary,
-            )
-        }
-    }
 
     FieldLabel("Periode")
     SegmentedControl(
@@ -257,37 +169,39 @@ private fun BudgetInputFields(state: BudgetFormUiState, category: Category, onEv
         selectedIndex = state.period.ordinal,
         onSelect = { onEvent(BudgetFormEvent.PeriodSelected(BudgetPeriodType.entries[it])) },
     )
+    Text(
+        "Bajet otomatis direset dan berlanjut di awal periode berikutnya.",
+        style = RupiKuText.Small12,
+        color = RupiKuColors.Secondary,
+    )
 
-    Column(
+    Box(
         Modifier
             .fillMaxWidth()
-            .clip(OptionsCardShape)
-            .border(1.dp, RupiKuColors.Line, OptionsCardShape)
-            .padding(horizontal = RupiKuTokens.Space.Lg),
+            .clip(RoundedCornerShape(20.dp))
+            .background(RupiKuColors.Note)
+            .padding(horizontal = RupiKuTokens.Space.Lg, vertical = RupiKuTokens.Space.Sm),
     ) {
         ToggleRow(
-            title = "Ulangi",
-            checked = state.repeat,
-            onCheckedChange = { onEvent(BudgetFormEvent.RepeatToggled(it)) },
-            subtitle = "Mulai lagi setiap periode baru",
-        )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(RupiKuColors.RowDivider))
-        ToggleRow(
             title = "Mode harian",
+            subtitle = state.dailyPreview?.let { "Jatah ${it.toRupiah()}/hari (${state.remainingDays} hari tersisa)" }
+                ?: "Bagi sisa bajet dengan hari yang tersisa",
             checked = state.dailyMode,
             onCheckedChange = { onEvent(BudgetFormEvent.DailyModeToggled(it)) },
-            subtitle = state.dailyPreview?.let { "${it.toRupiah()} per hari, sisa ${state.remainingDays} hari" },
         )
     }
 }
 
-private val sampleFormState = BudgetFormUiState(
-    today = SampleData.today,
-    assets = SampleData.assets,
-    category = Category.MAKANAN,
-    sheet = BudgetSheet.INPUT,
-)
-
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
-private fun BudgetFormPreview() = RupiKuTheme { BudgetFormScreen(sampleFormState, {}) }
+private fun BudgetFormPreview() = RupiKuTheme {
+    BudgetFormScreen(
+        BudgetFormUiState(
+            today = SampleData.today,
+            category = Category.MAKANAN,
+            name = "Makan harian",
+            rupiahInput = "1000000",
+        ),
+        {},
+    )
+}

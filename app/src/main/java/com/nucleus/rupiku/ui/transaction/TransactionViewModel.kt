@@ -419,7 +419,7 @@ class TransactionViewModel(
             id = budget.id,
             name = budget.name,
             category = Category.fromKey(budget.category, custom) ?: return@mapNotNull null,
-            source = budget.sourceAssetId?.let { FundSource(it, budget.sourcePocketId) },
+            source = null,
             start = budget.startDate,
             end = budget.endDate,
             remaining = budget.limitAmount - used,

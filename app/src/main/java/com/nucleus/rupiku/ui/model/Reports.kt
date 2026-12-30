@@ -10,7 +10,7 @@ import java.time.YearMonth
 
 enum class ReportRange(val label: String) { WEEKLY("Mingguan"), MONTHLY("Bulanan") }
 
-data class IncomeItemUi(val assetId: Long, val assetName: String, val source: AssetSource, val amount: Long, val percent: Int)
+data class IncomeItemUi(val category: Category, val amount: Long, val percent: Int)
 
 data class IncomeReportUi(val total: Long, val previousLabel: String, val previousTotal: Long, val items: List<IncomeItemUi>)
 
@@ -47,14 +47,15 @@ fun expenseReport(
 
 fun incomeReport(
     transactions: List<TransactionUi>,
-    assets: List<AssetUi>,
+    @Suppress("UNUSED_PARAMETER") assets: List<AssetUi> = emptyList(),
     range: ReportRange,
     period: YearMonth,
     today: LocalDate,
 ): IncomeReportUi {
     val previous = previousDates(range, period, today)
     val report = ReportCalculator.summarize(
-        transactions.of(TransactionType.INCOME, reportDates(range, period, today)).map { it.source.assetId to it.amount },
+        transactions.of(TransactionType.INCOME, reportDates(range, period, today))
+            .map { (it.category ?: Category.PEMASUKAN_LAINNYA) to it.amount },
         transactions.of(TransactionType.INCOME, previous).sumOf { it.amount },
     )
     return IncomeReportUi(
@@ -62,8 +63,7 @@ fun incomeReport(
         previousLabel = periodLabel(range, previous),
         previousTotal = report.previousTotal,
         items = report.slices.map { slice ->
-            val asset = assets.firstOrNull { it.id == slice.key }
-            IncomeItemUi(slice.key, asset?.name ?: "Aset", asset?.source ?: AssetSource.BANK, slice.amount, slice.percent)
+            IncomeItemUi(slice.key, slice.amount, slice.percent)
         },
     )
 }

@@ -98,12 +98,9 @@ class BudgetFormViewModel(
         name = old.name,
         category = category,
         sheet = BudgetSheet.INPUT,
-        source = old.sourceAssetId?.let { FundSource(it, old.sourcePocketId) },
-        limitType = old.limitType,
-        rupiahInput = if (old.limitType == LimitType.RUPIAH) old.limitValue.toLong().toString() else "",
-        valueInput = if (old.limitType == LimitType.VALUE) old.limitValue.toPlainString().replace('.', ',') else "",
+        rupiahInput = old.limitAmount.takeIf { it > 0L }?.toString()
+            ?: old.limitValue.toLong().takeIf { it > 0L }?.toString().orEmpty(),
         period = old.period,
-        repeat = old.repeat,
         dailyMode = old.dailyMode,
         loadStatus = DataLoadStatus.CONTENT,
     )
@@ -111,6 +108,7 @@ class BudgetFormViewModel(
     private fun save() {
         val state = _uiState.value
         val category = state.category ?: return
+        val limit = state.limitAmount ?: return
         if (state.saveStatus != SaveMorphStatus.IDLE || !state.canSave) return
         launchSave(
             errorMessage = { "Bajet belum tersimpan. Coba lagi." },
@@ -119,14 +117,11 @@ class BudgetFormViewModel(
             val input = BudgetInput(
                 name = state.name.trim(),
                 category = category.key,
-                source = state.source,
-                limitType = state.limitType,
-                limitValue = when (state.limitType) {
-                    LimitType.RUPIAH -> BigDecimal(state.rupiahInput)
-                    LimitType.VALUE -> checkNotNull(BudgetCalculator.parseValue(state.valueInput))
-                },
+                source = null,
+                limitType = LimitType.RUPIAH,
+                limitValue = BigDecimal(limit),
                 period = state.period,
-                repeat = state.repeat,
+                repeat = true,
                 dailyMode = state.dailyMode,
             )
             if (budgetId == null) budgets.add(input, today.value) else budgets.update(budgetId, input, today.value)

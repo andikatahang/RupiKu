@@ -114,17 +114,8 @@ fun BudgetDetailScreen(state: BudgetDetailUiState, onEvent: (BudgetDetailEvent) 
                     BudgetInfoRow("Periode", "${budget.period.label} · $periodRange")
                     RowDivider()
                     BudgetInfoRow(
-                        "Ulangi",
-                        if (budget.repeat) {
-                            "Ya, mulai lagi ${IndoDate.short(budget.period.toPeriod().nextStart(budget.start))}"
-                        } else {
-                            "Tidak"
-                        },
-                    )
-                    RowDivider()
-                    BudgetInfoRow(
-                        "Sumber dana",
-                        budget.source?.let(state.assets::labelOf) ?: "Tanpa sumber dana",
+                        "Reset berikutnya",
+                        IndoDate.short(budget.period.toPeriod().nextStart(budget.start)),
                     )
                     RowDivider()
                     BudgetInfoRow("Mode harian", if (budget.dailyMode) "Aktif" else "Mati")

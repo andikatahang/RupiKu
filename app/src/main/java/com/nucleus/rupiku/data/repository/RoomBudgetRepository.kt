@@ -79,14 +79,16 @@ class RoomBudgetRepository(
 
     override suspend fun refreshPeriods(today: LocalDate) = db.withTransaction {
         dao.getActive().filter { today > it.endDate }.forEach { budget ->
-            val renewed = if (budget.repeat) {
-                val period = budget.period.toPeriod()
-                budget.copy(startDate = period.start(today), endDate = period.end(today), limitAmount = limitOf(budget))
-            } else {
-                budget.copy(finished = true)
-            }
+            val period = budget.period.toPeriod()
+            val renewed = budget.copy(
+                startDate = period.start(today),
+                endDate = period.end(today),
+                limitAmount = limitOf(budget),
+                repeat = true,
+                finished = false,
+            )
             dao.update(renewed)
-            if (!renewed.finished) adoptExpenses(budget.id)
+            adoptExpenses(budget.id)
         }
     }
 
@@ -97,10 +99,7 @@ class RoomBudgetRepository(
         db.transactionDao().assignBudget(id, budget.category, budget.startDate, budget.endDate)
     }
 
-    override suspend fun sourceForCategory(category: String): FundSource? =
-        dao.getActiveByCategory(category).firstNotNullOfOrNull { budget ->
-            budget.sourceAssetId?.let { FundSource(it, budget.sourcePocketId) }
-        }
+    override suspend fun sourceForCategory(category: String): FundSource? = null
 
     private fun validate(input: BudgetInput) {
         require(input.name.isNotBlank()) { "Nama bajet kosong" }

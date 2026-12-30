@@ -1,7 +1,6 @@
 package com.nucleus.rupiku.ui.budget
 
 import com.nucleus.rupiku.domain.Category
-import com.nucleus.rupiku.domain.FundSource
 import com.nucleus.rupiku.domain.budget.LimitType
 import com.nucleus.rupiku.ui.components.DataLoadStatus
 import com.nucleus.rupiku.ui.components.SaveMorphStatus
@@ -11,6 +10,7 @@ import com.nucleus.rupiku.ui.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.math.BigDecimal
@@ -25,20 +25,20 @@ class BudgetFormViewModelTest {
     private fun viewModel(id: Long? = null, category: String? = null) =
         BudgetFormViewModel(id, category, budgets, assets, categories(), MutableStateFlow(TODAY))
 
-    @Test fun `value limit is saved as the ratio, once`() {
+    @Test fun `rupiah limit is saved without fund source and auto repeats, once`() {
         val vm = viewModel(category = "makanan")
         vm.onEvent(BudgetFormEvent.NameChanged("Makan"))
-        vm.onEvent(BudgetFormEvent.SourceChosen(FundSource(1, null)))
-        vm.onEvent(BudgetFormEvent.LimitTypeSelected(LimitType.VALUE))
-        vm.onEvent(BudgetFormEvent.ValueChanged("0,25"))
+        vm.onEvent(BudgetFormEvent.RupiahChanged("500.000"))
         assertEquals(500_000L, vm.uiState.value.limitAmount)
 
         vm.onEvent(BudgetFormEvent.SaveClicked)
         vm.onEvent(BudgetFormEvent.SaveClicked)
 
         val input = budgets.added.single().first
-        assertEquals(LimitType.VALUE, input.limitType)
-        assertEquals(BigDecimal("0.25"), input.limitValue)
+        assertNull(input.source)
+        assertEquals(LimitType.RUPIAH, input.limitType)
+        assertEquals(BigDecimal(500_000L), input.limitValue)
+        assertTrue(input.repeat)
         assertEquals(SaveMorphStatus.SUCCESS, vm.uiState.value.saveStatus)
     }
 
@@ -48,16 +48,22 @@ class BudgetFormViewModelTest {
         assertNull(viewModel(category = "gaji").uiState.value.sheet)
     }
 
-    @Test fun `editing a value budget restores the ratio and keeps the frozen limit until changed`() {
+    @Test fun `editing a legacy value budget migrates to rupiah limit without source`() {
         budgets.budgets.value = listOf(budget(1, LimitType.VALUE, "0.25", limitAmount = 300_000))
         val vm = viewModel(id = 1)
-        assertEquals(LimitType.VALUE, vm.uiState.value.limitType)
-        assertEquals("0,25", vm.uiState.value.valueInput)
+        assertEquals("300000", vm.uiState.value.rupiahInput)
         assertEquals(Category.MAKANAN, vm.uiState.value.category)
         assertEquals(300_000L, vm.uiState.value.limitAmount)
 
-        vm.onEvent(BudgetFormEvent.ValueChanged("0,5"))
+        vm.onEvent(BudgetFormEvent.RupiahChanged("1.000.000"))
         assertEquals(1_000_000L, vm.uiState.value.limitAmount)
+
+        vm.onEvent(BudgetFormEvent.SaveClicked)
+        val updated = budgets.updated.single().second
+        assertNull(updated.source)
+        assertEquals(LimitType.RUPIAH, updated.limitType)
+        assertEquals(BigDecimal(1_000_000L), updated.limitValue)
+        assertTrue(updated.repeat)
     }
 
     @Test fun `editing loads once and updates through the repository`() {

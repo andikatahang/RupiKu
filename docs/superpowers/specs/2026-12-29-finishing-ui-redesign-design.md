@@ -90,7 +90,17 @@
 - **Header:** Tombol **Laporan** dipindah ke kanan atas header (sejajar judul `"Aktivitas"`) berupa pil kaca berlabel `"Laporan"` + ikon grafik agar jelas dan terpisah dari kontrol riwayat.
 - **Pemisahan peran periode Aktivitas vs Laporan:**
   - **Aktivitas (`HISTORY`):** fokus memantau **bulan saat ini** dan **1 bulan sebelumnya** lewat pemilih 2 bulan bermorph geser (`Des 2026 | Nov 2026`).
-  - **Laporan (`REPORT`):** memantau data historis dari awal pemakaian hingga **H-1 bulan saat ini** (`YearMonth.from(today).minusMonths(1)`). Membuka Laporan otomatis mengarah ke H-1 bulan ini dan menonaktifkan bulan berjalan/mendatang di pemilih bulan.
+  - **Laporan (`REPORT`):** memantau data historis bulanan dari awal pemakaian hingga **H-1 bulan saat ini** (`YearMonth.from(today).minusMonths(1)`). Pemilih periode mingguan dihapus karena Laporan khusus bulanan (header menampilkan judul `"Laporan bulanan"` + pemilih bulan/tahun). Membuka Laporan otomatis mengarah ke H-1 bulan ini dan menonaktifkan bulan berjalan/mendatang di pemilih bulan.
+- **Ringkasan 5 Insight & Progress Line pada Halaman Laporan (`ReportTab.kt`, `ReportChartData.kt`):**
+  - Tengah *circle chart* bersih tanpa tulisan *"Ketuk ikon/kategori untuk detail"*; hanya menampilkan label & nominal total (dan saat kategori dipilih menampilkan `% · N transaksi`).
+  - Tepat di bawah *circle chart* dan indikator titik (saat tampilan utama), ditampilkan blok insight bersih tanpa border berat:
+    1. **Satu kartu gabungan Hemat / Boros (berbasis sisa uang = Pemasukan − Pengeluaran vs periode sebelumnya):** menampilkan status *Hemat dari \<bulan lalu\>* / *Lebih boros dari \<bulan lalu\>* dengan nominal selisih Rupiah, pil persentase, dan keterangan *Sisa Rp... dari pemasukan Rp...* (atau *Menyisihkan X% pemasukan* jika belum ada pembanding bulan lalu).
+    2. **Jumlah transaksi** (kartu `Note` kiri baris 1).
+    3. **Rata-rata harian total** (kartu `Note` kanan baris 1: total periode ÷ jumlah hari dalam bulan tersebut).
+    4. **Kategori hemat** (kartu `Note` kiri baris 2: kategori dengan penurunan terbesar dibanding periode sebelumnya, dapat diketuk untuk langsung membuka detail kategori).
+    5. **Kategori boros** (kartu `Note` kanan baris 2: kategori dengan kenaikan terbesar dibanding periode sebelumnya, dapat diketuk untuk langsung membuka detail kategori).
+  - **Rincian kategori bergaya Progress Line:** mengganti card kotak ber-border menjadi daftar garis progres (*progress line*) bersih dengan ikon kategori, nama (+ tag `Terbesar`), jumlah transaksi, nominal + `%`, dan garis progres berwarna sesuai irisan donut.
+  - **Detail kategori:** menampilkan tombol pil `← Semua`, 2 kartu ringkas khusus kategori (**Rata-rata / transaksi** dan **Vs bulan lalu**), serta daftar transaksi kategori dalam kartu `Note` bersih baca-saja.
 - **Line Chart Tren 2 Bulan (`ActivityTrendCard.kt`):**
   - Tampil di atas tab jenis pada halaman Aktivitas **khusus untuk Pengeluaran (`Semua`/`Keluar`) dan Pemasukan (`Masuk`)**; disembunyikan otomatis saat tab `Pindah` dipilih.
   - **Garis utuh (solid)** + area lembut + titik ujung menampilkan tren kumulatif bulan berjalan; **garis putus-putus (dashed)** menampilkan tren bulan sebelumnya.
@@ -98,6 +108,21 @@
 - **Kontrol Riwayat & Pop-up Filter (`FilterHistorySheet`):**
   - Tab jenis 1 baris (`Semua · Keluar · Masuk · Pindah`) dengan transisi morph garis bawah geser, strip ringkas `Filter: ... · Hapus` saat filter aktif.
   - Pop-up Filter memakai 1 baris segmen `Jenis` (morph geser), grid 4 kolom `CategoryTileGrid` yang otomatis menyesuaikan jenis transaksi (`forExpense` / `forIncome`), serta **Jenis aset** (*Bank*, *E-Wallet*, *Tunai*) dalam kotak persegi 1:1 dengan ikon 3D (`ic_aset_bank.webp`, `ic_aset_ewallet.webp`, `ic_belum_ada_aset.webp`).
+
+### 9. Halaman Bajet & Penghapusan Keterikatan Sumber Dana (`finishing-3`)
+- **Indikator Bajet — Segmented Gauge (`HalfRing.kt`, `BudgetScreen.kt`):**
+  - Mengganti lengkung solid dengan **Segmented Gauge** (25 segmen radial melengkung 180°, warna aktif dinamis sesuai status *Aman* / *Hampir habis* / *Melebihi batas*).
+  - Di bawah gauge ditampilkan **3-metric glass pill strip** (`Terpakai · Sisa/Lebih · Total`) dengan aksen status yang bersih.
+- **Tombol `+ Buat bajet` Pipih & Dashed (`BudgetScreen.kt`):**
+  - Ikon `+` di kanan atas header dihapus; diganti tombol pipih selebar kartu bajet (`height = 44dp`, radius `16dp`, garis tepi putus-putus / *dashed* tanpa isi berat) di posisi paling atas lembar putih, tepat di atas daftar kartu bajet.
+- **Tanpa `"Bajet aktif"` & `"Bajet selesai"` (`BudgetScreen.kt`, `BudgetUiState.kt`, `BudgetViewModel.kt`, `RoomBudgetRepository.kt`):**
+  - Menghapus judul `"Bajet aktif"` dan seluruh konsep/baris/sheet `"Bajet selesai"`.
+  - Semua bajet otomatis lanjut/reset sendiri di periode berikutnya (`repeat = true`, `finished = false` pada `refreshPeriods`).
+- **Penghapusan Keterikatan Sumber Dana (`BudgetFormScreen.kt`, `BudgetFormUiState.kt`, `BudgetFormViewModel.kt`, `BudgetCard.kt`, `BudgetDetailScreen.kt`, `TransactionViewModel.kt`):**
+  - Bajet tidak lagi terikat ke aset atau kantong mana pun (`sourceAssetId = null`, `sourcePocketId = null`, `LimitType.RUPIAH` saja).
+  - Form bajet disederhanakan menjadi: **Nama bajet**, **Batas bajet (Rp)**, **Periode** (dengan catatan otomatis reset), dan **Mode harian**.
+  - Kartu bajet & halaman detail bajet tidak menampilkan label sumber dana, diganti info `"Reset N hari lagi"` / `"Reset berikutnya"`.
+  - Saat mencatat transaksi, pemilihan kategori tidak lagi otomatis mengikat sumber dana dari bajet (`BudgetChoice.source = null`).
 
 ---
 

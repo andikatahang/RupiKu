@@ -90,6 +90,8 @@ fun RupiKuNavHost(debugRoute: String? = null) {
     val currentTab = BottomTab.entries.firstOrNull { it.pattern == currentRoute }
     var lastTab by remember { mutableStateOf(BottomTab.HOME) }
     if (currentTab != null) lastTab = currentTab
+    var hideBottomBarOnReport by remember { mutableStateOf(false) }
+    val showBottomBar = !showingIntro && currentTab != null && !(currentRoute == Routes.ACTIVITY && hideBottomBarOnReport)
 
     // Diamati di sini, bukan di layar Lainnya: keluar bisa selesai setelah pengguna pindah tab.
     // Akses hilang saat keluar akun atau saat "Hapus semua data" menghapus mode tanpa akun.
@@ -166,7 +168,10 @@ fun RupiKuNavHost(debugRoute: String? = null) {
                                 addAssetDestination(navController)
                                 assetDetailDestination(navController)
                                 transactionFormDestination(navController)
-                                activityDestination(navController)
+                                activityDestination(
+                                    navController = navController,
+                                    onReportOpenChange = { hideBottomBarOnReport = it },
+                                )
                                 budgetDestination(navController)
                                 budgetFormDestination(navController)
                                 budgetDetailDestination(navController)
@@ -182,7 +187,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
             }
         }
         // Gradient scrim adaptif di area system navigation bar agar tombol navigasi HP (3-button/gesture) tidak bertabrakan dengan konten.
-        if (!showingIntro && currentTab == null) {
+        if (!showingIntro && !showBottomBar) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -209,7 +214,7 @@ fun RupiKuNavHost(debugRoute: String? = null) {
 
         // Diletakkan di luar SharedTransitionLayout supaya overlay WhiteSheetPanel tidak menutupi nav bar saat pindah tab.
         AnimatedVisibility(
-            visible = !showingIntro && currentTab != null,
+            visible = showBottomBar,
             enter = fadeIn(tween(durationMillis = 220, delayMillis = 280, easing = FastOutSlowInEasing)),
             exit = fadeOut(tween(durationMillis = 120, easing = FastOutSlowInEasing)),
             modifier = Modifier.align(Alignment.BottomCenter),

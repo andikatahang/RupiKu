@@ -66,14 +66,12 @@ import com.nucleus.rupiku.ui.components.HeaderBackButton
 import com.nucleus.rupiku.ui.components.HeaderSheetLayout
 import com.nucleus.rupiku.ui.components.LocalSheetDismiss
 import com.nucleus.rupiku.ui.components.PrimaryButton
-import com.nucleus.rupiku.ui.components.SegmentedControl
 import com.nucleus.rupiku.ui.components.SharedTransitionKeys
 import com.nucleus.rupiku.ui.components.StepBottomSheet
 import com.nucleus.rupiku.ui.components.squishyClickable
 import com.nucleus.rupiku.ui.components.squishyPress
 import com.nucleus.rupiku.ui.components.tiltLiftCard
 import com.nucleus.rupiku.ui.model.AssetSource
-import com.nucleus.rupiku.ui.model.ReportRange
 import com.nucleus.rupiku.ui.sample.SampleData
 import com.nucleus.rupiku.ui.theme.RupiKuColors
 import com.nucleus.rupiku.ui.theme.RupiKuText
@@ -121,15 +119,10 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SegmentedControl(
-                                options = ReportRange.entries.map { it.label },
-                                selectedIndex = state.reportRange.ordinal,
-                                onSelect = { onEvent(ActivityEvent.ReportRangeSelected(ReportRange.entries[it])) },
-                                modifier = Modifier.width(184.dp),
-                                height = 40.dp,
-                                outerRadius = RupiKuTokens.Radius.Xl,
-                                innerRadius = 20.dp,
-                                fillWidth = false,
+                            Text(
+                                "Laporan bulanan",
+                                style = RupiKuText.Title16,
+                                color = RupiKuColors.Ink,
                             )
                             MonthYearDropdownChip(
                                 period = state.selectedPeriod,
@@ -142,7 +135,12 @@ fun ActivityScreen(state: ActivityUiState, onEvent: (ActivityEvent) -> Unit, mod
                     reportTabItems(state, onEvent)
                 }
                 item(key = "bottom_clearance") {
-                    Spacer(Modifier.navigationBarsPadding().height(RupiKuTokens.Size.BottomBarClearance))
+                    val clearance = if (state.tab == ActivityTab.REPORT) {
+                        RupiKuTokens.Space.Xxl
+                    } else {
+                        RupiKuTokens.Size.BottomBarClearance
+                    }
+                    Spacer(Modifier.navigationBarsPadding().height(clearance))
                 }
             }
         }

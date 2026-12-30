@@ -194,6 +194,7 @@ class TransactionViewModelTest {
         onEvent(TransactionFormEvent.CategorySelected(Category.MAKANAN))
         type(number)
         onEvent(TransactionFormEvent.AmountDone)
+        onEvent(TransactionFormEvent.SourceSelected(bcaUtama))
     }
 
     private val stored = TransactionEntity(
@@ -246,10 +247,10 @@ class TransactionViewModelTest {
     }
 
     @Test
-    fun `dua bajet di kategori yang sama memakai sumber bajet pertama`() = runTest {
+    fun `bajet tidak mengikat sumber dana saat memilih kategori`() = runTest {
         val vm = viewModel()
         vm.onEvent(TransactionFormEvent.CategorySelected(Category.MAKANAN))
-        assertEquals(bcaUtama, vm.state.source)
+        assertNull(vm.state.source)
     }
 
     @Test
