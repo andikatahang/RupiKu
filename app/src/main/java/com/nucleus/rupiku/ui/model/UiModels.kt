@@ -32,6 +32,7 @@ data class AssetUi(
     val source: AssetSource,
     val balance: Long,
     val pockets: List<PocketUi>,
+    val provider: String = "",
 ) {
     /** Saldo yang belum dibagi ke kantong (DECISIONS §4). */
     val unallocated: Long get() = balance - pockets.sumOf { it.balance }

@@ -54,7 +54,7 @@ class MappersTest {
             AssetEntity(1, "GoPay", "GoPay", AssetEntity.SOURCE_EWALLET, 100_000),
             listOf(PocketEntity(2, 1, "Jajan", 40_000)),
         ).toUi()
-        assertEquals(AssetUi(1, "GoPay", AssetSource.EWALLET, 100_000, listOf(PocketUi(2, "Jajan", 40_000))), ui)
+        assertEquals(AssetUi(1, "GoPay", AssetSource.EWALLET, 100_000, listOf(PocketUi(2, "Jajan", 40_000)), provider = "GoPay"), ui)
     }
 
     @Test

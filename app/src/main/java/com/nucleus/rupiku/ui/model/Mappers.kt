@@ -28,6 +28,7 @@ fun AssetWithPockets.toUi(): AssetUi = AssetUi(
     source = AssetSource.valueOf(asset.source),
     balance = asset.balance,
     pockets = pockets.map { PocketUi(it.id, it.name, it.balance) },
+    provider = asset.provider,
 )
 
 fun TransactionEntity.toUi(custom: List<Category>): TransactionUi = TransactionUi(

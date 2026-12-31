@@ -124,6 +124,15 @@
   - Kartu bajet & halaman detail bajet tidak menampilkan label sumber dana, diganti info `"Reset N hari lagi"` / `"Reset berikutnya"`.
   - Saat mencatat transaksi, pemilihan kategori tidak lagi otomatis mengikat sumber dana dari bajet (`BudgetChoice.source = null`).
 
+### 10. Pop-up Pilih Sumber Dana (`FundSourcePicker.kt`, `UiModels.kt`, `Mappers.kt`)
+- **Ikon Aset Sesuai Jenis & Provider (`AssetBrandBadge`):**
+  - `AssetUi` menyimpan `provider` dari `AssetEntity.provider`.
+  - Aset Bank & Dompet digital terdaftar (*BCA, BRI, Mandiri, BNI, BSI, GoPay, ShopeePay, DANA, OVO*) menampilkan **logo resmi** adaptif mode terang/gelap (`ic_asset_*` / `ic_asset_*_dark`).
+  - Aset kustom atau Tunai otomatis memakai **ikon 3D jenis aset** (`ic_aset_bank.webp`, `ic_aset_ewallet.webp`, `ic_belum_ada_aset.webp`).
+- **Desain Kartu Bersih & Selektif:**
+  - Menghapus garis tepi luar berat; aset dengan banyak kantong tampil sebagai kartu grup `Note` (`22dp`) berisi pil kantong (`15dp`), sedangkan aset tanpa sub-kantong tampil langsung sebagai **1 kartu ringkas** tanpa baris `"Utama"` yang berulang.
+  - Status terpilih memakai sorotan biru lembut + border `1.5dp` + lingkaran centang `✓`; saldo tidak mencukupi menampilkan keterangan `"Saldo kurang"`.
+
 ---
 
 ## Yang Perlu Dikonfirmasi Sebelum Implementasi
